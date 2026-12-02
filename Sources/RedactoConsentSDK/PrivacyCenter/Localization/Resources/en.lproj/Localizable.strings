@@ -152,7 +152,7 @@
 "time" = "Time";
 "download" = "Download";
 "consentGranted" = "Consent granted";
-"consentRevoked" = "Consent revoked";
+"consentRevoked" = "Consent withdrawn";
 "consentDeclined" = "Consent declined";
 "consentExpired" = "Consent expired";
 "filterReceipts" = "Filter receipts";

@@ -136,52 +136,15 @@ public struct PCLanguagePickerButton: View {
         let current = selectedCode
         let options = options
         let overlay = PCOverlayEnvironment(theme: theme, layoutDirection: layoutDirection, colorScheme: colorScheme)
-        _ = PCOverlayHost.present(from: anchor.view) { host, frame in
-            let close: () -> Void = { [weak host] in PCOverlayHost.dismiss(host) }
-            return AnyView(
-                PCLanguageDropdownLayer(anchor: frame, onDismiss: close) { availableHeight in
-                    PCLanguageDropdown(selectedCode: current, options: options, availableHeight: availableHeight) { code in
-                        close()
-                        if code != current {
-                            selectedCode = code
-                            onSelect(code)
-                        }
-                    }
+        PCAnchoredDropdown.present(from: anchor.view, edge: .trailing, overlay: overlay) { availableHeight, close in
+            PCLanguageDropdown(selectedCode: current, options: options, availableHeight: availableHeight) { code in
+                close()
+                if code != current {
+                    selectedCode = code
+                    onSelect(code)
                 }
-                .pcOverlayEnvironment(overlay)
-            )
-        }
-    }
-}
-
-private struct PCLanguageDropdownLayer<Content: View>: View {
-    @Environment(\.layoutDirection) private var contentDirection
-    let anchor: CGRect
-    let onDismiss: () -> Void
-    @ViewBuilder let content: (CGFloat) -> Content
-
-    private static var gap: CGFloat { 4 }
-    private static var margin: CGFloat { 16 }
-
-    var body: some View {
-        GeometryReader { proxy in
-            let availableHeight = max(0, proxy.size.height - anchor.maxY - Self.gap - Self.margin)
-            ZStack(alignment: .topTrailing) {
-                Color.black.opacity(0.001)
-                    .contentShape(Rectangle())
-                    .onTapGesture(perform: onDismiss)
-                    .accessibilityLabel(PCStrings.close)
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAction(.default, onDismiss)
-                content(availableHeight)
-                    .environment(\.layoutDirection, contentDirection)
-                    .fixedSize()
-                    .padding(.top, anchor.maxY + Self.gap)
-                    .padding(.trailing, max(0, proxy.size.width - anchor.maxX))
             }
         }
-        .environment(\.layoutDirection, .leftToRight)
-        .ignoresSafeArea()
     }
 }
 

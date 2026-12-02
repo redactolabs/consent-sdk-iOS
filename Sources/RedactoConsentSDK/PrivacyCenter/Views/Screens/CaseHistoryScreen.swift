@@ -12,6 +12,16 @@ func caseStatusVariant(_ status: String) -> PCBadgeVariant {
     }
 }
 
+func caseListStatusVariant(_ status: String) -> PCBadgeVariant {
+    switch status.lowercased().trimmingCharacters(in: .whitespaces) {
+    case "success", "active", "completed", "approved": return .success
+    case "error", "rejected", "declined", "suspended", "revoked", "withdrawn", "failed": return .error
+    case "warning", "processing", "in_progress", "in-progress", "inprogress", "expired", "pending": return .warning
+    case "info": return .info
+    default: return .secondary
+    }
+}
+
 /// The requests list (Android CaseHistoryScreen).
 public struct CaseHistoryScreen: View {
     @Environment(\.privacyCenterTheme) private var theme
@@ -167,7 +177,7 @@ public struct CaseHistoryScreen: View {
                         .foregroundColor(theme.text)
                         .lineLimit(1)
                     Spacer(minLength: 8)
-                    PCBadge(caseRequest.displayStatus, variant: caseStatusVariant(caseRequest.rawStatus ?? ""))
+                    PCBadge(caseRequest.displayStatus, variant: caseListStatusVariant(caseRequest.rawStatus ?? ""))
                 }
                 HStack(spacing: 6) {
                     Text(caseRequest.displayRequestType)

@@ -34,6 +34,21 @@ public struct PCAvatar: View {
             )
     }
 
+    static func accountInitial(firstName: String?, contact: String?, orgUserId: String?, brand: String) -> String {
+        if let letter = firstName?.first(where: { $0.isLetter || $0.isNumber }) {
+            return String(letter).uppercased()
+        }
+        let trimmedOrgUserId = orgUserId?.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let contact = (contact?.trimmingCharacters(in: .whitespacesAndNewlines)).pcNonEmpty, contact != trimmedOrgUserId {
+            let initials = initials(fromContact: contact)
+            if initials != "?" { return initials }
+        }
+        if let letter = brand.first(where: { $0.isLetter || $0.isNumber }) {
+            return String(letter).uppercased()
+        }
+        return "?"
+    }
+
     /// Android's `initialsFromEmail`: the first letters of a dotted handle, else
     /// its first character. A mobile number gives its first digit.
     static func initials(fromContact contact: String) -> String {

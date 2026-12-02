@@ -15,7 +15,7 @@ public struct PCCheckbox: View {
 
     public var body: some View {
         Button(action: { if !isDisabled { isOn.toggle() } }) {
-            HStack(alignment: .top, spacing: 10) {
+            HStack(alignment: .center, spacing: 10) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 4)
                         .fill(isOn ? theme.primary : theme.surfaceElevated)
@@ -36,6 +36,8 @@ public struct PCCheckbox: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .disabled(isDisabled)

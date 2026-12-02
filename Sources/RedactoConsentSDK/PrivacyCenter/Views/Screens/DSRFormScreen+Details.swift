@@ -122,7 +122,7 @@ extension DSRFormScreen {
                 label: PCStrings.selectAll
             )
         }
-        VStack(spacing: 6) {
+        VStack(spacing: 4) {
             ForEach(vm.purposes) { purpose in
                 purposeRow(purpose, isErasure: isErasure)
             }
@@ -131,13 +131,12 @@ extension DSRFormScreen {
 
     private func purposeRow(_ purpose: PrivacyPurpose, isErasure: Bool) -> some View {
         let isOpen = expandedPurposes.contains(purpose.uuid)
-        return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
+        return VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .center, spacing: 0) {
                 PCCheckbox(
                     isOn: Binding(get: { vm.isPurposeFullySelected(purpose) }, set: { vm.setPurpose(purpose, selected: $0) }),
                     label: purpose.name.pcCapitalized
                 )
-                Spacer(minLength: 8)
                 Button(action: {
                     if isOpen { expandedPurposes.remove(purpose.uuid) } else { expandedPurposes.insert(purpose.uuid) }
                 }) {
@@ -145,11 +144,13 @@ extension DSRFormScreen {
                         .font(theme.font(size: 14, weight: .semibold))
                         .foregroundColor(theme.textSecondary)
                         .rotationEffect(.degrees(isOpen ? 180 : 0))
+                        .frame(width: 44, height: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
             if isOpen {
-                VStack(alignment: .leading, spacing: 6) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(PCStrings.dataCollected)
                         .font(theme.font(size: 13, weight: .medium))
                         .foregroundColor(theme.text)
@@ -174,12 +175,16 @@ extension DSRFormScreen {
                         }
                     }
                 }
-                .padding(.leading, 30)
+                .padding(.leading, 12)
+                .padding(.trailing, 6)
+                .padding(.bottom, 4)
             }
         }
-        .padding(10)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 4)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.surface)
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
@@ -190,7 +195,7 @@ extension DSRFormScreen {
         Text(PCStrings.selectFieldsToUpdate)
             .font(theme.font(size: 12))
             .foregroundColor(theme.textSecondary)
-        VStack(alignment: .leading, spacing: 10) {
+        VStack(alignment: .leading, spacing: 4) {
             PCCheckbox(
                 isOn: Binding(get: { vm.isAllCorrectionSelected }, set: { vm.setAllCorrectionFields(selected: $0) }),
                 label: PCStrings.selectAll
@@ -205,7 +210,7 @@ extension DSRFormScreen {
                 )
             }
         }
-        .padding(10)
+        .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(theme.surface)
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))

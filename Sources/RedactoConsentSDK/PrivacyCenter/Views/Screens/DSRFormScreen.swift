@@ -51,7 +51,6 @@ public struct DSRFormScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 if vm.caseSubmitted {
-                    PCPageHeader(title: PCStrings.grievanceRequests, description: nil)
                     successView
                 } else if vm.isLoading {
                     PCLoader(label: PCStrings.loading).padding(.top, 40)
@@ -61,7 +60,9 @@ public struct DSRFormScreen: View {
             }
             .padding(.horizontal, 16)
             .padding(.bottom, 32)
+            .pcKeyboardDismissal()
         }
+        .scrollDismissesKeyboard(.interactively)
         .background(theme.background)
         .task { await vm.loadFormData() }
         .onReceive(NotificationCenter.default.publisher(for: .privacyCenterLanguageChanged)) { _ in

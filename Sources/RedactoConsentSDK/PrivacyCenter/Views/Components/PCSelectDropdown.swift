@@ -62,7 +62,18 @@ enum PCOverlayHost {
     }
 
     static func dismiss(_ host: UIHostingController<AnyView>?, completion: (() -> Void)? = nil) {
-        guard let host, host.presentingViewController != nil, !host.isBeingDismissed else { return }
+        guard let host, host.presentingViewController != nil else {
+            completion?()
+            return
+        }
+        guard !host.isBeingDismissed else {
+            if let coordinator = host.transitionCoordinator {
+                coordinator.animate(alongsideTransition: nil) { _ in completion?() }
+            } else {
+                DispatchQueue.main.async { completion?() }
+            }
+            return
+        }
         host.dismiss(animated: true, completion: completion)
     }
 }
@@ -136,6 +147,7 @@ private struct PCSelectDropdownLayer: View {
         .environment(\.layoutDirection, .leftToRight)
         .ignoresSafeArea()
         .accessibilityAction(.escape, onDismiss)
+        .pcDismissOnResize(onDismiss)
     }
 
     private func list(height: CGFloat) -> some View {

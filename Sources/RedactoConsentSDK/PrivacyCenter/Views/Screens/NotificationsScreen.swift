@@ -164,13 +164,12 @@ private struct NotificationTabRow: View {
     }
 }
 
-/// The bell's recent notifications (React NotificationDropdown), as a sheet.
 struct NotificationDropdown: View {
     @Environment(\.privacyCenterTheme) private var theme
     @Environment(\.openURL) private var openURL
-    @Environment(\.dismiss) private var dismiss
     @ObservedObject var vm: NotificationsViewModel
     let onViewAll: () -> Void
+    let onClose: () -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -186,31 +185,9 @@ struct NotificationDropdown: View {
             }
             .padding(16)
             Divider()
-            ScrollView {
-                VStack(spacing: 0) {
-                    if vm.recent.isEmpty {
-                        Text(PCStrings.noNotificationsYet)
-                            .font(theme.font(size: 13))
-                            .foregroundColor(theme.textSecondary)
-                            .padding(.vertical, 32)
-                    } else {
-                        ForEach(vm.recent) { notification in
-                            NotificationRowView(notification: notification, large: false, onTap: {
-                                Task { await vm.open(notification, fromPage: false) }
-                            }, onCTA: { cta in
-                                Task {
-                                    let result = await vm.performCTA(cta, on: notification, fromPage: false)
-                                    switch result {
-                                    case .opened(let url): openURL(url)
-                                    case .navigated: dismiss()
-                                    default: break
-                                    }
-                                }
-                            })
-                            Divider()
-                        }
-                    }
-                }
+            ViewThatFits(in: .vertical) {
+                recentList
+                ScrollView { recentList }
             }
             Divider()
             Button(action: onViewAll) {
@@ -223,6 +200,33 @@ struct NotificationDropdown: View {
             .buttonStyle(.plain)
         }
         .background(theme.background)
+    }
+
+    private var recentList: some View {
+        VStack(spacing: 0) {
+            if vm.recent.isEmpty {
+                Text(PCStrings.noNotificationsYet)
+                    .font(theme.font(size: 13))
+                    .foregroundColor(theme.textSecondary)
+                    .padding(.vertical, 32)
+            } else {
+                ForEach(vm.recent) { notification in
+                    NotificationRowView(notification: notification, large: false, onTap: {
+                        Task { await vm.open(notification, fromPage: false) }
+                    }, onCTA: { cta in
+                        Task {
+                            let result = await vm.performCTA(cta, on: notification, fromPage: false)
+                            switch result {
+                            case .opened(let url): openURL(url)
+                            case .navigated: onClose()
+                            default: break
+                            }
+                        }
+                    })
+                    Divider()
+                }
+            }
+        }
     }
 }
 
@@ -278,7 +282,7 @@ struct NotificationRowView: View {
                         }
                     }
                     if let status = notification.displayStatusLabel {
-                        PCBadge(status, variant: .secondary)
+                        PCBadge(status, variant: .info)
                     }
                     if !notification.description.isEmpty {
                         Text(notification.description)

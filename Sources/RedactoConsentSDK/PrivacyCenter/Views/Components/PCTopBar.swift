@@ -9,35 +9,23 @@ struct PCTopBar: View {
     @EnvironmentObject private var store: PrivacyCenterStore
     let showsNotifications: Bool
     @ObservedObject var notifications: NotificationsViewModel
-    @State private var showBellSheet = false
-    @State private var openMenu: Dropdown?
+    @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var languageAnchor = PCPresentationAnchor()
+    @State private var bellAnchor = PCPresentationAnchor()
+    @State private var accountAnchor = PCPresentationAnchor()
+    @State private var firstName: String?
 
-    enum Dropdown {
-        case language
-        case account
-    }
+    private static let bellPreviewWidth: CGFloat = 320
+    private static let bellPreviewMaxHeight: CGFloat = 480
 
     var body: some View {
         bar
             .padding(.horizontal, 12)
             .frame(height: 56)
             .background(theme.isGlass ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(theme.background))
-            .background(alignment: .top) {
-                if openMenu != nil {
-                    Color.black.opacity(0.001)
-                        .frame(height: 4000)
-                        .onTapGesture { openMenu = nil }
-                        .accessibilityHidden(true)
-                }
-            }
-            .sheet(isPresented: $showBellSheet) {
-                NotificationDropdown(vm: notifications, onViewAll: {
-                    showBellSheet = false
-                    store.openNotifications()
-                })
-                .environmentObject(store)
-                .environment(\.privacyCenterTheme, store.theme)
-                .presentationDetents([.medium, .large])
+            .task(id: store.currentOrgUserId) {
+                firstName = PrivacyCenterCopy.principalFirstName(PCJwt.claims(await store.tokenStore.currentRawToken()))
             }
             .task(id: showsNotifications) {
                 if showsNotifications { notifications.startBellPolling() }
@@ -81,10 +69,7 @@ struct PCTopBar: View {
     }
 
     private var brandButton: some View {
-        Button(action: {
-            openMenu = nil
-            store.navigate(to: store.homePage)
-        }) {
+        Button(action: { store.navigate(to: store.homePage) }) {
             HStack(spacing: 10) {
                 brandMark
                 if !store.displayOrgName.isEmpty {
@@ -113,34 +98,60 @@ struct PCTopBar: View {
 
     /// The dropdowns open from the control's far edge, which sits inside the
     /// bar; with the controls on the leading side they open from the near edge.
-    private var dropdownAlignment: Alignment {
-        store.settings.branding.logoAlign == .right ? .bottomLeading : .bottomTrailing
+    private var dropdownEdge: PCAnchoredDropdownEdge {
+        store.settings.branding.logoAlign == .right ? .leading : .trailing
     }
 
-    private func toggle(_ menu: Dropdown) {
-        openMenu = openMenu == menu ? nil : menu
+    private var overlayEnvironment: PCOverlayEnvironment {
+        PCOverlayEnvironment(theme: theme, layoutDirection: layoutDirection, colorScheme: colorScheme)
     }
 
     private var languageButton: some View {
-        Button(action: { toggle(.language) }) {
+        Button(action: handleOpenLanguage) {
             PCLanguagePill(code: store.language)
         }
         .buttonStyle(.plain)
+        .background(PCPresentationAnchorView(anchor: languageAnchor))
         .accessibilityLabel(store.languageOptions.first { $0.code == store.language }?.label ?? store.language)
-        .overlay(alignment: dropdownAlignment) {
-            if openMenu == .language {
-                PCLanguageDropdown(
-                    selectedCode: store.language,
-                    options: store.languageOptions,
-                    onSelect: { code in
-                        openMenu = nil
-                        if code != store.language { store.chooseLanguage(code) }
-                    }
-                )
-                .fixedSize()
-                .alignmentGuide(.bottom) { $0[.top] - 4 }
-                .accessibilityAction(.escape) { openMenu = nil }
+    }
+
+    private func handleOpenLanguage() {
+        let store = store
+        let current = store.language
+        let options = store.languageOptions
+        PCAnchoredDropdown.present(from: languageAnchor.view, edge: dropdownEdge, overlay: overlayEnvironment) { availableHeight, close in
+            PCLanguageDropdown(selectedCode: current, options: options, availableHeight: availableHeight) { code in
+                close()
+                if code != current { store.chooseLanguage(code) }
             }
+        }
+    }
+
+    private func handleOpenBell() {
+        let store = store
+        let notifications = notifications
+        Task { await notifications.loadRecent() }
+        PCAnchoredDropdown.present(from: bellAnchor.view, edge: dropdownEdge, overlay: overlayEnvironment) { availableHeight, close in
+            NotificationDropdown(
+                vm: notifications,
+                onViewAll: { close { store.openNotifications() } },
+                onClose: { close() }
+            )
+            .frame(width: Self.bellPreviewWidth)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .shadow(color: Color.black.opacity(0.16), radius: 8, x: 0, y: 3)
+            .frame(maxHeight: min(availableHeight, Self.bellPreviewMaxHeight), alignment: .top)
+            .environmentObject(store)
+        }
+    }
+
+    private func handleOpenAccount() {
+        let store = store
+        let contact = userContact
+        let initials = accountInitials
+        PCAnchoredDropdown.present(from: accountAnchor.view, edge: dropdownEdge, overlay: overlayEnvironment) { _, close in
+            PCAccountMenuCard(contact: contact, initials: initials, onClose: close)
+                .environmentObject(store)
         }
     }
 
@@ -176,11 +187,7 @@ struct PCTopBar: View {
     }
 
     private var bell: some View {
-        Button(action: {
-            openMenu = nil
-            showBellSheet = true
-            Task { await notifications.loadRecent() }
-        }) {
+        Button(action: handleOpenBell) {
             Image(systemName: "bell")
                 .font(theme.font(size: 16, weight: .regular))
                 .foregroundColor(theme.text)
@@ -202,6 +209,7 @@ struct PCTopBar: View {
                 }
         }
         .buttonStyle(.plain)
+        .background(PCPresentationAnchorView(anchor: bellAnchor))
         .accessibilityLabel(PCStrings.notifications)
     }
 
@@ -216,16 +224,17 @@ struct PCTopBar: View {
         return contact
     }
 
-    /// The person's initials from their contact, else the brand's initial
-    /// (never the org_user_id's, which reads as "04").
     private var accountInitials: String {
-        if let contact = userContact { return PCAvatar.initials(fromContact: contact) }
-        let brand = String(store.displayOrgName.prefix(1)).uppercased()
-        return brand.isEmpty ? "?" : brand
+        PCAvatar.accountInitial(
+            firstName: firstName,
+            contact: store.contact,
+            orgUserId: store.currentOrgUserId,
+            brand: store.displayOrgName
+        )
     }
 
     private var userMenu: some View {
-        Button(action: { toggle(.account) }) {
+        Button(action: handleOpenAccount) {
             HStack(spacing: 6) {
                 PCAvatar(initial: accountInitials, size: Self.controlHeight - 8, style: .solid)
                 Image(systemName: "chevron.down")
@@ -240,19 +249,8 @@ struct PCTopBar: View {
             .clipShape(Capsule())
         }
         .buttonStyle(.plain)
+        .background(PCPresentationAnchorView(anchor: accountAnchor))
         .accessibilityLabel(PCStrings.accountMenu)
-        .overlay(alignment: dropdownAlignment) {
-            if openMenu == .account {
-                PCAccountMenuCard(
-                    contact: userContact,
-                    initials: accountInitials,
-                    onClose: { openMenu = nil }
-                )
-                .fixedSize()
-                .alignmentGuide(.bottom) { $0[.top] - 4 }
-                .accessibilityAction(.escape) { openMenu = nil }
-            }
-        }
     }
 }
 
@@ -264,11 +262,11 @@ struct PCAccountMenuCard: View {
     @EnvironmentObject private var store: PrivacyCenterStore
     let contact: String?
     let initials: String
-    let onClose: () -> Void
+    let onClose: PCDropdownDismiss
 
     private static let width: CGFloat = 296
 
-    var body: some View {
+    private var rows: some View {
         VStack(alignment: .leading, spacing: 0) {
             header
             Rectangle().fill(theme.border).frame(height: 1)
@@ -289,6 +287,13 @@ struct PCAccountMenuCard: View {
                     store.performExitAction()
                 }
             }
+        }
+    }
+
+    var body: some View {
+        ViewThatFits(in: .vertical) {
+            rows
+            ScrollView { rows }
         }
         .frame(width: Self.width)
         .pcDropdownCard()
@@ -346,8 +351,7 @@ struct PCAccountMenuCard: View {
 
     private func actionRow(_ label: String, icon: String, action: @escaping () -> Void) -> some View {
         Button {
-            onClose()
-            action()
+            onClose(then: action)
         } label: {
             HStack(spacing: 10) {
                 Image(systemName: icon)
