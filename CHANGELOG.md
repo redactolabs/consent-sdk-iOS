@@ -6,6 +6,12 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [2.4.2] - 2026-12-04
+
+### Fixed
+
+- A notice with no logo set shows the Redacto mark, as the Android and React SDKs do. It showed no logo at all. The mark ships in the SDK's resource bundle (SPM and CocoaPods), and a notice that hides its logo (`show_logo: false`) still shows none.
+
 ## [2.4.1] - 2026-12-01
 
 ### Fixed

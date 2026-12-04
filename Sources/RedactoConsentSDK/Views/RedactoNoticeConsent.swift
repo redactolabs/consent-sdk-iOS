@@ -339,7 +339,7 @@ public struct RedactoNoticeConsent: View {
             }
 
             let controlsOnlyHeader = viewModel.chromeOptions
-                .headerHoldsOnlyControls(hasLogo: viewModel.logoUrl != nil)
+                .headerHoldsOnlyControls(hasLogo: viewModel.logoUrl != nil || SDKResources.redactoLogo != nil)
             header(theme)
                 .padding(.horizontal, gutter)
                 .padding(.top, theme.isGlass ? (isPhone ? 12 : 22) : gutter)
@@ -381,9 +381,9 @@ public struct RedactoNoticeConsent: View {
     private func header(_ theme: NoticeTheme) -> some View {
         let options = viewModel.chromeOptions
         return VStack(spacing: theme.isGlass ? 12 : (isPhone ? 12 : 10)) {
-            if options.showsLogo, let logoUrl = viewModel.logoUrl {
+            if options.showsLogo {
                 NoticeLogoRow(
-                    url: logoUrl,
+                    url: viewModel.logoUrl,
                     position: viewModel.logoPosition,
                     height: theme.appearance.logoHeight(isPhone: isPhone),
                     maxWidth: theme.appearance.logoMaxWidth(isPhone: isPhone)
