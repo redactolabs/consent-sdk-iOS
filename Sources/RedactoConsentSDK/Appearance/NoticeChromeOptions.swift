@@ -14,6 +14,8 @@ struct NoticeChromeOptions: Equatable {
     /// tick, and a purpose's tick grants every one of them: see
     /// `ProductConsent.tickGrant`.
     let showsDataElementControls: Bool
+    /// Always `.comma` while the data elements keep their ticks.
+    let dataElementLayout: DataElementLayout
     let descriptionPlacement: PurposeDescriptionPlacement
     let showsPurposeSectionHeading: Bool
     let controlPosition: NoticeControlPosition
@@ -32,6 +34,9 @@ struct NoticeChromeOptions: Equatable {
         showsProductSection = served?.showProductSection != false
         showsDataElements = served?.showDataElements != false
         showsDataElementControls = served?.showDataElementControls != false
+        dataElementLayout = showsDataElementControls
+            ? .comma
+            : served?.dataElementLayout.flatMap(DataElementLayout.init(rawValue:)) ?? .comma
         descriptionPlacement = served?.purposeDescription
             .flatMap(PurposeDescriptionPlacement.init(rawValue:)) ?? .always
         showsPurposeSectionHeading = served?.showPurposeSectionHeading != false
@@ -56,6 +61,13 @@ struct NoticeChromeOptions: Equatable {
     func headerHoldsOnlyControls(hasLogo: Bool) -> Bool {
         !showsTitle && !(showsLogo && hasLogo)
     }
+}
+
+/// How data elements with no tick of their own are drawn: one comma-separated
+/// line, or one bulleted line each.
+enum DataElementLayout: String {
+    case comma
+    case list
 }
 
 extension ActiveConfig {

@@ -516,4 +516,21 @@ final class NoticeSingleProductTests: XCTestCase {
         XCTAssertEqual(viewModel.selectedDataElements["purpose-orders-purpose-orders-extra"], true)
         XCTAssertEqual(viewModel.selectedDataElements["purpose-marketing-purpose-marketing-extra"], false)
     }
+
+    // MARK: - data_element_layout
+
+    func testAPurposeTickTakesTheSameDataElementsWhicheverWayTheyAreListed() throws {
+        let configs: [[String: Any]] = [
+            listsDataElementsOnly,
+            ["appearance": ["show_data_element_controls": false, "data_element_layout": "list"]],
+        ]
+        var granted: [[String: Bool]] = []
+        for config in configs {
+            let viewModel = N.viewModel(try N.notice(products: nil, purposes: [orders, marketing], config: config))
+            viewModel.handlePurposeToggle("purpose-orders")
+            granted.append(viewModel.selectedDataElements)
+        }
+        XCTAssertEqual(granted[1], granted[0])
+        XCTAssertEqual(granted[1]["purpose-orders-purpose-orders-extra"], true)
+    }
 }

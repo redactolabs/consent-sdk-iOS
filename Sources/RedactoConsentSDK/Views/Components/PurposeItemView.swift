@@ -24,6 +24,7 @@ struct PurposeItemView: View {
     /// Whether each data element carries its own tick. Turned off, they are
     /// listed with nothing to answer, and the purpose's tick takes them all.
     var showsDataElementControls: Bool = true
+    var dataElementLayout: DataElementLayout = .comma
     var descriptionPlacement: PurposeDescriptionPlacement = .always
     var controlPosition: NoticeControlPosition = .right
 
@@ -49,22 +50,15 @@ struct PurposeItemView: View {
         collapsedPurposes[stateKey] ?? false
     }
 
-    private var hasDataElements: Bool {
-        showsDataElements && !purpose.dataElements.isEmpty
-    }
-
-    /// The description can sit behind the chevron too, so the disclosure holds
-    /// more than the data elements. An empty description is nothing.
-    private var disclosesDescription: Bool {
-        descriptionPlacement == .expanded
-            && !purposeDescriptionText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-    }
-
-    /// A row with the data elements drawn keeps its chevron even when the
-    /// purpose carries none, the way every notice published before these
-    /// fields did; only hiding them empties the disclosure.
-    private var drawsChevron: Bool {
-        showsDataElements || disclosesDescription
+    /// The description and the additional information can sit behind the
+    /// chevron too, so the disclosure holds more than the data elements.
+    private var disclosure: PurposeDisclosure {
+        PurposeDisclosure(
+            purpose,
+            translate: getTranslatedText,
+            showsDataElements: showsDataElements,
+            descriptionPlacement: descriptionPlacement
+        )
     }
 
     private var accentColor: String {
@@ -74,22 +68,23 @@ struct PurposeItemView: View {
     var body: some View {
         let row = theme.optionRow
         let leadsWithControl = controlPosition == .left
+        let disclosure = self.disclosure
         return VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 8) {
                 if leadsWithControl {
                     purposeControl
                 }
 
-                if drawsChevron {
+                if disclosure.drawsChevron {
                     Button {
                         onPurposeCollapse(purpose.uuid)
                     } label: {
-                        rowLabel(leadsWithControl: leadsWithControl)
+                        rowLabel(leadsWithControl: leadsWithControl, drawsChevron: true)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel("\(isCollapsed ? "Expand" : "Collapse") \(purposeName) details")
                 } else {
-                    rowLabel(leadsWithControl: leadsWithControl)
+                    rowLabel(leadsWithControl: leadsWithControl, drawsChevron: false)
                 }
 
                 Spacer(minLength: 0)
@@ -117,15 +112,8 @@ struct PurposeItemView: View {
             }
 
             if !isCollapsed {
-                if disclosesDescription {
-                    descriptionText
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(disclosureInsets)
-                        .transition(.opacity)
-                }
-
-                if hasDataElements {
-                    dataElements
+                ForEach(disclosure.items, id: \.self) { item in
+                    disclosed(item, disclosure)
                         .transition(.opacity)
                 }
             }
@@ -138,8 +126,8 @@ struct PurposeItemView: View {
         )
     }
 
-    private func rowLabel(leadsWithControl: Bool) -> some View {
-        HStack(alignment: .center, spacing: theme.isGlass ? 10 : 12) {
+    private func rowLabel(leadsWithControl: Bool, drawsChevron: Bool) -> some View {
+        HStack(alignment: .purposeTitleLine, spacing: theme.isGlass ? 10 : 12) {
             if !leadsWithControl && drawsChevron {
                 chevron
             }
@@ -151,6 +139,7 @@ struct PurposeItemView: View {
                     .noticeFont(size: theme.size(.optionTitle), weight: theme.weight(.optionTitle))
                     .foregroundColor(theme.ttsColor(theme.heading, highlighted: nameHighlighted))
                     .multilineTextAlignment(.leading)
+                    .purposeTitleLineGuide()
                     .ttsSegmentHighlighted(nameHighlighted)
                     .id("purpose_name_\(purpose.uuid)")
 
@@ -186,6 +175,36 @@ struct PurposeItemView: View {
             .id("purpose_desc_\(purpose.uuid)")
     }
 
+    @ViewBuilder
+    private func disclosed(_ item: PurposeDisclosure.Item, _ disclosure: PurposeDisclosure) -> some View {
+        switch item {
+        case .description:
+            descriptionText
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(disclosureInsets)
+        case .dataElements:
+            dataElements
+        case .additionalInfo:
+            additionalInfoText(disclosure.additionalInfo)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(disclosureInsets)
+        }
+    }
+
+    /// Drawn like the description, every line kept.
+    private func additionalInfoText(_ text: String) -> some View {
+        let key = PurposeAdditionalInfo.segmentKey(purpose.uuid)
+        let highlighted = activeTTSSegmentKey == key
+        return Text(text)
+            .noticeFont(size: theme.size(.optionDescription))
+            .foregroundColor(theme.ttsColor(theme.text, highlighted: highlighted))
+            .opacity(theme.isGlass ? 0.85 : 1)
+            .multilineTextAlignment(.leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .ttsSegmentHighlighted(highlighted)
+            .id(key)
+    }
+
     private var purposeControl: some View {
         SelectionControlView(
             control: selectionControl,
@@ -212,6 +231,10 @@ struct PurposeItemView: View {
             if showsDataElementControls {
                 ForEach(purpose.dataElements, id: \.uuid) { dataElement in
                     dataElementRow(dataElement)
+                }
+            } else if dataElementLayout == .list {
+                ForEach(purpose.dataElements, id: \.uuid) { dataElement in
+                    dataElementBullet(dataElement)
                 }
             } else {
                 dataElementList
@@ -247,6 +270,32 @@ struct PurposeItemView: View {
                     Color.clear.id("element_\(element.uuid)")
                 }
             }
+        )
+    }
+
+    /// The bullet sits in its own column so a wrapped name stays indented
+    /// after it, as the web's `<ul>` does.
+    private func dataElementBullet(_ dataElement: ActiveConfigDataElement) -> some View {
+        let name = getTranslatedText("data_elements.name", dataElement.name, dataElement.uuid)
+        return dataElementInset(
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(DataElementList.bullet)
+                    .accessibilityHidden(true)
+                Text(DataElementList.label(
+                    dataElement,
+                    name: name,
+                    highlighted: activeTTSSegmentKey == "element_\(dataElement.uuid)",
+                    highlightBackground: theme.ttsHighlight,
+                    highlightText: theme.ttsText
+                ))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(DataElementList.accessibilityName(dataElement, name: name))
+            }
+            .noticeFont(size: theme.size(.dataElement), weight: theme.weight(.dataElement))
+            .foregroundColor(theme.text)
+            .id("element_\(dataElement.uuid)")
         )
     }
 

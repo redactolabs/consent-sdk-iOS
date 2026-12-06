@@ -31,11 +31,17 @@ struct PairPurposeRowView: View {
         AppearanceColor.color(accentColor) ?? Color(hex: accentColor)
     }
 
+    /// These rows always draw their chevron and keep the description on the
+    /// row; only the data elements handed in are drawn.
+    private var disclosure: PurposeDisclosure {
+        PurposeDisclosure(purpose, translate: translate, showsDataElements: !dataElements.isEmpty)
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .center, spacing: 8) {
                 Button(action: onToggleCollapse) {
-                    HStack(alignment: .center, spacing: 12) {
+                    HStack(alignment: .purposeTitleLine, spacing: 12) {
                         Image(systemName: "chevron.right")
                             .font(.system(size: 10, weight: .semibold))
                             .foregroundColor(style.chevronColor ?? headingColor)
@@ -49,7 +55,8 @@ struct PairPurposeRowView: View {
                                 requiredMarked(Text(purposeName), marked: ProductConsent.hasRequiredDataElement(purpose))
                                     .noticeFont(size: style.titleSize, weight: .medium)
                                     .foregroundColor(textColor(headingColor, id: style.purposeNameId(purpose.uuid)))
-                                    .multilineTextAlignment(.leading),
+                                    .multilineTextAlignment(.leading)
+                                    .purposeTitleLineGuide(),
                                 id: style.purposeNameId(purpose.uuid)
                             )
 
@@ -86,16 +93,47 @@ struct PairPurposeRowView: View {
                 }
             }
 
-            if !isCollapsed && !dataElements.isEmpty {
-                VStack(spacing: 0) {
-                    ForEach(dataElements, id: \.uuid) { element in
-                        elementRow(element)
-                    }
+            if !isCollapsed {
+                let disclosure = self.disclosure
+                ForEach(disclosure.items, id: \.self) { item in
+                    disclosed(item, disclosure)
                 }
-                .padding(.leading, 22)
             }
         }
         .opacity(locked ? style.lockedOpacity : 1)
+    }
+
+    @ViewBuilder
+    private func disclosed(_ item: PurposeDisclosure.Item, _ disclosure: PurposeDisclosure) -> some View {
+        switch item {
+        case .dataElements:
+            VStack(spacing: 0) {
+                ForEach(dataElements, id: \.uuid) { element in
+                    elementRow(element)
+                }
+            }
+            .padding(.leading, 22)
+        case .additionalInfo:
+            additionalInfoText(disclosure.additionalInfo)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.leading, 22)
+                .padding(.vertical, 4)
+        case .description:
+            EmptyView()
+        }
+    }
+
+    /// Drawn like the description, every line kept.
+    private func additionalInfoText(_ text: String) -> some View {
+        let id = style.purposeAdditionalInfoId(purpose.uuid)
+        return highlighted(
+            Text(text)
+                .noticeFont(size: style.descriptionSize)
+                .foregroundColor(textColor(style.descriptionColor ?? textColor, id: id))
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true),
+            id: id
+        )
     }
 
     @ViewBuilder

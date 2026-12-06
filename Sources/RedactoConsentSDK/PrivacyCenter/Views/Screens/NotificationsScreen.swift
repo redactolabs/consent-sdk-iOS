@@ -164,6 +164,8 @@ private struct NotificationTabRow: View {
     }
 }
 
+/// The bell's recent notifications (React NotificationDropdown), in the
+/// dropdown the top bar opens under the bell.
 struct NotificationDropdown: View {
     @Environment(\.privacyCenterTheme) private var theme
     @Environment(\.openURL) private var openURL

@@ -6,6 +6,9 @@ enum PCAnchoredDropdownEdge {
     case trailing
 }
 
+/// Closes an anchored dropdown. `then` runs once the layer has gone, so an
+/// action that dismisses or presents next (Sign out closing the Privacy
+/// Center) never races the layer's own dismissal.
 struct PCDropdownDismiss {
     let run: (_ then: (() -> Void)?) -> Void
 
@@ -14,12 +17,35 @@ struct PCDropdownDismiss {
     }
 }
 
+/// Presents a dropdown just under a control, in a layer over the whole
+/// window, the way Android's DropdownMenu opens in a popup of its own. It is
+/// never clipped by the bar it opens from and never opens upward past the
+/// status bar; content that is taller than the room below scrolls.
 enum PCAnchoredDropdown {
     @discardableResult
     static func present<Content: View>(
         from anchorView: UIView?,
         edge: PCAnchoredDropdownEdge,
         overlay: PCOverlayEnvironment,
+        onDismiss: (() -> Void)? = nil,
+        @ViewBuilder content: @escaping (_ availableHeight: CGFloat, _ close: PCDropdownDismiss) -> Content
+    ) -> Bool {
+        present(
+            from: anchorView,
+            edge: edge,
+            environment: { AnyView($0.pcOverlayEnvironment(overlay)) },
+            onDismiss: onDismiss,
+            content: content
+        )
+    }
+
+    /// The same layer for a caller outside the Privacy Center, which hands
+    /// down its own environment (the notice's theme and fonts).
+    @discardableResult
+    static func present<Content: View>(
+        from anchorView: UIView?,
+        edge: PCAnchoredDropdownEdge,
+        environment: @escaping (AnyView) -> AnyView,
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping (_ availableHeight: CGFloat, _ close: PCDropdownDismiss) -> Content
     ) -> Bool {
@@ -30,12 +56,11 @@ enum PCAnchoredDropdown {
                     then?()
                 }
             }
-            return AnyView(
+            return environment(AnyView(
                 PCAnchoredDropdownLayer(anchor: frame, edge: edge, onDismiss: { close() }) { availableHeight in
                     content(availableHeight, close)
                 }
-                .pcOverlayEnvironment(overlay)
-            )
+            ))
         }
         return host != nil
     }
@@ -76,6 +101,9 @@ private struct PCAnchoredDropdownLayer<Content: View>: View {
 }
 
 extension View {
+    /// The layer is placed from the anchor's frame at open, so after a
+    /// rotation or an iPad resize it would no longer sit under its control.
+    /// It closes instead, as Android dismisses a popup on a configuration change.
     func pcDismissOnResize(_ onDismiss: @escaping () -> Void) -> some View {
         background(
             GeometryReader { proxy in
@@ -85,6 +113,9 @@ extension View {
     }
 }
 
+/// Places the dropdown under the anchor, lined up with its leading or
+/// trailing edge, then slides it back inside the window (and narrows it to
+/// the window) when the anchor sits too close to the far side.
 private struct PCDropdownPlacement: Layout {
     let anchor: CGRect
     let edge: PCAnchoredDropdownEdge

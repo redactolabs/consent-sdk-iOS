@@ -46,10 +46,12 @@ public struct TTSAudioDetail: Codable {
 public struct PurposeAudioUrls: Codable {
     public let nameAudioUrl: String?
     public let descriptionAudioUrl: String?
+    public let additionalInfoAudioUrl: String?
 
     enum CodingKeys: String, CodingKey {
         case nameAudioUrl = "name_audio_url"
         case descriptionAudioUrl = "description_audio_url"
+        case additionalInfoAudioUrl = "additional_info_audio_url"
     }
 }
 

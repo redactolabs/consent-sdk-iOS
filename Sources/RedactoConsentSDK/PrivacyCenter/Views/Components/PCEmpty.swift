@@ -4,9 +4,9 @@ public struct PCEmpty: View {
     @Environment(\.privacyCenterTheme) private var theme
     let title: String
     let subtitle: String?
-    let icon: String
+    let icon: String?
 
-    public init(title: String, subtitle: String? = nil, icon: String = "tray") {
+    public init(title: String, subtitle: String? = nil, icon: String? = "tray") {
         self.title = title
         self.subtitle = subtitle
         self.icon = icon
@@ -14,13 +14,15 @@ public struct PCEmpty: View {
 
     public var body: some View {
         VStack(spacing: 8) {
-            Image(systemName: icon)
-                .font(theme.font(size: 40, weight: .light))
-                .foregroundColor(theme.textTertiary)
-                .frame(width: 48, height: 48)
+            if let icon {
+                Image(systemName: icon)
+                    .font(theme.font(size: 40, weight: .light))
+                    .foregroundColor(theme.textTertiary)
+                    .frame(width: 48, height: 48)
+            }
             Text(title)
                 .font(theme.font(size: 16, weight: .semibold))
-                .foregroundColor(theme.text)
+                .foregroundColor(icon == nil ? theme.textSecondary : theme.text)
                 .multilineTextAlignment(.center)
             if let subtitle {
                 Text(subtitle)

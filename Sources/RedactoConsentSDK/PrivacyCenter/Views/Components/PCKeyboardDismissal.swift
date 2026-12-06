@@ -1,6 +1,11 @@
 import SwiftUI
 import UIKit
 
+/// The Privacy Center ignores the keyboard's safe area so the tab bar stays
+/// put, which also stops a scroll view from making room for the keyboard.
+/// A form that takes text adds this to its scroll content: the keyboard
+/// closes on a tap outside a field, and while it is up the content gains
+/// the keyboard's height at the bottom so the last controls stay reachable.
 struct PCKeyboardDismissal: ViewModifier {
     @State private var keyboardHeight: CGFloat = 0
 

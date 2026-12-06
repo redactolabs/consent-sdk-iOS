@@ -65,6 +65,10 @@ enum NoticeCopy {
     static func languageChip(_ label: String) -> String {
         "Select language. Current language: \(label)"
     }
+
+    static func languageOption(_ label: String) -> String {
+        "Select \(label) language"
+    }
 }
 
 /// The dialog shown in place of the notice when it cannot be read.

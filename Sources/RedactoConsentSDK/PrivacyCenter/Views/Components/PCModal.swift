@@ -1,8 +1,9 @@
 import SwiftUI
 import UIKit
 
-/// A centred dialog card (Android PCModal): title and close button, a body
-/// that scrolls when it is taller than the screen allows, and a footer row.
+/// A centred dialog card (React PCModal): title and close button over a
+/// divider, a body that scrolls when it is taller than the screen allows, and
+/// a footer row.
 struct PCModal<Content: View, Footer: View>: View {
     @Environment(\.privacyCenterTheme) private var theme
     let title: String
@@ -30,8 +31,8 @@ struct PCModal<Content: View, Footer: View>: View {
             }
             .padding(.leading, 20)
             .padding(.trailing, 8)
-            .padding(.top, 12)
-            .padding(.bottom, 4)
+            .padding(.vertical, 10)
+            .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .bottom)
             ViewThatFits(in: .vertical) {
                 bodyContent
                 ScrollView { bodyContent }
@@ -53,8 +54,7 @@ struct PCModal<Content: View, Footer: View>: View {
     private var bodyContent: some View {
         content()
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
+            .padding(20)
     }
 }
 

@@ -232,6 +232,21 @@ struct NoticeTheme {
         )
     }
 
+    /// The language list under the chip (React `languageDropdown`): the
+    /// chip's colours on classic, a white list on glass, and the chosen
+    /// language on a grey (glass: accent wash) row in semibold.
+    var languageMenu: NoticeLanguageMenuPaint {
+        let chip = chip
+        return NoticeLanguageMenuPaint(
+            background: isGlass ? (AppearanceColor.color(colors[.languageBg]) ?? .white) : chip.background,
+            foreground: chip.foreground,
+            border: isGlass ? Self.color("#d0d5dd") : chip.border,
+            selectedBackground: AppearanceColor.color(colors[.languageSelectedBg]) ?? (isGlass ? accentWash : Self.color("#f3f4f6")),
+            selectedForeground: AppearanceColor.color(colors[.languageSelectedText]) ?? (isGlass ? heading : Self.color("#344054")),
+            divider: Self.color("#e5e7eb")
+        )
+    }
+
     // MARK: - Panels
 
     /// The OTP step's panel.
@@ -358,6 +373,15 @@ struct NoticeChipPaint {
     let border: Color
     let radius: CGFloat
     let height: CGFloat?
+}
+
+struct NoticeLanguageMenuPaint {
+    let background: Color
+    let foreground: Color
+    let border: Color
+    let selectedBackground: Color
+    let selectedForeground: Color
+    let divider: Color
 }
 
 struct NoticePanelPaint {

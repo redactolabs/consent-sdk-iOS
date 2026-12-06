@@ -3,6 +3,7 @@ import Foundation
 /// Accessors for the keys shared with the React SDK, named after the key.
 extension PCStrings {
     public static var yourRightsOverDataSimplified: String { t("yourRightsOverDataSimplified") }
+    public static var privacyCenter: String { t("privacyCenter") }
     public static var descriptionLabel: String { t("descriptionLabel") }
     public static var privacyPolicy: String { t("privacyPolicy") }
     public static var raiseDataRequest: String { t("raiseDataRequest") }

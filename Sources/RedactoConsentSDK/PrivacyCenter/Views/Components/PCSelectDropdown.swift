@@ -56,11 +56,20 @@ enum PCOverlayHost {
         host.view.backgroundColor = .clear
         host.view.accessibilityViewIsModal = true
         host.modalPresentationStyle = .overFullScreen
-        host.modalTransitionStyle = .crossDissolve
-        top.present(host, animated: animated)
+        if animated {
+            host.view.alpha = 0
+        }
+        top.present(host, animated: false) {
+            if animated {
+                fadeIn(host.view)
+            }
+        }
         return host
     }
 
+    /// Dismisses the layer and runs `completion` once it has gone, also when
+    /// it is already gone or already on its way out, so work that presents or
+    /// dismisses next never overlaps the layer's own transition.
     static func dismiss(_ host: UIHostingController<AnyView>?, completion: (() -> Void)? = nil) {
         guard let host, host.presentingViewController != nil else {
             completion?()
@@ -74,8 +83,33 @@ enum PCOverlayHost {
             }
             return
         }
-        host.dismiss(animated: true, completion: completion)
+        fadeOut(host.view)
+        host.dismiss(animated: false, completion: completion)
     }
+
+    /// UIKit takes no touches while a presentation animates, so the layer is
+    /// presented at once and fades in by itself, taking touches as it does.
+    private static func fadeIn(_ view: UIView) {
+        UIView.animate(withDuration: fadeDuration, delay: 0, options: [.allowUserInteraction]) {
+            view.alpha = 1
+        }
+    }
+
+    /// For the same reason a tap made as the layer faded out was lost, and a
+    /// layer presented then failed. The layer goes at once instead, and a
+    /// snapshot of it that takes no touches fades out over the screen.
+    private static func fadeOut(_ view: UIView) {
+        guard let window = view.window, let snapshot = view.snapshotView(afterScreenUpdates: false) else { return }
+        snapshot.frame = view.convert(view.bounds, to: window)
+        snapshot.isUserInteractionEnabled = false
+        snapshot.accessibilityElementsHidden = true
+        window.addSubview(snapshot)
+        UIView.animate(withDuration: fadeDuration, animations: { snapshot.alpha = 0 }) { _ in
+            snapshot.removeFromSuperview()
+        }
+    }
+
+    private static var fadeDuration: TimeInterval { 0.25 }
 }
 
 /// The option list, pinned under the field (above it when there is no room

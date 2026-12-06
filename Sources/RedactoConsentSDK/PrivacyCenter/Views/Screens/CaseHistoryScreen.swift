@@ -12,17 +12,9 @@ func caseStatusVariant(_ status: String) -> PCBadgeVariant {
     }
 }
 
-func caseListStatusVariant(_ status: String) -> PCBadgeVariant {
-    switch status.lowercased().trimmingCharacters(in: .whitespaces) {
-    case "success", "active", "completed", "approved": return .success
-    case "error", "rejected", "declined", "suspended", "revoked", "withdrawn", "failed": return .error
-    case "warning", "processing", "in_progress", "in-progress", "inprogress", "expired", "pending": return .warning
-    case "info": return .info
-    default: return .secondary
-    }
-}
-
-/// The requests list (Android CaseHistoryScreen).
+/// The requests list (React CaseHistory on a phone): the page heading, a
+/// full-width New Request, search, the status bar and the type filter over
+/// the requests table.
 public struct CaseHistoryScreen: View {
     @Environment(\.privacyCenterTheme) private var theme
     @EnvironmentObject private var store: PrivacyCenterStore
@@ -36,11 +28,15 @@ public struct CaseHistoryScreen: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                titleRow
+            VStack(alignment: .leading, spacing: 14) {
+                PCPageHeader(title: PCStrings.grievanceRequests, description: PCStrings.grievanceSubtitle)
+                PCButton(PCStrings.newRequest, size: .compact, fullWidth: true, leadingIcon: "plus") { onNewRequest() }
+                    .padding(.top, 8)
                 PCInput(text: $vm.searchText, placeholder: PCStrings.searchCasesByID, leadingIcon: "magnifyingglass")
-                statusTabs
-                typeFilter
+                VStack(alignment: .leading, spacing: 8) {
+                    statusTabs
+                    typeFilter
+                }
                 content
                 if !vm.isLoading && vm.errorMessage == nil && !vm.pagedCases.isEmpty {
                     PCPaginationBar(
@@ -53,8 +49,8 @@ public struct CaseHistoryScreen: View {
                     )
                 }
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 24)
         }
         .background(theme.background)
         .refreshable { await vm.refresh() }
@@ -67,44 +63,32 @@ public struct CaseHistoryScreen: View {
         }
     }
 
-    private var titleRow: some View {
-        HStack(alignment: .center, spacing: 12) {
-            Text(PCStrings.grievanceRequests)
-                .font(theme.font(size: 20, weight: .bold))
-                .foregroundColor(theme.text)
-                .lineLimit(1)
-            Spacer(minLength: 8)
-            PCButton("+ \(PCStrings.newRequest)", size: .compact) { onNewRequest() }
-        }
-    }
-
+    /// React's `.pc-segmented`: every status in one grey bar, the current one
+    /// filled with the primary colour.
     private var statusTabs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: 4) {
                 ForEach(CaseRequestStatusFilter.allCases, id: \.self) { filter in
                     let isActive = filter == vm.statusFilter
                     Button(action: { vm.setStatusFilter(filter) }) {
                         Text(label(filter))
                             .font(theme.font(size: 12, weight: .semibold))
-                            .foregroundColor(isActive ? theme.primaryText : theme.text)
+                            .foregroundColor(isActive ? .white : theme.textSecondary)
                             .lineLimit(1)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 8)
-                            .frame(minHeight: 36)
-                            .background(isActive ? theme.primary : theme.surface)
-                            .overlay(
-                                RoundedRectangle(cornerRadius: theme.controlRadius)
-                                    .stroke(isActive ? theme.primary : theme.border, lineWidth: 1)
-                            )
-                            .clipShape(RoundedRectangle(cornerRadius: theme.controlRadius))
-                            .padding(.vertical, 4)
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 6)
+                            .background(isActive ? theme.primary : Color.clear)
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(6)
+            .background(theme.surface)
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 8))
         }
     }
 
@@ -124,17 +108,30 @@ public struct CaseHistoryScreen: View {
                 }
             }
         } label: {
-            Text(PCStrings.filter)
-                .font(theme.font(size: 13, weight: .medium))
-                .foregroundColor(theme.text)
-                .padding(.horizontal, 12)
-                .frame(minHeight: 36)
-                .background(theme.surfaceElevated)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-                .padding(.vertical, 4)
-                .contentShape(Rectangle())
+            HStack(spacing: 8) {
+                Text(PCStrings.filter)
+                    .font(theme.font(size: 13, weight: .semibold))
+                Image(systemName: "funnel")
+                    .font(.system(size: 14, weight: .regular))
+            }
+            .foregroundColor(theme.text)
+            .padding(.horizontal, 14)
+            .frame(minHeight: 36)
+            .background(theme.background)
+            .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .contentShape(Rectangle())
         }
+    }
+
+    private var columns: [PCDataTableColumn] {
+        [
+            PCDataTableColumn(id: "case_id", title: PCStrings.caseID, width: 150),
+            PCDataTableColumn(id: "request_type", title: PCStrings.requestType, width: 150),
+            PCDataTableColumn(id: "status", title: PCStrings.status, width: 120),
+            PCDataTableColumn(id: "created_at", title: PCStrings.submittedOn, width: 180),
+            PCDataTableColumn(id: "action", title: PCStrings.action, width: 100, alignment: .trailing),
+        ]
     }
 
     @ViewBuilder
@@ -147,69 +144,64 @@ public struct CaseHistoryScreen: View {
                 Text(PCStrings.unknownError).font(theme.font(size: 13)).foregroundColor(theme.textSecondary)
             }
             .frame(maxWidth: .infinity, minHeight: 240)
-        } else if vm.pagedCases.isEmpty {
-            emptyState
         } else {
-            VStack(spacing: 10) {
-                ForEach(vm.pagedCases) { caseCard($0) }
+            PCDataTable(columns: columns, rows: vm.pagedCases, onRowTap: { store.openCase($0) }) { caseRequest, column in
+                caseCell(caseRequest, column)
             }
         }
     }
 
-    private var emptyState: some View {
-        VStack(spacing: 4) {
-            PCEmpty(
-                title: vm.isFiltered ? PCStrings.noMatchingRequests : PCStrings.noCasesYet,
-                subtitle: vm.isFiltered ? PCStrings.noResultsForSearch : PCStrings.submitFirstRequest,
-                icon: "tray"
-            )
-            PCButton(PCStrings.newRequest, fullWidth: false) { onNewRequest() }
+    @ViewBuilder
+    private func caseCell(_ caseRequest: CaseRequest, _ column: PCDataTableColumn) -> some View {
+        switch column.id {
+        case "case_id":
+            VStack(alignment: .leading, spacing: 4) {
+                Text(caseRequest.caseId)
+                    .font(theme.font(size: 13, weight: .medium))
+                    .foregroundColor(theme.text)
+                    .lineLimit(1)
+                Text(PrivacyCenterDateFormatters.formatDateShort(caseRequest.createdAt))
+                    .font(theme.font(size: 12))
+                    .foregroundColor(theme.textSecondary)
+            }
+        case "request_type":
+            Text(caseRequest.displayRequestType)
+                .font(theme.font(size: 13))
+                .foregroundColor(theme.text)
+        case "status":
+            PCBadge(caseRequest.displayStatus, variant: caseStatusVariant(caseRequest.rawStatus ?? ""))
+        case "created_at":
+            Text(PrivacyCenterDateFormatters.formatDateShort(caseRequest.createdAt))
+                .font(theme.font(size: 14))
+                .foregroundColor(theme.textSecondary)
+        default:
+            disabledDownload
         }
-        .frame(maxWidth: .infinity, minHeight: 280)
     }
 
-    private func caseCard(_ caseRequest: CaseRequest) -> some View {
-        Button(action: { store.openCase(caseRequest) }) {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(alignment: .center) {
-                    Text(caseRequest.caseId)
-                        .font(theme.font(size: 14, weight: .bold))
-                        .foregroundColor(theme.text)
-                        .lineLimit(1)
-                    Spacer(minLength: 8)
-                    PCBadge(caseRequest.displayStatus, variant: caseListStatusVariant(caseRequest.rawStatus ?? ""))
-                }
-                HStack(spacing: 6) {
-                    Text(caseRequest.displayRequestType)
-                        .font(theme.font(size: 12, weight: .semibold))
-                        .foregroundColor(theme.text)
-                    Text("·")
-                        .font(theme.font(size: 12))
-                        .foregroundColor(theme.textTertiary)
-                    Text(PrivacyCenterDateFormatters.formatDateShort(caseRequest.createdAt))
-                        .font(theme.font(size: 12))
-                        .foregroundColor(theme.textSecondary)
-                }
-                if !caseRequest.description.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                    Text(caseRequest.description)
-                        .font(theme.font(size: 13))
-                        .foregroundColor(theme.textSecondary)
-                        .lineLimit(2)
-                        .multilineTextAlignment(.leading)
-                }
-            }
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-            .background(theme.isGlass ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(theme.surfaceElevated))
-            .overlay(RoundedRectangle(cornerRadius: theme.panelRadius).stroke(theme.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: theme.panelRadius))
+    /// React's action column: a download control that is always disabled,
+    /// as no response can be downloaded from the list yet. Like a disabled
+    /// button on the web, a tap on it does nothing instead of opening the case;
+    /// the rest of the row opens it.
+    private var disabledDownload: some View {
+        Button(action: {}) {
+            Image(systemName: "arrow.down.to.line")
+                .font(.system(size: 14))
+                .foregroundColor(theme.textSecondary)
+                .frame(width: 30, height: 30)
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.border, lineWidth: 1))
+                .opacity(0.5)
         }
         .buttonStyle(.plain)
+        .disabled(true)
+        .accessibilityLabel(PCStrings.downloadResponse)
+        .contentShape(Rectangle())
+        .onTapGesture {}
     }
 
     private func label(_ filter: CaseRequestStatusFilter) -> String {
         switch filter {
-        case .all: return PCStrings.all
+        case .all: return PCStrings.allRequests
         case .processing: return PCStrings.processing
         case .completed: return PCStrings.completed
         case .rejected: return PCStrings.rejected

@@ -54,6 +54,10 @@ enum TTSQueueBuilder {
                     appendIfPresent("element_\(dataElement.uuid)", urls: urls, queue: &queue)
                 }
             }
+            // It opens the row on its own, so hidden data elements do not keep it unread.
+            if PurposeAdditionalInfo.has(purpose) {
+                appendIfPresent(PurposeAdditionalInfo.segmentKey(purpose.uuid), urls: urls, queue: &queue)
+            }
         }
 
         if hasAdditionalText {
@@ -175,6 +179,9 @@ public class ConsentNoticeViewModel: ObservableObject {
     private var ttsQueue: [TTSQueueItem] = []
     private var ttsIndex = 0
     private var playerObserver: Any?
+    private var playerFailureObserver: Any?
+    private var playerStatusObservation: NSKeyValueObservation?
+    private var segmentFailedWhilePaused = false
     private var ttsTask: Task<Void, Never>?
 
     // Guardian verification
@@ -271,6 +278,10 @@ public class ConsentNoticeViewModel: ObservableObject {
         if let observer = playerObserver {
             NotificationCenter.default.removeObserver(observer)
         }
+        if let observer = playerFailureObserver {
+            NotificationCenter.default.removeObserver(observer)
+        }
+        playerStatusObservation?.invalidate()
     }
 
     // MARK: - Fetch Content
@@ -416,6 +427,7 @@ public class ConsentNoticeViewModel: ObservableObject {
                 if let pa = data.detail.purposesAudio[p.uuid] {
                     urls["purpose_name_\(p.uuid)"] = pa.nameAudioUrl
                     urls["purpose_desc_\(p.uuid)"] = pa.descriptionAudioUrl
+                    urls[PurposeAdditionalInfo.segmentKey(p.uuid)] = pa.additionalInfoAudioUrl
                 }
                 for el in p.dataElements {
                     if let ea = data.detail.dataElementsAudio[el.uuid] {
@@ -459,6 +471,9 @@ public class ConsentNoticeViewModel: ObservableObject {
             audioPlayer?.pause()
             activeTTSSegmentKey = nil
             isPaused = true
+        } else if isPaused, segmentFailedWhilePaused {
+            isPaused = false
+            playNextInQueue()
         } else if isPaused {
             audioPlayer?.play()
             if ttsIndex > 0, ttsIndex - 1 < ttsQueue.count {
@@ -496,6 +511,7 @@ public class ConsentNoticeViewModel: ObservableObject {
 
         let queueItem = ttsQueue[ttsIndex]
         ttsIndex += 1
+        segmentFailedWhilePaused = false
         activeTTSSegmentKey = queueItem.segmentKey
         autoExpandPurposeIfNeeded(for: queueItem.segmentKey)
 
@@ -506,10 +522,7 @@ public class ConsentNoticeViewModel: ObservableObject {
 
         let playerItem = AVPlayerItem(url: url)
         audioPlayer = AVPlayer(playerItem: playerItem)
-
-        if let observer = playerObserver {
-            NotificationCenter.default.removeObserver(observer)
-        }
+        removePlayerObservers()
 
         playerObserver = NotificationCenter.default.addObserver(
             forName: .AVPlayerItemDidPlayToEndTime,
@@ -517,6 +530,19 @@ public class ConsentNoticeViewModel: ObservableObject {
             queue: .main
         ) { [weak self] _ in
             Task { @MainActor [weak self] in self?.playNextInQueue() }
+        }
+        // React skips a segment whose audio fails to load or play, so the
+        // reading and its highlight move on instead of stalling.
+        playerFailureObserver = NotificationCenter.default.addObserver(
+            forName: .AVPlayerItemFailedToPlayToEndTime,
+            object: playerItem,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor [weak self] in self?.skipFailedSegment(playerItem) }
+        }
+        playerStatusObservation = playerItem.observe(\.status, options: [.initial, .new]) { [weak self] item, _ in
+            guard item.status == .failed else { return }
+            Task { @MainActor [weak self] in self?.skipFailedSegment(item) }
         }
 
         audioPlayer?.play()
@@ -526,17 +552,37 @@ public class ConsentNoticeViewModel: ObservableObject {
         stopAudioSync()
         isPlaying = false
         isPaused = false
+        segmentFailedWhilePaused = false
         activeTTSSegmentKey = nil
         ttsIndex = 0
+    }
+
+    private func skipFailedSegment(_ item: AVPlayerItem) {
+        guard isPlaying, audioPlayer?.currentItem === item else { return }
+        if isPaused {
+            segmentFailedWhilePaused = true
+            return
+        }
+        playNextInQueue()
+    }
+
+    private func removePlayerObservers() {
+        if let observer = playerObserver {
+            NotificationCenter.default.removeObserver(observer)
+            playerObserver = nil
+        }
+        if let observer = playerFailureObserver {
+            NotificationCenter.default.removeObserver(observer)
+            playerFailureObserver = nil
+        }
+        playerStatusObservation?.invalidate()
+        playerStatusObservation = nil
     }
 
     private func stopAudioSync() {
         audioPlayer?.pause()
         audioPlayer = nil
-        if let observer = playerObserver {
-            NotificationCenter.default.removeObserver(observer)
-            playerObserver = nil
-        }
+        removePlayerObservers()
     }
 
     var isTalkbackActive: Bool { isPlaying || isPaused }
@@ -616,6 +662,9 @@ public class ConsentNoticeViewModel: ObservableObject {
         }
         if segmentKey.hasPrefix("purpose_desc_") {
             return String(segmentKey.dropFirst("purpose_desc_".count))
+        }
+        if segmentKey.hasPrefix(PurposeAdditionalInfo.segmentKeyPrefix) {
+            return String(segmentKey.dropFirst(PurposeAdditionalInfo.segmentKeyPrefix.count))
         }
         if segmentKey.hasPrefix("element_") {
             let dataElementUUID = String(segmentKey.dropFirst("element_".count))

@@ -156,6 +156,7 @@ struct PrivacyCenterContent: View {
     @Environment(\.privacyCenterTheme) private var theme
     @EnvironmentObject private var store: PrivacyCenterStore
     @StateObject private var notifications: NotificationsViewModelHolder = NotificationsViewModelHolder()
+    @State private var isMenuOpen = false
 
     private var showsNav: Bool {
         !store.showsSignIn && !store.isSessionExpired && store.profilePhase == .resolved && store.dataStatus == .hasData
@@ -175,12 +176,13 @@ struct PrivacyCenterContent: View {
         VStack(spacing: 0) {
             PCTopBar(
                 showsNotifications: showsNav && store.isSectionEnabled(.notifications),
-                notifications: notifications.vm(for: store)
+                notifications: notifications.vm(for: store),
+                onOpenMenu: showsNav ? { withAnimation(.easeOut(duration: 0.22)) { isMenuOpen = true } } : nil
             )
             .zIndex(1)
             ZStack {
                 theme.background.ignoresSafeArea()
-                // Gate on data availability so the tab bar never flashes before
+                // Gate on data availability so the navigation never flashes before
                 // the backend responds: a loader while checking, then either the
                 // empty state or the current page.
                 if store.isSessionExpired {
@@ -215,25 +217,23 @@ struct PrivacyCenterContent: View {
             }
             .animation(.easeInOut(duration: 0.2), value: store.toast)
 
-            if showsNav {
-                PCBottomTabBar(
-                    selectedPage: Binding(
-                        get: { store.visiblePage },
-                        set: { store.navigate(to: $0) }
-                    ),
-                    tabs: store.tabSections.compactMap { section in
-                        PrivacyCenterStore.InternalPage(rawValue: section.key.rawValue).map {
-                            PCBottomTabBar.Tab(page: $0, label: store.sectionLabel(section.key))
-                        }
-                    }
-                )
-                .showingSelection(!store.isNotificationsOpen)
-            }
             PCSettingsFooter()
         }
         .background(theme.background.ignoresSafeArea())
+        .overlay {
+            if showsNav {
+                PCNavDrawer(isOpen: isMenuOpen, onClose: handleCloseMenu)
+            }
+        }
+        .onChange(of: showsNav) { shows in
+            if !shows { isMenuOpen = false }
+        }
         .background(PCActivityTracker { store.recordActivity() })
         .task { await store.start() }
+    }
+
+    private func handleCloseMenu() {
+        withAnimation(.easeOut(duration: 0.22)) { isMenuOpen = false }
     }
 
     @ViewBuilder

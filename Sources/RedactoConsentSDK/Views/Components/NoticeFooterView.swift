@@ -32,8 +32,16 @@ struct NoticeActionButton: View {
                 .opacity(opacity)
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(NoticeUndimmedButtonStyle())
         .disabled(disabled)
+    }
+}
+
+/// `.plain` dims a disabled button on top of the notice's own 0.5 opacity,
+/// which left a held Accept Selected almost invisible. The web dims it once.
+struct NoticeUndimmedButtonStyle: SwiftUI.ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
     }
 }
 

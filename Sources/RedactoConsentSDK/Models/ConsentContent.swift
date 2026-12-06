@@ -166,12 +166,16 @@ public struct ActiveConfigPurpose: Codable {
     public var productUuids: [String]?
     public var revocable: Bool?
     public var revokeWarningMessage: String?
+    /// Plain text, one line per bullet, drawn below the data elements once the
+    /// purpose is open. Absent on notices published before the field.
+    public var additionalInfo: String?
 
     enum CodingKeys: String, CodingKey {
         case uuid, name, description, industries, revocable
         case dataElements = "data_elements"
         case productUuids = "product_uuids"
         case revokeWarningMessage = "revoke_warning_message"
+        case additionalInfo = "additional_info"
     }
 }
 

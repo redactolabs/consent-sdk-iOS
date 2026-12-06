@@ -194,10 +194,12 @@ struct PCSegmentedTabs<Value: Hashable>: View {
 }
 
 /// A circle with initials, tinted by a hash of the seed (React product avatar).
+/// With a `cornerRadius` it is React's phone product tile, a rounded square.
 struct PCInitialsAvatar: View {
     let text: String
     let seed: String
     var size: CGFloat = 36
+    var cornerRadius: CGFloat? = nil
 
     private static let palette = ["#4f46e5", "#0ea5e9", "#10b981", "#f59e0b", "#ec4899", "#6b7280"]
 
@@ -215,12 +217,12 @@ struct PCInitialsAvatar: View {
             hash = (hash &<< 5) &- hash &+ Int32(truncatingIfNeeded: scalar.value)
         }
         let color = Self.palette[Int(abs(Int(hash)) % Self.palette.count)]
-        return Circle()
+        return RoundedRectangle(cornerRadius: cornerRadius ?? size / 2)
             .fill(Color(hex: color))
             .frame(width: size, height: size)
             .overlay(
                 Text(text)
-                    .font(.system(size: size * 0.36, weight: .bold))
+                    .font(.system(size: cornerRadius == nil ? size * 0.36 : 11, weight: .bold))
                     .foregroundColor(.white)
             )
     }

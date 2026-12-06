@@ -19,8 +19,8 @@ public struct ReceiptListScreen: View {
                 filterBar
                 content
             }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 12)
         }
         .background(theme.background)
         .task { await vm.loadInitial() }
@@ -61,14 +61,17 @@ public struct ReceiptListScreen: View {
         ]
     }
 
+    /// React's `.pc-receipts-filters-card` on a phone: the funnel heading and
+    /// its hint, Clear filters under them, the two filters, then the total and
+    /// the applied chips over a divider.
     @ViewBuilder
     private var filterBar: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .top) {
+        VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Image(systemName: "line.3.horizontal.decrease")
-                            .font(theme.font(size: 13, weight: .medium))
+                        Image(systemName: "funnel")
+                            .font(.system(size: 12, weight: .medium))
                         Text(PCStrings.filterReceipts)
                             .font(theme.font(size: 13, weight: .semibold))
                     }
@@ -77,15 +80,16 @@ public struct ReceiptListScreen: View {
                         .font(theme.font(size: 12))
                         .foregroundColor(theme.textSecondary)
                 }
-                Spacer()
                 Button(action: { vm.clearFilters() }) {
                     Text(PCStrings.clearFilters)
-                        .font(theme.font(size: 12, weight: .medium))
+                        .font(theme.font(size: 13, weight: .semibold))
                         .foregroundColor(theme.primary)
+                        .frame(maxWidth: .infinity, minHeight: 32)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .disabled(!vm.hasActiveFilters)
-                .opacity(vm.hasActiveFilters ? 1 : 0.4)
+                .opacity(vm.hasActiveFilters ? 1 : 0.5)
             }
 
             PCSelect(
@@ -100,38 +104,42 @@ public struct ReceiptListScreen: View {
                 options: dateOptions,
                 placeholder: PCStrings.allTime,
                 label: PCStrings.dateRange,
+                leadingIcon: "calendar",
                 allOptionLabel: PCStrings.allTime
             )
 
             if vm.datePreset == .custom {
                 customRange
             }
-            HStack(alignment: .top) {
+            VStack(alignment: .leading, spacing: 8) {
                 Text(PCStrings.totalRecords(vm.pagination.totalCount))
                     .font(theme.font(size: 12))
                     .foregroundColor(theme.textSecondary)
-                Spacer()
-            }
-            let chips = vm.activeFilterLabels
-            if !chips.isEmpty {
-                FlowLayoutCompat(spacing: 6) {
-                    ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
-                        (Text("\(chip.label): ").fontWeight(.semibold) + Text(chip.value))
-                            .font(theme.font(size: 11))
-                            .foregroundColor(theme.text)
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(theme.background)
-                            .overlay(Capsule().stroke(theme.border, lineWidth: 1))
-                            .clipShape(Capsule())
+                let chips = vm.activeFilterLabels
+                if !chips.isEmpty {
+                    FlowLayoutCompat(spacing: 6) {
+                        ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
+                            (Text("\(chip.label): ").fontWeight(.semibold) + Text(chip.value))
+                                .font(theme.font(size: 11))
+                                .foregroundColor(theme.text)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(theme.background)
+                                .overlay(Capsule().stroke(theme.border, lineWidth: 1))
+                                .clipShape(Capsule())
+                        }
                     }
+                    .accessibilityLabel(PCStrings.filtersApplied)
                 }
-                .accessibilityLabel(PCStrings.filtersApplied)
             }
+            .padding(.top, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .top)
         }
         .padding(12)
-        .background(theme.surface)
-        .cornerRadius(10)
+        .background(theme.background)
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
     @ViewBuilder
@@ -182,50 +190,98 @@ public struct ReceiptListScreen: View {
     @ViewBuilder
     private var content: some View {
         if vm.isLoading {
-            VStack(spacing: 8) { ForEach(0..<5, id: \.self) { _ in PCSkeletonCard(height: 84) } }
+            VStack(spacing: 8) { ForEach(0..<5, id: \.self) { _ in PCSkeletonCard(height: 56) } }
         } else if let errorMessage = vm.errorMessage {
             PCEmpty(title: errorMessage, icon: "exclamationmark.triangle")
-        } else if vm.receipts.isEmpty {
-            PCEmpty(title: PCStrings.noData, icon: "doc.text.magnifyingglass")
         } else {
             VStack(spacing: 8) {
-                ForEach(vm.receipts) { receipt in
-                    receiptRow(receipt)
+                PCDataTable(columns: columns, rows: vm.receipts) { receipt, column in
+                    receiptCell(receipt, column)
                 }
-                PCPaginationBar(
-                    currentPage: vm.currentPage,
-                    totalPages: vm.totalPages,
-                    pageSize: vm.pageSize,
-                    pageSizeOptions: ReceiptListViewModel.pageSizeOptions,
-                    onPage: { vm.goToPage($0) },
-                    onPageSize: { vm.setPageSize($0) }
-                )
+                if !vm.receipts.isEmpty {
+                    PCPaginationBar(
+                        currentPage: vm.currentPage,
+                        totalPages: vm.totalPages,
+                        pageSize: vm.pageSize,
+                        pageSizeOptions: ReceiptListViewModel.pageSizeOptions,
+                        onPage: { vm.goToPage($0) },
+                        onPageSize: { vm.setPageSize($0) }
+                    )
+                }
             }
         }
     }
 
-    // MARK: - Row
+    // MARK: - Table (React receiptColumns)
+    private var columns: [PCDataTableColumn] {
+        [
+            PCDataTableColumn(id: "event", title: PCStrings.event, width: 180),
+            PCDataTableColumn(id: "product", title: PCStrings.product, width: 190),
+            PCDataTableColumn(id: "date", title: PCStrings.date, width: 130),
+            PCDataTableColumn(id: "time", title: PCStrings.time, width: 100),
+            PCDataTableColumn(id: "download", title: PCStrings.download, width: 150, alignment: .trailing),
+        ]
+    }
+
     @ViewBuilder
-    private func receiptRow(_ receipt: Receipt) -> some View {
-        HStack(spacing: 8) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(eventLabel(receipt))
-                    .font(theme.font(size: 14, weight: .semibold))
-                    .foregroundColor(theme.text)
+    private func receiptCell(_ receipt: Receipt, _ column: PCDataTableColumn) -> some View {
+        switch column.id {
+        case "event":
+            eventPill(receipt)
+        case "product":
+            HStack(spacing: 10) {
+                Text(Self.productInitials(productName(receipt)))
+                    .font(theme.font(size: 11, weight: .semibold))
+                    .foregroundColor(theme.textSecondary)
+                    .frame(width: 32, height: 32)
+                    .background(theme.badgeSecondaryBg)
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .accessibilityHidden(true)
                 Text(productName(receipt))
-                    .font(theme.font(size: 13))
-                    .foregroundColor(theme.textSecondary)
-                Text(PrivacyCenterDateFormatters.formatDateTimeShort(receipt.createdAt))
-                    .font(theme.font(size: 13))
-                    .foregroundColor(theme.textSecondary)
+                    .font(theme.font(size: 13, weight: .medium))
+                    .foregroundColor(theme.text)
+                    .lineLimit(2)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        case "date":
+            Text(PrivacyCenterDateFormatters.parse(receipt.createdAt) == nil ? "-" : PrivacyCenterDateFormatters.formatDate(receipt.createdAt))
+                .font(theme.font(size: 13, weight: .medium))
+                .foregroundColor(theme.text)
+        case "time":
+            Text(PrivacyCenterDateFormatters.parse(receipt.createdAt) == nil ? "-" : PrivacyCenterDateFormatters.formatTime(receipt.createdAt))
+                .font(theme.font(size: 13))
+                .foregroundColor(theme.textSecondary)
+        default:
             downloadButton(receipt)
                 .fixedSize()
         }
-        .padding(14)
-        .background(theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
+    /// React's event badge: a dot in the event's colour before its label.
+    private func eventPill(_ receipt: Receipt) -> some View {
+        let style = eventStyle(receipt)
+        return HStack(spacing: 7) {
+            Circle().fill(Color(hex: style.dot)).frame(width: 7, height: 7)
+            Text(eventLabel(receipt))
+                .font(theme.font(size: 12, weight: .semibold))
+                .lineLimit(1)
+                .fixedSize()
+        }
+        .foregroundColor(style.text)
+        .padding(.horizontal, 8)
+        .padding(.vertical, 3)
+        .background(style.background)
+        .clipShape(Capsule())
+    }
+
+    /// React `EVENT_BADGE_VARIANT` and the `STATUS_COLORS` dot.
+    private func eventStyle(_ receipt: Receipt) -> (dot: String, text: Color, background: Color) {
+        switch receipt.eventType.uppercased() {
+        case "GRANTED": return ("#16a34a", theme.badgeSuccessText, theme.badgeSuccessBg)
+        case "WITHDRAWN", "EXPIRED": return ("#d97706", theme.badgeWarningText, theme.badgeWarningBg)
+        case "DECLINED": return ("#dc2626", theme.badgeErrorText, theme.badgeErrorBg)
+        default: return ("#2563eb", theme.badgeInfoText, theme.badgeInfoBg)
+        }
     }
 
     @ViewBuilder
@@ -234,8 +290,10 @@ public struct ReceiptListScreen: View {
         PCButton(
             PCStrings.download,
             variant: .outline,
+            size: .compact,
             isLoading: isDownloading,
-            isDisabled: vm.downloadingUuid != nil
+            isDisabled: vm.downloadingUuid != nil,
+            leadingIcon: "arrow.down.to.line"
         ) {
             Task {
                 if let url = await vm.downloadReceipt(receipt) {
@@ -251,14 +309,23 @@ public struct ReceiptListScreen: View {
         receipt.productNameDisplay.pcNonEmpty ?? receipt.productName.pcNonEmpty ?? "-"
     }
 
-    /// Android `receiptEventLabel`: our translation for the four known events, then the server's display, then the raw value.
+    /// React `getProductInitials`: the first two letters or digits.
+    static func productInitials(_ name: String) -> String {
+        let cleaned = name.filter { $0.isASCII && ($0.isLetter || $0.isNumber) }
+        let initials = String(cleaned.prefix(2)).uppercased()
+        return initials.isEmpty ? "?" : initials
+    }
+
+    /// React's receipt event label: the server's display, then our
+    /// translation for the four known events, then the raw value.
     private func eventLabel(_ receipt: Receipt) -> String {
+        if let display = receipt.eventTypeDisplay.pcNonEmpty { return display }
         switch receipt.eventType.uppercased() {
         case "GRANTED": return PCStrings.consentGranted
-        case "WITHDRAWN", "WITHDRAW", "REVOKED": return PCStrings.consentRevoked
+        case "WITHDRAWN": return PCStrings.consentRevoked
         case "DECLINED": return PCStrings.consentDeclined
         case "EXPIRED": return PCStrings.consentExpired
-        default: return receipt.eventTypeDisplay.pcNonEmpty ?? (receipt.eventType.isEmpty ? PCStrings.noData : receipt.eventType)
+        default: return receipt.eventType.isEmpty ? "-" : receipt.eventType
         }
     }
 }

@@ -139,6 +139,9 @@ public struct NoticeAppearance: Codable, Equatable {
     /// Absent gives each data element its own tick. `false` lists them with no
     /// tick, and a ticked purpose then submits every one of its data elements.
     public var showDataElementControls: Bool?
+    /// Read only with `showDataElementControls` `false`: `"list"` puts each data
+    /// element on its own line. Absent or anything else keeps the comma line.
+    public var dataElementLayout: String?
     /// Absent draws the description on the row.
     public var purposeDescription: String?
     public var showPurposeSectionHeading: Bool?
@@ -181,6 +184,7 @@ public struct NoticeAppearance: Codable, Equatable {
         case showProductSection = "show_product_section"
         case showDataElements = "show_data_elements"
         case showDataElementControls = "show_data_element_controls"
+        case dataElementLayout = "data_element_layout"
         case purposeDescription = "purpose_description"
         case showPurposeSectionHeading = "show_purpose_section_heading"
         case controlPosition = "control_position"
@@ -218,6 +222,7 @@ public struct NoticeAppearance: Codable, Equatable {
         showProductSection: Bool? = nil,
         showDataElements: Bool? = nil,
         showDataElementControls: Bool? = nil,
+        dataElementLayout: String? = nil,
         purposeDescription: String? = nil,
         showPurposeSectionHeading: Bool? = nil,
         controlPosition: String? = nil,
@@ -254,6 +259,7 @@ public struct NoticeAppearance: Codable, Equatable {
         self.showProductSection = showProductSection
         self.showDataElements = showDataElements
         self.showDataElementControls = showDataElementControls
+        self.dataElementLayout = dataElementLayout
         self.purposeDescription = purposeDescription
         self.showPurposeSectionHeading = showPurposeSectionHeading
         self.controlPosition = controlPosition
@@ -293,6 +299,7 @@ public struct NoticeAppearance: Codable, Equatable {
         showProductSection = c.optional(Bool.self, forKey: .showProductSection)
         showDataElements = c.optional(Bool.self, forKey: .showDataElements)
         showDataElementControls = c.optional(Bool.self, forKey: .showDataElementControls)
+        dataElementLayout = c.optional(String.self, forKey: .dataElementLayout)
         purposeDescription = c.optional(String.self, forKey: .purposeDescription)
         showPurposeSectionHeading = c.optional(Bool.self, forKey: .showPurposeSectionHeading)
         controlPosition = c.optional(String.self, forKey: .controlPosition)

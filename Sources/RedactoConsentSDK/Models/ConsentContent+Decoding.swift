@@ -145,6 +145,7 @@ extension ActiveConfigPurpose {
         productUuids = c.optional([String].self, forKey: .productUuids)
         revocable = c.optional(Bool.self, forKey: .revocable)
         revokeWarningMessage = c.optional(String.self, forKey: .revokeWarningMessage)
+        additionalInfo = c.optional(String.self, forKey: .additionalInfo)
     }
 }
 

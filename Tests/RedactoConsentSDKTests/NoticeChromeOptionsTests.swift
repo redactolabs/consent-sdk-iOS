@@ -34,6 +34,7 @@ final class NoticeChromeOptionsTests: XCTestCase {
         XCTAssertTrue(absent.showsProductSection)
         XCTAssertTrue(absent.showsDataElements)
         XCTAssertTrue(absent.showsDataElementControls)
+        XCTAssertEqual(absent.dataElementLayout, .comma)
         XCTAssertEqual(absent.descriptionPlacement, .always)
         XCTAssertTrue(absent.showsPurposeSectionHeading)
         XCTAssertEqual(absent.controlPosition, .right)
@@ -98,6 +99,36 @@ final class NoticeChromeOptionsTests: XCTestCase {
     func testAnUnknownShowDataElementControlsValueKeepsTheTicks() throws {
         XCTAssertTrue(try options(["show_data_element_controls": "false"]).showsDataElementControls)
         XCTAssertTrue(try options(["show_data_element_controls": 0]).showsDataElementControls)
+    }
+
+    func testTheServedDataElementLayoutDecodesOnlyAsAString() throws {
+        let decode = { (json: String) in try JSONDecoder().decode(NoticeAppearance.self, from: Data(json.utf8)) }
+        XCTAssertEqual(try decode(#"{"data_element_layout":"list"}"#).dataElementLayout, "list")
+        XCTAssertNil(try decode("{}").dataElementLayout)
+        let malformed = try decode(#"{"data_element_layout":1,"show_data_element_controls":false}"#)
+        XCTAssertNil(malformed.dataElementLayout)
+        XCTAssertEqual(malformed.showDataElementControls, false)
+    }
+
+    func testTheDataElementsListedWithNoTickStayOnOneLineUnlessAListIsAskedFor() throws {
+        XCTAssertEqual(try options(["show_data_element_controls": false]).dataElementLayout, .comma)
+        XCTAssertEqual(try options(["show_data_element_controls": false, "data_element_layout": "comma"]).dataElementLayout, .comma)
+        XCTAssertEqual(try options(["show_data_element_controls": false, "data_element_layout": "list"]).dataElementLayout, .list)
+    }
+
+    func testAnUnknownDataElementLayoutKeepsTheCommaLine() throws {
+        let unknown: [Any] = ["grid", "LIST", "", true, 1]
+        for value in unknown {
+            let served = try options(["show_data_element_controls": false, "data_element_layout": value])
+            XCTAssertEqual(served.dataElementLayout, .comma, "\(value)")
+        }
+    }
+
+    func testTheDataElementLayoutIsIgnoredWhileTheDataElementsKeepTheirTicks() throws {
+        XCTAssertEqual(try options(["data_element_layout": "list"]), try unset())
+        let ticked = try options(["show_data_element_controls": true, "data_element_layout": "list"])
+        XCTAssertTrue(ticked.showsDataElementControls)
+        XCTAssertEqual(ticked.dataElementLayout, .comma)
     }
 
     func testTheDescriptionCanGoBehindTheChevronOrAwayAltogether() throws {
@@ -321,6 +352,49 @@ final class NoticeChromeOptionsTests: XCTestCase {
         )
     }
 
+    // MARK: - The data elements listed one per line
+
+    private func listedLabels(highlighting uuid: String? = nil, highlightText: Color? = nil) -> [AttributedString] {
+        Self.listed.map {
+            DataElementList.label(
+                $0,
+                name: $0.name,
+                highlighted: $0.uuid == uuid,
+                highlightBackground: .yellow,
+                highlightText: highlightText
+            )
+        }
+    }
+
+    func testTheDataElementsListedOnePerLineKeepTheirOrderAndRequiredMarker() {
+        let labels = listedLabels()
+        XCTAssertEqual(DataElementList.bullet, "•")
+        XCTAssertEqual(labels.map { String($0.characters) }, ["Email *", "Phone Number", "Old ID"])
+        XCTAssertEqual(labels.map { label in text(of: label) { $0[Foreground.self] == .red } }, [" *", "", ""])
+    }
+
+    func testEachListedLineDrawsItsDataElementExactlyAsTheCommaLineDoes() {
+        for uuid in [nil, "de-email", "de-phone", "de-old"] {
+            var joined = AttributedString()
+            for (index, label) in listedLabels(highlighting: uuid, highlightText: .black).enumerated() {
+                if index > 0 {
+                    joined.append(AttributedString(DataElementList.separator))
+                }
+                joined.append(label)
+            }
+            XCTAssertEqual(joined, listedLine(highlighting: uuid, highlightText: .black))
+        }
+    }
+
+    func testVoiceOverReadsEachListedLineAsItsPartOfTheCommaLine() {
+        let names = Self.listed.map { DataElementList.accessibilityName($0, name: $0.name) }
+        XCTAssertEqual(names, ["Email (required)", "Phone Number", "Old ID"])
+        XCTAssertEqual(
+            names.joined(separator: DataElementList.separator),
+            DataElementList.accessibilityLabel(Self.listed, name: \.name)
+        )
+    }
+
     // MARK: - The resolver stays out of it
 
     /// These keys are read off the served appearance, never through the
@@ -332,6 +406,7 @@ final class NoticeChromeOptionsTests: XCTestCase {
             showProductSection: false,
             showDataElements: false,
             showDataElementControls: false,
+            dataElementLayout: "list",
             purposeDescription: "hidden",
             showPurposeSectionHeading: false,
             controlPosition: "left",
@@ -425,6 +500,13 @@ final class NoticeChromeOptionsTests: XCTestCase {
     /// Listed with no tick, a data element is still on the notice.
     func testTalkbackStillReadsDataElementsListedWithNoTick() {
         XCTAssertEqual(talkbackKeys(NoticeAppearance(showDataElementControls: false)), talkbackKeys(nil))
+    }
+
+    func testTalkbackReadsDataElementsListedOnePerLineAsItDoesTheCommaLine() {
+        XCTAssertEqual(
+            talkbackKeys(NoticeAppearance(showDataElementControls: false, dataElementLayout: "list")),
+            talkbackKeys(NoticeAppearance(showDataElementControls: false))
+        )
     }
 
     func testTalkbackSkipsADescriptionTheNoticeHidesButKeepsOneBehindTheChevron() {

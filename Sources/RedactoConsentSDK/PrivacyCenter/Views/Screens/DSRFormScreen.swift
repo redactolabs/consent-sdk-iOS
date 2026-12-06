@@ -40,6 +40,7 @@ public struct DSRFormScreen: View {
     @StateObject var vm: DSRFormViewModel
     @State private var showFilePicker: Bool = false
     @State var expandedPurposes: Set<String> = []
+    @State private var isRequestDetailsExpanded = true
     let onBack: (() -> Void)?
 
     public init(store: PrivacyCenterStore, onBack: (() -> Void)? = nil) {
@@ -50,6 +51,7 @@ public struct DSRFormScreen: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                pageTop
                 if vm.caseSubmitted {
                     successView
                 } else if vm.isLoading {
@@ -58,7 +60,7 @@ public struct DSRFormScreen: View {
                     form
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
             .padding(.bottom, 32)
             .pcKeyboardDismissal()
         }
@@ -68,7 +70,10 @@ public struct DSRFormScreen: View {
         .onReceive(NotificationCenter.default.publisher(for: .privacyCenterLanguageChanged)) { _ in
             Task { await vm.applyLanguageChange() }
         }
-        .onChange(of: vm.requestType) { _ in expandedPurposes = [] }
+        .onChange(of: vm.requestType) { _ in
+            expandedPurposes = []
+            isRequestDetailsExpanded = true
+        }
         .onChange(of: store.settings) { _ in vm.dropUnofferedRequestType() }
         .onChange(of: vm.serverRequestTypes) { _ in vm.dropUnofferedRequestType() }
         .sheet(isPresented: $showFilePicker) {
@@ -93,56 +98,127 @@ public struct DSRFormScreen: View {
 
     // MARK: - Form
 
-    private var form: some View {
-        VStack(alignment: .leading, spacing: 20) {
-            Text(PCStrings.raiseDataRequest)
-                .font(theme.font(size: 20, weight: .bold))
-                .foregroundColor(theme.text)
-                .padding(.top, 20)
-            labeledField(requiredText(PCStrings.contact)) {
-                PCInput(text: .constant(vm.contact), placeholder: PCStrings.contactPlaceholder, isDisabled: true)
-            }
-            labeledField(requiredText(PCStrings.requestType)) {
-                PCSelect(
-                    selection: $vm.requestType,
-                    options: vm.requestTypeOptions.map { PCSelectOption(value: $0.type, label: $0.label) },
-                    placeholder: PCStrings.selectRequestType
-                )
-            }
-            VStack(alignment: .leading, spacing: 12) {
-                fieldLabel(requiredText(PCStrings.requestDetails))
-                requestDetailsBody
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            if vm.requestType == .access {
-                labeledField(PCStrings.timePeriod) {
-                    PCSelect(
-                        selection: Binding(get: { vm.timePeriod.isEmpty ? nil : vm.timePeriod }, set: { vm.timePeriod = $0 ?? "" }),
-                        options: [
-                            PCSelectOption(value: "1", label: PCStrings.today),
-                            PCSelectOption(value: "7", label: PCStrings.last7Days),
-                            PCSelectOption(value: "30", label: PCStrings.last30Days),
-                            PCSelectOption(value: "90", label: PCStrings.last3Months),
-                        ],
-                        placeholder: PCStrings.selectPlaceholder
-                    )
+    /// React's form page chrome: the heading reads "Your Privacy Center", as
+    /// React's override sets it while the form is open, over a back link.
+    private var pageTop: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            PCPageHeader(title: PCStrings.yourPrivacyCenter, description: PCStrings.yourRightsOverDataSimplified)
+            if let onBack {
+                Button(action: onBack) {
+                    HStack(spacing: 8) {
+                        Image(systemName: "arrow.left")
+                            .font(.system(size: 14, weight: .medium))
+                        Text(PCStrings.backToHome)
+                            .font(theme.font(size: 13, weight: .medium))
+                    }
+                    .foregroundColor(theme.textSecondary)
+                    .padding(.vertical, 6)
+                    .contentShape(Rectangle())
                 }
-            }
-            labeledField(PCStrings.additionalNote) {
-                PCTextarea(text: $vm.additionalNote, placeholder: PCStrings.reasonOptional)
-            }
-            supportingDocs
-            PCCheckbox(isOn: $vm.confirmChecked, label: requiredText(PCStrings.confirmCheckBox))
-            HStack(spacing: 8) {
-                Spacer()
-                if let onBack {
-                    PCButton(PCStrings.cancel, variant: .outline, isDisabled: vm.isSubmitting) { onBack() }
-                }
-                PCButton(PCStrings.submit, fullWidth: false, isLoading: vm.isSubmitting, isDisabled: !vm.canSubmit) {
-                    Task { await vm.submitTapped() }
-                }
+                .buttonStyle(.plain)
             }
         }
+    }
+
+    /// The intro over a bordered card headed "Raise a Data Request".
+    private var form: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(PCStrings.description)
+                .font(theme.font(size: 13))
+                .foregroundColor(theme.textSecondary)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
+            formCard
+        }
+    }
+
+    private var formCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(PCStrings.raiseDataRequest)
+                .font(theme.font(size: 13, weight: .semibold))
+                .foregroundColor(theme.text)
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(theme.surface)
+            VStack(alignment: .leading, spacing: 20) {
+                labeledField(PCStrings.contact, isRequired: true) {
+                    PCInput(text: .constant(vm.contact), placeholder: PCStrings.contactPlaceholder, isDisabled: true)
+                }
+                labeledField(PCStrings.requestType, isRequired: true) {
+                    PCSelect(
+                        selection: $vm.requestType,
+                        options: vm.requestTypeOptions.map { PCSelectOption(value: $0.type, label: $0.label) },
+                        placeholder: PCStrings.selectRequestType
+                    )
+                }
+                requestDetailsCard
+                if vm.requestType == .access {
+                    labeledField(PCStrings.timePeriod) {
+                        PCSelect(
+                            selection: Binding(get: { vm.timePeriod.isEmpty ? nil : vm.timePeriod }, set: { vm.timePeriod = $0 ?? "" }),
+                            options: [
+                                PCSelectOption(value: "1", label: PCStrings.today),
+                                PCSelectOption(value: "7", label: PCStrings.last7Days),
+                                PCSelectOption(value: "30", label: PCStrings.last30Days),
+                                PCSelectOption(value: "90", label: PCStrings.last3Months),
+                            ],
+                            placeholder: PCStrings.selectPlaceholder
+                        )
+                    }
+                }
+                labeledField(PCStrings.additionalNote) {
+                    PCTextarea(text: $vm.additionalNote, placeholder: PCStrings.reasonOptional)
+                }
+                supportingDocs
+                PCCheckbox(isOn: $vm.confirmChecked, label: PCStrings.confirmCheckBox).required()
+                HStack(spacing: 8) {
+                    Spacer()
+                    if let onBack {
+                        PCButton(PCStrings.cancel, variant: .outline, isDisabled: vm.isSubmitting) { onBack() }
+                    }
+                    PCButton(PCStrings.submit, fullWidth: false, isLoading: vm.isSubmitting, isDisabled: !vm.canSubmit) {
+                        Task { await vm.submitTapped() }
+                    }
+                }
+            }
+            .padding(20)
+        }
+        .background(theme.background)
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 14))
+        .shadow(color: Color.black.opacity(0.05), radius: 1, x: 0, y: 1)
+    }
+
+    /// React's collapsible "Request Details" panel, open by default and
+    /// reopened whenever the request type changes.
+    private var requestDetailsCard: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: { withAnimation { isRequestDetailsExpanded.toggle() } }) {
+                HStack {
+                    requiredLabel(PCStrings.requestDetails)
+                        .font(theme.font(size: 13, weight: .semibold))
+                    Spacer()
+                    Image(systemName: isRequestDetailsExpanded ? "chevron.up" : "chevron.down")
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundColor(theme.textSecondary)
+                }
+                .padding(14)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityAddTraits(isRequestDetailsExpanded ? .isSelected : [])
+            if isRequestDetailsExpanded {
+                Rectangle().fill(theme.border).frame(height: 1)
+                VStack(alignment: .leading, spacing: 12) {
+                    requestDetailsBody
+                }
+                .padding(14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .background(theme.surface)
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
     // MARK: - Documents (Android DsrAttachmentsSection)
@@ -193,6 +269,9 @@ public struct DSRFormScreen: View {
         .clipShape(RoundedRectangle(cornerRadius: 8))
     }
 
+    /// React's upload artwork is a fixed blue cloud, whatever the theme.
+    private static let uploadIconColor = Color(hex: "#4f87ff")
+
     private var uploadButton: some View {
         let hasDocs = !vm.uploadedDocs.isEmpty
         return Button(action: { showFilePicker = true }) {
@@ -201,8 +280,15 @@ public struct DSRFormScreen: View {
                     ProgressView().scaleEffect(0.8).tint(theme.primary)
                     Text(PCStrings.uploading)
                 } else {
-                    Image(systemName: "icloud.and.arrow.up")
-                        .font(theme.font(size: hasDocs ? 18 : 28))
+                    if hasDocs {
+                        Image(systemName: "square.and.arrow.up")
+                            .font(theme.font(size: 16, weight: .bold))
+                    } else {
+                        Image(systemName: "icloud.and.arrow.up.fill")
+                            .font(.system(size: 34))
+                            .foregroundColor(Self.uploadIconColor)
+                            .frame(width: 44, height: 44)
+                    }
                     Text(hasDocs ? PCStrings.uploadFileButton : PCStrings.uploadFile)
                 }
             }
@@ -222,19 +308,25 @@ public struct DSRFormScreen: View {
 
     // MARK: - Labels
 
-    func requiredText(_ text: String) -> String {
-        "\(text) *"
+    /// The label with React's red required asterisk.
+    func requiredLabel(_ text: String) -> Text {
+        Text(text).foregroundColor(theme.text) + Text(" *").foregroundColor(theme.error)
     }
 
-    func fieldLabel(_ text: String) -> some View {
-        Text(text)
-            .font(theme.font(size: 13))
-            .foregroundColor(theme.text)
+    func fieldLabel(_ text: String, isRequired: Bool = false) -> some View {
+        Group {
+            if isRequired {
+                requiredLabel(text)
+            } else {
+                Text(text).foregroundColor(theme.text)
+            }
+        }
+        .font(theme.font(size: 13))
     }
 
-    func labeledField<Content: View>(_ label: String, @ViewBuilder content: () -> Content) -> some View {
+    func labeledField<Content: View>(_ label: String, isRequired: Bool = false, @ViewBuilder content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            fieldLabel(label)
+            fieldLabel(label, isRequired: isRequired)
             content()
         }
         .frame(maxWidth: .infinity, alignment: .leading)

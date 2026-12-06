@@ -50,8 +50,8 @@ enum AssistedNotice {
         }
         guard let map = config.supportedLanguagesAndTranslations[language] else { return fallback }
         if let itemId {
-            if key == "purposes.name" || key == "purposes.description" {
-                return NoticeTranslation.pair(map.purposes?[itemId], nameKey: "purposes.name", key: key, defaultText: fallback)
+            if NoticeTranslation.isPurposeTextKey(key) {
+                return NoticeTranslation.purposeText(map, itemId: itemId, key: key, defaultText: fallback)
             }
             if key.hasPrefix("data_elements.") {
                 guard let value = map.dataElements?[itemId], !value.isEmpty else { return fallback }
@@ -93,6 +93,9 @@ enum AssistedNarration {
             for element in purpose.dataElements {
                 add(audio.dataElementsAudio[element.uuid]?.nameAudioUrl, AssistedElementId.dataElement(purpose.uuid, element.uuid))
             }
+            if PurposeAdditionalInfo.has(purpose) {
+                add(audio.purposesAudio[purpose.uuid]?.additionalInfoAudioUrl, AssistedElementId.purposeAdditionalInfo(purpose.uuid))
+            }
         }
 
         if !config.additionalText.isEmpty {
@@ -117,12 +120,14 @@ enum AssistedNarration {
         return clips
     }
 
-    /// The purpose whose name, description or data element a clip reads.
+    /// The purpose whose name, description, data element or additional
+    /// information a clip reads.
     static func purpose(for elementId: String, in purposes: [ActiveConfigPurpose]) -> ActiveConfigPurpose? {
         purposes.first { purpose in
             elementId == AssistedElementId.purposeName(purpose.uuid)
                 || elementId == AssistedElementId.purposeDescription(purpose.uuid)
                 || elementId.hasPrefix("data-element-\(purpose.uuid)-")
+                || elementId == AssistedElementId.purposeAdditionalInfo(purpose.uuid)
         }
     }
 }
@@ -149,6 +154,7 @@ enum AssistedElementId {
 
     static func purposeName(_ uuid: String) -> String { "purpose-name-\(uuid)" }
     static func purposeDescription(_ uuid: String) -> String { "purpose-description-\(uuid)" }
+    static func purposeAdditionalInfo(_ uuid: String) -> String { "purpose-additional-info-\(uuid)" }
     static func dataElement(_ purposeUuid: String, _ elementUuid: String) -> String {
         "data-element-\(purposeUuid)-\(elementUuid)"
     }

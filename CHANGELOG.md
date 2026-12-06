@@ -6,6 +6,33 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+### Added
+
+- `data_element_layout` on the served appearance: with `show_data_element_controls: false`, `"list"` puts each of a purpose's data elements on its own line after a `•` bullet, in the same order, text and inset as the comma-separated line, and a wrapped name stays indented after its bullet. Each line keeps the required marker and the talkback highlight, and VoiceOver reads the name, a mandatory one said so, without the bullet. A purpose's tick grants the same data elements in either layout. `"comma"`, absent or anything else keeps the one comma-separated line, and the key is ignored while the data elements keep their ticks, so every published notice renders as it did.
+
+### Changed
+
+- The Consent Manager reads as React's does: it opens with the "Manage Consent" heading and its subtitle above the welcome banner, the search hint is "Search Consent, Product, Purpose..." and the status filter's first option is "All Status". All three are built from keys already translated in every language (`manageConsent`, `manageConsentSubtitle`, `search`, `consent`, `product`, `purpose`, `all`, `status`), as React builds them.
+- The Privacy Requests list's first status chip reads "All Requests" (`allRequests`), as on React. It read "All".
+- The Privacy Center follows React's phone layout. The header shows the logo without the brand name, the language as its short code ("EN") with a chevron, and a plain round avatar with the signed-in person's initial. A menu button at the top left opens the sections in a drawer (a bottom sheet on glass), in place of the bottom tab bar. The account menu is headed "Privacy Center" and shows the person's email in bold over the User ID in monospace, and the notifications preview spans the width of the screen.
+- The Consent Manager shows the person's status ("Active") beside its heading, the Product / Purpose switch on its own line, a count on both tabs, a funnel on the status filter and a full-width Export button in place of the refresh and download icons (pull to refresh still works). Product cards have a square avatar, a "1 Consent" count, the latest activity with its relative time, and a bordered purposes row. Each purpose lists its given date (with relative time), valid till ("Dec 07, 2026"), method badge and a "Modify" link, each label over its value.
+- The Modify Consent dialog has a divider under its title, a Cancel button outlined in the primary colour, and grey data elements.
+- Privacy Requests has its subtitle, a full-width New Request button, the statuses in one grey bar, a Filter button with a funnel, and the requests in a table (Case ID, Request Type, Status, Submitted On) that shows "No Data" when empty. The request form opens under "Your Privacy Center", with a Back to homepage link, the introduction, red required marks and a collapsible Request Details panel.
+- Activity has its heading and subtitle, highlights the latest entry and reads "Just now". My Receipt lists receipts in a table (Event, Product, Date, Time, Download) with a coloured event badge and the product's initials, and its filters have a funnel heading, a centred Clear filters and a calendar on the date range.
+- A notice's language chip opens React's small list just under it, lined up with its right edge, with the current language on a grey row in semibold, in place of the system menu with a tick. The list takes the notice's language colours (`language_bg`, `language_text`, `language_selected_bg`, `language_selected_text`), and the chip and each language keep their VoiceOver labels.
+- The Privacy Center's Managing (and My Consents) tab with nothing in it shows "No Data" alone in a bordered card, as React does, without the shield icon or the pagination bar.
+- The request form's upload area shows React's filled blue cloud.
+- The account menu has a divider under the signed-in person's row, and a long email is cut at its end. Avatar initials are set at React's sizes.
+
+### Fixed
+
+- A notice's Accept Selected button, while it waits for required data elements, shows its blue border and text at half strength, as on the web. It was dimmed twice and nearly invisible.
+- A purpose's chevron is centred on the first line of its title. It was centred on the title and description together, so a description of several lines left it halfway down the row. This holds for a wrapped title, any text size and the tick on either side, on the notice (product sections included) and on the inline and assisted rows. The tick and the product section chevrons are unchanged.
+- The first tap after a dialog or menu closes is no longer lost. The Privacy Center's dialogs (Modify Consent and the others), the account, notifications and language menus and the select dropdowns left in an animated UIKit dismissal, which takes no touches and refuses a new presentation, so for about a third of a second a tap did nothing, and the account menu or another dialog opened then did not appear. They now open and close at once and fade in and out by themselves, so the screen and the controls in a newly opened menu take a tap straight away.
+- Talkback moves on to the next part of a notice when one part's audio fails to load or play, as React does, so the reading and its yellow highlight no longer stop there.
+- A centred Privacy Center logo sits on the middle of the whole header, as on React. The menu button pushed it 24pt off centre.
+- The requests table's download control is drawn disabled, as on React, and a tap on it no longer opens the case; the rest of the row still does. The Meitei account menu heading is in Meitei script.
+
 ## [2.4.2] - 2026-12-04
 
 ### Fixed

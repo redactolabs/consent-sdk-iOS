@@ -29,24 +29,45 @@ public struct PCAvatar: View {
             .frame(width: size, height: size)
             .overlay(
                 Text(initial.uppercased())
-                    .font(.system(size: size * (style == .solid ? 0.4 : 0.42), weight: .semibold))
+                    .font(.system(size: style == .solid ? solidFontSize : size * 0.42, weight: .semibold))
                     .foregroundColor(style == .solid ? theme.primaryText : theme.primary)
             )
     }
 
-    static func accountInitial(firstName: String?, contact: String?, orgUserId: String?, brand: String) -> String {
-        if let letter = firstName?.first(where: { $0.isLetter || $0.isNumber }) {
-            return String(letter).uppercased()
-        }
-        let trimmedOrgUserId = orgUserId?.trimmingCharacters(in: .whitespacesAndNewlines)
-        if let contact = (contact?.trimmingCharacters(in: .whitespacesAndNewlines)).pcNonEmpty, contact != trimmedOrgUserId {
+    /// React's avatar text: 12px at `sm` (24), 13px at `md` (32), 15px at `lg` (48).
+    private var solidFontSize: CGFloat {
+        if size <= 24 { return 12 }
+        if size <= 32 { return 13 }
+        return 15
+    }
+
+    /// The account avatar's letter, as React's UserMenu draws it: the first
+    /// letter of the signed-in contact's handle, else the brand's initials.
+    static func accountInitial(contact: String?, orgUserId: String?, brand: String) -> String {
+        if let contact = displayContact(contact, orgUserId: orgUserId) {
             let initials = initials(fromContact: contact)
-            if initials != "?" { return initials }
+            if let first = initials.first, initials != "?" { return String(first) }
         }
-        if let letter = brand.first(where: { $0.isLetter || $0.isNumber }) {
-            return String(letter).uppercased()
-        }
-        return "?"
+        return brandInitials(brand)
+    }
+
+    /// The contact React shows as the person's identity. An `org_user_id`
+    /// that is only an opaque id (a UUID) is left out, so it never reads as
+    /// "0"; one that is an email or a mobile number is the person's contact.
+    static func displayContact(_ contact: String?, orgUserId: String?) -> String? {
+        guard let contact = (contact?.trimmingCharacters(in: .whitespacesAndNewlines)).pcNonEmpty else { return nil }
+        let trimmedOrgUserId = orgUserId?.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard contact == trimmedOrgUserId else { return contact }
+        let isPhone = contact.allSatisfy { $0.isNumber || $0 == "+" || $0 == " " || $0 == "-" }
+        return contact.contains("@") || isPhone ? contact : nil
+    }
+
+    /// React PCAvatar `getInitials`: the first letter of each of the first
+    /// two words.
+    static func brandInitials(_ name: String) -> String {
+        let letters = name.split(whereSeparator: { $0.isWhitespace }).compactMap(\.first)
+        guard !letters.isEmpty else { return "?" }
+        return String(letters.prefix(2)).uppercased()
     }
 
     /// Android's `initialsFromEmail`: the first letters of a dotted handle, else

@@ -12,10 +12,13 @@ public struct ActivityListScreen: View {
 
     public var body: some View {
         ScrollView {
-            content
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 12)
+            VStack(alignment: .leading, spacing: 16) {
+                PCPageHeader(title: PCStrings.activities, description: PCStrings.activitiesSubtitle)
+                content
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 12)
         }
         .background(theme.background)
         .task { await vm.loadInitial() }
@@ -40,13 +43,17 @@ public struct ActivityListScreen: View {
                                 .font(theme.font(size: 12, weight: .bold))
                                 .foregroundColor(theme.text)
                                 .textCase(.uppercase)
-                            Text(PrivacyCenterDateFormatters.activityTimeAgo(group.newest))
+                            Text(PrivacyCenterDateFormatters.timeAgo(group.newest))
                                 .font(theme.font(size: 12))
                                 .foregroundColor(theme.textTertiary)
                         }
                         VStack(alignment: .leading, spacing: 0) {
                             ForEach(group.rows) { row in
-                                TimelineRow(activity: row.activity, isLast: row.id == group.rows.last?.id)
+                                TimelineRow(
+                                    activity: row.activity,
+                                    isLast: row.id == group.rows.last?.id,
+                                    isLatest: row.id == vm.dayGroups.first?.rows.first?.id
+                                )
                             }
                         }
                     }
@@ -78,6 +85,8 @@ private struct TimelineRow: View {
     @Environment(\.privacyCenterTheme) private var theme
     let activity: Activity
     let isLast: Bool
+    /// The newest entry, which React's phone layout shows on a light grey row.
+    let isLatest: Bool
     @State private var isExpanded = false
 
     /// React `getActivityCategory`: colour by category, not by outcome.
@@ -98,7 +107,7 @@ private struct TimelineRow: View {
                     .font(theme.font(size: 13, weight: .medium))
                     .foregroundColor(theme.textSecondary)
                     .lineLimit(1)
-                Text(PrivacyCenterDateFormatters.activityTimeAgo(activity.timestamp))
+                Text(PrivacyCenterDateFormatters.timeAgo(activity.timestamp))
                     .font(theme.font(size: 11))
                     .foregroundColor(theme.textTertiary)
                     .lineLimit(1)
@@ -133,7 +142,11 @@ private struct TimelineRow: View {
                         .onTapGesture { isExpanded.toggle() }
                 }
             }
+            .padding(.horizontal, 10)
             .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(isLatest ? theme.surface : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: 7))
             .padding(.bottom, 8)
         }
         .accessibilityElement(children: .combine)

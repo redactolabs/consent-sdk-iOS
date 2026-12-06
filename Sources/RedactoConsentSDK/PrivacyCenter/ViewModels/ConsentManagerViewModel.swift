@@ -474,7 +474,7 @@ public final class ConsentManagerViewModel: ObservableObject {
         case .active where consent.validTill == nil: return PCStrings.untilWithdrawalNoExpiry
         default:
             guard let validTill = consent.validTill.pcNonEmpty else { return "-" }
-            return PrivacyCenterDateFormatters.formatDate(validTill)
+            return PrivacyCenterDateFormatters.formatValidTill(validTill)
         }
     }
 

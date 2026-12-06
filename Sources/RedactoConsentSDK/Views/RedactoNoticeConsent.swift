@@ -424,7 +424,9 @@ public struct RedactoNoticeConsent: View {
                     settings: viewModel.settings,
                     label: NoticeLanguageCodes.nativeLabel,
                     chip: theme.chip,
-                    fontSize: theme.size(.chip)
+                    menu: theme.languageMenu,
+                    fontSize: theme.size(.chip),
+                    isPhone: theme.isPhone
                 )
             }
         }

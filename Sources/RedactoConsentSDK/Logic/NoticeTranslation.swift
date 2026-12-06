@@ -52,8 +52,8 @@ enum NoticeTranslation {
               let map = config.supportedLanguagesAndTranslations[language] else { return defaultText }
 
         if let itemId {
-            if key == "purposes.name" || key == "purposes.description" {
-                return pair(map.purposes?[itemId], nameKey: "purposes.name", key: key, defaultText: defaultText)
+            if isPurposeTextKey(key) {
+                return purposeText(map, itemId: itemId, key: key, defaultText: defaultText)
             }
             if key == "products.name" || key == "products.description" {
                 return pair(map.products?[itemId], nameKey: "products.name", key: key, defaultText: defaultText)
@@ -90,5 +90,20 @@ enum NoticeTranslation {
         guard let translation else { return defaultText }
         let value = key == nameKey ? translation.nameValue : (translation.descriptionValue ?? "")
         return value.isEmpty ? defaultText : value
+    }
+
+    static func isPurposeTextKey(_ key: String) -> Bool {
+        key == "purposes.name" || key == "purposes.description" || key == PurposeAdditionalInfo.translationKey
+    }
+
+    /// A purpose's name, description or additional information in the
+    /// language, the notice's own text when the language leaves it blank.
+    static func purposeText(_ map: LanguageTranslation, itemId: String, key: String, defaultText: String) -> String {
+        guard key == PurposeAdditionalInfo.translationKey else {
+            return pair(map.purposes?[itemId], nameKey: "purposes.name", key: key, defaultText: defaultText)
+        }
+        guard let value = map.purposeAdditionalInfo?[itemId],
+              !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return defaultText }
+        return value
     }
 }

@@ -37,6 +37,7 @@ struct PairRowStyle {
     var highlightText: Color?
     var purposeNameId: (String) -> String = AssistedElementId.purposeName
     var purposeDescriptionId: (String) -> String = AssistedElementId.purposeDescription
+    var purposeAdditionalInfoId: (String) -> String = AssistedElementId.purposeAdditionalInfo
     var elementId: (String, String) -> String = AssistedElementId.dataElement
 }
 

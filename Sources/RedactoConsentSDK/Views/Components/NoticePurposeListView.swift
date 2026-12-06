@@ -163,6 +163,7 @@ struct NoticePurposeListView: View {
             recordedAnswer: viewModel.recordedAnswer(forPurpose: purpose.uuid, productUuid: productUuid),
             showsDataElements: options.showsDataElements,
             showsDataElementControls: options.showsDataElementControls,
+            dataElementLayout: options.dataElementLayout,
             descriptionPlacement: options.descriptionPlacement,
             controlPosition: options.controlPosition
         )

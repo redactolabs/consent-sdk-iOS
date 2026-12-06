@@ -1,32 +1,34 @@
 import SwiftUI
 
-/// The top bar, laid out as the Android SDK's: the workspace logo and name,
-/// then language, the notification bell and the account menu, each of the
-/// last two opening a dropdown under its control. Leaving the Privacy Center
-/// sits in the account menu, so there is no close control.
+/// The top bar, laid out as React's phone header (TopAppBar under 640px): the
+/// menu button and the workspace logo, then the language code, the
+/// notification bell and the account avatar, each of the last three opening
+/// a dropdown under its control. Leaving the Privacy Center sits in the
+/// account menu, so there is no close control.
 struct PCTopBar: View {
     @Environment(\.privacyCenterTheme) private var theme
     @EnvironmentObject private var store: PrivacyCenterStore
     let showsNotifications: Bool
     @ObservedObject var notifications: NotificationsViewModel
+    /// Opens the navigation drawer; nil hides the menu button, as React does
+    /// until the person is known to have data.
+    var onOpenMenu: (() -> Void)? = nil
     @Environment(\.layoutDirection) private var layoutDirection
     @Environment(\.colorScheme) private var colorScheme
     @State private var languageAnchor = PCPresentationAnchor()
     @State private var bellAnchor = PCPresentationAnchor()
     @State private var accountAnchor = PCPresentationAnchor()
-    @State private var firstName: String?
 
-    private static let bellPreviewWidth: CGFloat = 320
+    /// React's `min(380px, 100vw - 16px)`: the panel spans the phone's width.
+    private static let bellPreviewWidth: CGFloat = 380
     private static let bellPreviewMaxHeight: CGFloat = 480
 
     var body: some View {
         bar
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 8)
             .frame(height: 56)
             .background(theme.isGlass ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(theme.background))
-            .task(id: store.currentOrgUserId) {
-                firstName = PrivacyCenterCopy.principalFirstName(PCJwt.claims(await store.tokenStore.currentRawToken()))
-            }
+            .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .bottom)
             .task(id: showsNotifications) {
                 if showsNotifications { notifications.startBellPolling() }
             }
@@ -34,25 +36,28 @@ struct PCTopBar: View {
 
     /// Lays the logo out where the published `logo_align` puts it, as React's
     /// TopAppBar does: leading by default, centred over the bar, or at the far
-    /// edge with the actions ahead of it.
+    /// edge with the actions ahead of it. The menu button always leads.
     @ViewBuilder
     private var bar: some View {
         switch store.settings.branding.logoAlign {
         case .center:
             PCCenteredLogoLayout(spacing: 8) {
+                menuButton
                 brandButton
-                HStack(spacing: 8) {
+                HStack(spacing: 4) {
                     actions
                 }
             }
         case .right:
             HStack(spacing: 8) {
+                menuButton
                 pinnedActions
                 Spacer(minLength: 4)
                 brandButton
             }
         case .auto, .left:
             HStack(spacing: 8) {
+                menuButton
                 brandButton
                 Spacer(minLength: 4)
                 pinnedActions
@@ -60,9 +65,25 @@ struct PCTopBar: View {
         }
     }
 
-    /// Held at full size so a long brand name truncates instead of squeezing the controls.
+    @ViewBuilder
+    private var menuButton: some View {
+        if let onOpenMenu {
+            Button(action: onOpenMenu) {
+                Image(systemName: "line.3.horizontal")
+                    .font(.system(size: 18, weight: .regular))
+                    .foregroundColor(theme.text)
+                    .frame(width: 40, height: 40)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(PCStrings.openSidebarMenu)
+            .accessibilityIdentifier("pc-open-menu")
+        }
+    }
+
+    /// Held at full size so a wide logo shrinks instead of squeezing the controls.
     private var pinnedActions: some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 4) {
             actions
         }
         .fixedSize()
@@ -70,16 +91,8 @@ struct PCTopBar: View {
 
     private var brandButton: some View {
         Button(action: { store.navigate(to: store.homePage) }) {
-            HStack(spacing: 10) {
-                brandMark
-                if !store.displayOrgName.isEmpty {
-                    Text(store.displayOrgName)
-                        .font(theme.font(size: 14, weight: .semibold))
-                        .foregroundColor(theme.text)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
-                }
-            }
+            brandMark
+                .padding(4)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(store.displayOrgName)
@@ -112,7 +125,8 @@ struct PCTopBar: View {
         }
         .buttonStyle(.plain)
         .background(PCPresentationAnchorView(anchor: languageAnchor))
-        .accessibilityLabel(store.languageOptions.first { $0.code == store.language }?.label ?? store.language)
+        .accessibilityLabel(PCLanguagePill.shortCode(store.language))
+        .accessibilityValue(store.languageOptions.first { $0.code == store.language }?.label ?? store.language)
     }
 
     private func handleOpenLanguage() {
@@ -137,7 +151,7 @@ struct PCTopBar: View {
                 onViewAll: { close { store.openNotifications() } },
                 onClose: { close() }
             )
-            .frame(width: Self.bellPreviewWidth)
+            .frame(idealWidth: Self.bellPreviewWidth, maxWidth: Self.bellPreviewWidth)
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .shadow(color: Color.black.opacity(0.16), radius: 8, x: 0, y: 3)
             .frame(maxHeight: min(availableHeight, Self.bellPreviewMaxHeight), alignment: .top)
@@ -166,7 +180,7 @@ struct PCTopBar: View {
         switch PCBrandMark.resolve(logoUrl: store.logoUrl, iconUrl: store.iconUrl) {
         case .logo(let logo):
             PCRemoteImage(url: logo) { image in
-                PCCappedWidthLayout(maxWidth: 160) {
+                PCCappedWidthLayout(maxWidth: 200) {
                     image.resizable().scaledToFit().frame(height: logoHeight)
                 }
             } placeholder: {
@@ -175,21 +189,14 @@ struct PCTopBar: View {
         case .icon(let icon):
             PCLogoAvatar(url: icon, name: name, size: 32)
         case .initials:
-            Circle()
-                .fill(theme.primarySoft)
-                .frame(width: 32, height: 32)
-                .overlay(
-                    Text(String(name.prefix(1)).uppercased())
-                        .font(theme.font(size: 14, weight: .bold))
-                        .foregroundColor(theme.primary)
-                )
+            PCAvatar(initial: PCAvatar.brandInitials(name), size: 32, style: .solid)
         }
     }
 
     private var bell: some View {
         Button(action: handleOpenBell) {
             Image(systemName: "bell")
-                .font(theme.font(size: 16, weight: .regular))
+                .font(theme.font(size: 14, weight: .regular))
                 .foregroundColor(theme.text)
                 .frame(width: Self.controlHeight, height: Self.controlHeight)
                 .background(theme.background)
@@ -213,40 +220,35 @@ struct PCTopBar: View {
         .accessibilityLabel(PCStrings.notifications)
     }
 
-    /// The language pill, the bell and the account pill share one height.
-    static let controlHeight: CGFloat = 36
+    /// React's 2rem phone controls: the language pill, the bell and the avatar.
+    static let controlHeight: CGFloat = 32
 
-    /// The signed-in contact, as Android's user row shows it. With no email or
-    /// mobile in the token the contact is the org_user_id, which is not shown
-    /// as the person's identity.
+    /// The signed-in contact, as React's menu shows it in bold.
     private var userContact: String? {
-        guard let contact = store.contact.pcNonEmpty, contact != store.currentOrgUserId else { return nil }
-        return contact
+        PCAvatar.displayContact(store.contact, orgUserId: store.currentOrgUserId)
     }
 
     private var accountInitials: String {
         PCAvatar.accountInitial(
-            firstName: firstName,
             contact: store.contact,
             orgUserId: store.currentOrgUserId,
             brand: store.displayOrgName
         )
     }
 
+    /// A plain round avatar, as React's `.pc-navbar-avatar-btn`: the brand
+    /// icon when the workspace has one, else the person's letter.
     private var userMenu: some View {
         Button(action: handleOpenAccount) {
-            HStack(spacing: 6) {
-                PCAvatar(initial: accountInitials, size: Self.controlHeight - 8, style: .solid)
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundColor(theme.textSecondary)
+            Group {
+                if let icon = store.iconUrl.flatMap(URL.init(string:)) {
+                    PCLogoAvatar(url: icon, name: accountInitials, size: Self.controlHeight)
+                } else {
+                    PCAvatar(initial: accountInitials, size: Self.controlHeight, style: .solid)
+                }
             }
-            .padding(.leading, 4)
-            .padding(.trailing, 8)
-            .frame(height: Self.controlHeight)
-            .background(theme.background)
-            .overlay(Capsule().stroke(theme.border, lineWidth: 1))
-            .clipShape(Capsule())
+            .frame(width: Self.controlHeight, height: Self.controlHeight)
+            .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .background(PCPresentationAnchorView(anchor: accountAnchor))
@@ -254,9 +256,9 @@ struct PCTopBar: View {
     }
 }
 
-/// Android's UserMenuPopover card: a "Your Privacy Center" header over the
-/// brand name, the signed-in user's row, then the actions. iOS keeps the
-/// User ID line and Switch profile, as React's menu has them.
+/// React's UserMenu card: a "Privacy Center" header over the brand name, the
+/// signed-in user's row (contact in bold, User ID in monospace), then the
+/// actions.
 struct PCAccountMenuCard: View {
     @Environment(\.privacyCenterTheme) private var theme
     @EnvironmentObject private var store: PrivacyCenterStore
@@ -272,6 +274,9 @@ struct PCAccountMenuCard: View {
             Rectangle().fill(theme.border).frame(height: 1)
             if contact != nil || store.currentOrgUserId != nil {
                 identityRow
+                if store.canSwitchProfile || store.exitAction != nil {
+                    Rectangle().fill(theme.border).frame(height: 1)
+                }
             }
             if store.canSwitchProfile {
                 actionRow(PCStrings.switchProfile, icon: "person.2") {
@@ -290,6 +295,8 @@ struct PCAccountMenuCard: View {
         }
     }
 
+    /// At its natural height when it fits in the room the dropdown layer
+    /// offers under the pill, else scrolling within that room.
     var body: some View {
         ViewThatFits(in: .vertical) {
             rows
@@ -301,10 +308,11 @@ struct PCAccountMenuCard: View {
 
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(PCStrings.yourPrivacyCenter.uppercased())
+            Text(PCStrings.privacyCenter.uppercased())
                 .font(theme.font(size: 10, weight: .semibold))
-                .tracking(1.5)
+                .tracking(1)
                 .foregroundColor(theme.textSecondary)
+                .opacity(0.85)
             Text(store.displayOrgName.isEmpty ? "-" : store.displayOrgName)
                 .font(theme.font(size: 16, weight: .semibold))
                 .foregroundColor(theme.text)
@@ -325,21 +333,21 @@ struct PCAccountMenuCard: View {
 
     private var identityRow: some View {
         HStack(spacing: 10) {
-            PCAvatar(initial: initials, size: 28, style: .solid)
+            PCAvatar(initial: initials, size: 24, style: .solid)
             VStack(alignment: .leading, spacing: 2) {
                 if let contact {
                     Text(contact)
                         .font(theme.font(size: 13, weight: .semibold))
                         .foregroundColor(theme.text)
                         .lineLimit(1)
-                        .truncationMode(.middle)
+                        .truncationMode(.tail)
                 }
                 if let id = store.currentOrgUserId {
                     Text(PCStrings.userIdLabel(id))
-                        .font(theme.font(size: 11))
+                        .font(.system(size: 11, weight: .medium, design: .monospaced))
                         .foregroundColor(theme.textSecondary)
                         .lineLimit(1)
-                        .truncationMode(.middle)
+                        .truncationMode(.tail)
                 }
             }
             Spacer(minLength: 0)
@@ -395,13 +403,16 @@ struct PCTopBarLogoSlot: Equatable {
     let width: CGFloat
     let centered: Bool
 
-    static func resolve(barWidth: CGFloat, actionsWidth: CGFloat, logoWidth: CGFloat, spacing: CGFloat) -> PCTopBarLogoSlot {
-        let room = barWidth - 2 * (actionsWidth + spacing)
+    /// `leadingWidth` is the menu button ahead of the logo, which React keeps
+    /// out of the centring: the logo sits on the middle of the whole bar.
+    static func resolve(barWidth: CGFloat, actionsWidth: CGFloat, logoWidth: CGFloat, spacing: CGFloat, leadingWidth: CGFloat = 0) -> PCTopBarLogoSlot {
+        let room = barWidth - 2 * (max(actionsWidth, leadingWidth) + spacing)
         if logoWidth <= room {
             return PCTopBarLogoSlot(x: (barWidth - logoWidth) / 2, width: logoWidth, centered: true)
         }
-        let leadingRoom = max(0, barWidth - actionsWidth - spacing)
-        return PCTopBarLogoSlot(x: 0, width: min(logoWidth, leadingRoom), centered: false)
+        let x = leadingWidth > 0 ? leadingWidth + spacing : 0
+        let leadingRoom = max(0, barWidth - x - actionsWidth - spacing)
+        return PCTopBarLogoSlot(x: x, width: min(logoWidth, leadingRoom), centered: false)
     }
 }
 
@@ -415,16 +426,26 @@ struct PCCenteredLogoLayout: Layout {
         return CGSize(width: width, height: height)
     }
 
+    /// The subviews are the logo and the actions, after the menu button when
+    /// there is one.
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        guard subviews.count == 2 else { return }
-        let logo = subviews[0]
-        let actions = subviews[1]
+        guard subviews.count == 2 || subviews.count == 3 else { return }
+        let leading = subviews.count == 3 ? subviews[0] : nil
+        let logo = subviews[subviews.count - 2]
+        let actions = subviews[subviews.count - 1]
         let actionsSize = actions.sizeThatFits(.unspecified)
+        let leadingSize = leading?.sizeThatFits(.unspecified) ?? .zero
         let slot = PCTopBarLogoSlot.resolve(
             barWidth: bounds.width,
             actionsWidth: actionsSize.width,
             logoWidth: logo.sizeThatFits(.unspecified).width,
-            spacing: spacing
+            spacing: spacing,
+            leadingWidth: leadingSize.width
+        )
+        leading?.place(
+            at: CGPoint(x: bounds.minX, y: bounds.midY),
+            anchor: .leading,
+            proposal: ProposedViewSize(leadingSize)
         )
         actions.place(
             at: CGPoint(x: bounds.maxX, y: bounds.midY),

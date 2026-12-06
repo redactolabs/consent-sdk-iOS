@@ -17,6 +17,7 @@ public struct ConsentManagerScreen: View {
     public var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 12) {
+                PCPageHeader(title: PCStrings.manageConsent, description: PCStrings.manageConsentSubtitle, status: headerStatus)
                 PCWelcomeBanner()
                 tabsRow
                 if vm.activeTab == .nominated, !vm.nominatorLabels.isEmpty {
@@ -26,7 +27,7 @@ public struct ConsentManagerScreen: View {
                 }
                 filters
                 content
-                if vm.viewMode == .product && !vm.isLoading && vm.detail != nil {
+                if vm.viewMode == .product && !vm.isLoading && vm.detail != nil && (vm.totalCount > 0 || !vm.displayGroups.isEmpty) {
                     PCPaginationBar(
                         currentPage: vm.currentPage,
                         totalPages: vm.totalPages,
@@ -37,7 +38,7 @@ public struct ConsentManagerScreen: View {
                     )
                 }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
             .padding(.bottom, 24)
         }
         .background(theme.background)
@@ -65,35 +66,47 @@ public struct ConsentManagerScreen: View {
         }
     }
 
+    /// React pushes the person's `user_status` beside the page title.
+    private var headerStatus: (label: String, isSuccess: Bool)? {
+        switch vm.userStatus {
+        case .active: return (PCStrings.statusActive, true)
+        case .transferred: return (PCStrings.statusTransferred, false)
+        case nil: return nil
+        }
+    }
+
     // MARK: - Tabs
 
+    /// The tabs over the Product / Purpose switch, which takes its own
+    /// right-aligned line on a phone (React hides its label under 768px).
     private var tabsRow: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 0) {
                 tab(.direct, PCStrings.myConsents, vm.directBadge)
-                tab(.nominated, PCStrings.managing, nil)
+                tab(.nominated, PCStrings.managing, vm.nominatedBadge)
                 Spacer(minLength: 0)
             }
-            .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .bottom)
-            HStack(spacing: 8) {
-                Text(PCStrings.consentVisibility)
-                    .font(theme.font(size: 12, weight: .medium))
-                    .foregroundColor(theme.textSecondary)
+            HStack(spacing: 0) {
+                Spacer(minLength: 0)
                 HStack(spacing: 0) {
                     viewToggle(.product, PCStrings.product)
                     viewToggle(.purpose, PCStrings.purpose)
                 }
                 .padding(2)
                 .background(theme.surface)
+                .overlay(Capsule().stroke(theme.border, lineWidth: 1))
                 .clipShape(Capsule())
             }
         }
+        .padding(.top, 2)
+        .padding(.bottom, 6)
+        .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .bottom)
     }
 
     private func tab(_ tab: ConsentManagerViewModel.ConsentTab, _ label: String, _ badge: Int?) -> some View {
         let isActive = vm.activeTab == tab
         return Button(action: { vm.setActiveTab(tab) }) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Text(label).font(theme.font(size: 12, weight: .semibold))
                 if let badge {
                     Text("\(badge)")
@@ -101,7 +114,7 @@ public struct ConsentManagerScreen: View {
                         .foregroundColor(theme.textSecondary)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
-                        .background(theme.surface)
+                        .background(theme.badgeSecondaryBg)
                         .clipShape(Capsule())
                 }
             }
@@ -109,8 +122,10 @@ public struct ConsentManagerScreen: View {
             .padding(.horizontal, 8)
             .padding(.vertical, 8)
             .overlay(Rectangle().fill(isActive ? theme.primary : Color.clear).frame(height: 2), alignment: .bottom)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     private func viewToggle(_ mode: ConsentManagerViewModel.ViewMode, _ label: String) -> some View {
@@ -119,29 +134,33 @@ public struct ConsentManagerScreen: View {
             Text(label)
                 .font(theme.font(size: 11, weight: .semibold))
                 .foregroundColor(isActive ? theme.primaryText : theme.textSecondary)
-                .frame(minWidth: 72)
-                .padding(.vertical, 6)
+                .padding(.horizontal, 12)
+                .frame(minWidth: 84, minHeight: 28)
                 .background(isActive ? theme.primary : Color.clear)
                 .clipShape(Capsule())
+                .shadow(color: isActive ? Color.black.opacity(0.12) : .clear, radius: 1, x: 0, y: 1)
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(isActive ? .isSelected : [])
     }
 
     // MARK: - Filters
 
+    /// React's phone toolbar: search, the two filters, the summary, then a
+    /// full-width Export. Refreshing is the pull gesture.
     private var filters: some View {
         VStack(alignment: .leading, spacing: 8) {
             PCInput(
                 text: Binding(get: { vm.searchText }, set: { vm.setSearch($0) }),
-                placeholder: PCStrings.searchConsentsProductsPurposes,
+                placeholder: "\(PCStrings.search) \(PCStrings.consent), \(PCStrings.product), \(PCStrings.purpose)...",
                 leadingIcon: "magnifyingglass"
             )
             PCSelect(
                 selection: Binding(get: { vm.statusFilter }, set: { vm.setStatusFilter($0) }),
                 options: vm.statusOptions.map { PCSelectOption(value: $0, label: statusLabel($0)) },
                 placeholder: PCStrings.status,
-                leadingIcon: "line.3.horizontal.decrease",
-                allOptionLabel: PCStrings.all
+                leadingIcon: "funnel",
+                allOptionLabel: "\(PCStrings.all) \(PCStrings.status)"
             )
             PCSelect(
                 selection: Binding(get: { vm.productFilter }, set: { vm.setProductFilter($0) }),
@@ -150,31 +169,20 @@ public struct ConsentManagerScreen: View {
                 leadingIcon: "circle",
                 allOptionLabel: "\(PCStrings.all) \(PCStrings.product)"
             )
-            HStack {
-                Text(vm.summaryText)
-                    .font(theme.font(size: 13))
-                    .foregroundColor(theme.textSecondary)
-                Spacer(minLength: 4)
-                iconAction("arrow.clockwise", tint: theme.textSecondary, label: PCStrings.refresh) {
-                    Task { await vm.refresh() }
-                }
-                iconAction("arrow.down.to.line", tint: theme.primary, label: PCStrings.export) {
-                    showExportConfirm = true
-                }
+            Text(vm.summaryText)
+                .font(theme.font(size: 11))
+                .foregroundColor(theme.textSecondary)
+            PCButton(
+                PCStrings.export,
+                variant: .outline,
+                size: .compact,
+                fullWidth: true,
+                leadingIcon: "arrow.up.to.line"
+            ) {
+                showExportConfirm = true
             }
         }
-    }
-
-    private func iconAction(_ systemName: String, tint: Color, label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: systemName)
-                .font(theme.font(size: 18, weight: .medium))
-                .foregroundColor(tint)
-                .frame(width: 40, height: 40)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .padding(.top, 4)
     }
 
     private func statusLabel(_ status: ConsentStatus) -> String {
@@ -189,6 +197,12 @@ public struct ConsentManagerScreen: View {
 
     // MARK: - Content
 
+    /// React's `.pc-consent-mobile-empty`: "No Data" alone in a bordered card.
+    private var emptyCard: some View {
+        PCEmpty(title: PCStrings.noData, icon: nil)
+            .consentMobileCard()
+    }
+
     @ViewBuilder
     private var content: some View {
         if vm.isLoading {
@@ -198,171 +212,29 @@ public struct ConsentManagerScreen: View {
         } else if vm.viewMode == .product {
             let groups = vm.displayGroups
             if groups.isEmpty {
-                PCEmpty(title: PCStrings.noData, icon: "shield")
+                emptyCard
             } else {
                 VStack(spacing: 10) {
-                    ForEach(groups) { productCard($0) }
+                    ForEach(groups) { group in
+                        ConsentProductCard(
+                            display: group,
+                            vm: vm,
+                            onModify: { modifyTarget = $0 }
+                        )
+                    }
                 }
             }
         } else {
             let rows = vm.displayRows
             if rows.isEmpty {
-                PCEmpty(title: PCStrings.noData, icon: "shield")
+                emptyCard
             } else {
                 VStack(spacing: 10) {
-                    ForEach(rows) { purposeCard($0) }
-                }
-            }
-        }
-    }
-
-    private func card<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 10, content: content)
-            .padding(14)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(theme.isGlass ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(theme.surfaceElevated))
-            .overlay(RoundedRectangle(cornerRadius: theme.panelRadius).stroke(theme.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: theme.panelRadius))
-    }
-
-    private func productCard(_ display: ConsentManagerViewModel.DisplayGroup) -> some View {
-        let group = display.group
-        let name = group.productName.isEmpty ? "-" : group.productName
-        let isExpanded = vm.expandedCards.contains(display.key)
-        let purposes = vm.purposes(in: display)
-        return card {
-            HStack(alignment: .top, spacing: 10) {
-                PCInitialsAvatar(text: PCInitialsAvatar.initials(name), seed: group.productUuid.isEmpty ? name : group.productUuid)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name)
-                        .font(theme.font(size: 14, weight: .semibold))
-                        .foregroundColor(theme.text)
-                    if let desc = group.productDescription, !desc.isEmpty {
-                        Text(desc).font(theme.font(size: 13)).foregroundColor(theme.textSecondary)
-                    }
-                    if let nominator = display.nominator {
-                        (Text("\(PCStrings.nominatedBy) ") + Text(nominator.displayLabel).fontWeight(.semibold))
-                            .font(theme.font(size: 13))
-                            .foregroundColor(theme.textSecondary)
-                    }
-                }
-                Spacer(minLength: 4)
-                PCBadge("\(group.totalPurposes)", variant: .info)
-            }
-            let chips = statusChips(display)
-            if !chips.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
-                        PCBadge(chip.0, variant: chip.1)
+                    ForEach(rows) { row in
+                        ConsentPurposeCard(consent: row, onModify: { modifyTarget = $0 })
                     }
                 }
             }
-            Button(action: { withAnimation { vm.toggleCard(display.key) } }) {
-                HStack {
-                    Text("\(purposes.count) \(PCStrings.purpose)")
-                        .font(theme.font(size: 13, weight: .semibold))
-                    Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(theme.font(size: 12, weight: .semibold))
-                        .rotationEffect(.degrees(isExpanded ? 180 : 0))
-                }
-                .foregroundColor(theme.text)
-                .padding(.vertical, 8)
-                .padding(.horizontal, 10)
-                .background(theme.surface)
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            .buttonStyle(.plain)
-            if isExpanded {
-                VStack(spacing: 8) {
-                    ForEach(purposes) { purposeItem($0) }
-                    if vm.hasMorePurposes(in: group) {
-                        let loading = vm.loadingMoreCards.contains(display.key)
-                        PCButton(loading ? PCStrings.loading : PCStrings.loadMorePurposes, variant: .outline, size: .compact, fullWidth: false, isDisabled: loading) {
-                            Task { await vm.loadMorePurposes(in: group) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    private func statusChips(_ display: ConsentManagerViewModel.DisplayGroup) -> [(String, PCBadgeVariant)] {
-        var chips: [(String, PCBadgeVariant)] = []
-        if display.activeCount > 0 { chips.append(("\(display.activeCount) \(PCStrings.statusActive)", .success)) }
-        if display.withdrawnCount > 0 { chips.append(("\(display.withdrawnCount) \(PCStrings.statusWithdrawn)", .error)) }
-        if display.expiredCount > 0 { chips.append(("\(display.expiredCount) \(PCStrings.statusExpired)", .warning)) }
-        if display.declinedCount > 0 { chips.append(("\(display.declinedCount) \(PCStrings.statusDeclined)", .warning)) }
-        return chips
-    }
-
-    private func purposeItem(_ consent: UserConsent) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            purposeHead(consent)
-            purposeDetails(consent)
-        }
-        .padding(10)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.surface)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-    }
-
-    private func purposeCard(_ consent: UserConsent) -> some View {
-        card {
-            purposeHead(consent)
-            metaRow(PCStrings.product, consent.productName.pcNonEmpty ?? "-")
-            if let nominator = consent.nominatorInfo {
-                metaRow(PCStrings.nominatedBy, nominator.displayLabel)
-            }
-            purposeDetails(consent)
-        }
-    }
-
-    private func purposeHead(_ consent: UserConsent) -> some View {
-        HStack(alignment: .top) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(consent.purpose)
-                    .font(theme.font(size: 14, weight: .semibold))
-                    .foregroundColor(theme.text)
-                if !consent.purposeDescription.isEmpty {
-                    Text(consent.purposeDescription)
-                        .font(theme.font(size: 13))
-                        .foregroundColor(theme.textSecondary)
-                }
-            }
-            Spacer(minLength: 6)
-            PCConsentStatusPill(consent: consent)
-        }
-    }
-
-    private func metaRow(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: 8) {
-            Text(label)
-                .font(theme.font(size: 12))
-                .foregroundColor(theme.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            Text(value)
-                .font(theme.font(size: 13, weight: .medium))
-                .foregroundColor(theme.text)
-                .multilineTextAlignment(.trailing)
-        }
-    }
-
-    private func purposeDetails(_ consent: UserConsent) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            metaRow(PCStrings.givenDate, PrivacyCenterDateFormatters.formatGivenDate(consent.givenDate))
-            metaRow(PCStrings.validTill, ConsentManagerViewModel.validTillLabel(consent))
-            if !consent.method.isEmpty {
-                metaRow(PCStrings.method, consent.method)
-            }
-            PCButton(
-                PCStrings.modifyConsent,
-                variant: .outline,
-                size: .compact,
-                fullWidth: false,
-                isDisabled: consent.status == .declined
-            ) { modifyTarget = consent }
-            .padding(.top, 4)
         }
     }
 }

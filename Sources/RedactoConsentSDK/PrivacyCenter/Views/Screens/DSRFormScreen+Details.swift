@@ -19,7 +19,9 @@ extension DSRFormScreen {
             Text(PCStrings.selectRequestType)
                 .font(theme.font(size: 13))
                 .foregroundColor(theme.textSecondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .multilineTextAlignment(.center)
+                .padding(20)
+                .frame(maxWidth: .infinity, minHeight: 128)
         }
     }
 

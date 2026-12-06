@@ -148,25 +148,25 @@ public struct PCLanguagePickerButton: View {
     }
 }
 
-/// The header's language trigger, as Android's LanguageSelectorPill draws it.
+/// The header's language trigger, as React's CompactLanguageMenu draws it on
+/// a phone: the language code and a chevron, no globe.
 struct PCLanguagePill: View {
     @Environment(\.privacyCenterTheme) private var theme
     let code: String
 
     var body: some View {
         HStack(spacing: 4) {
-            Image(systemName: "globe")
-                .font(.system(size: 12, weight: .regular))
-                .foregroundColor(theme.textSecondary)
             Text(Self.shortCode(code))
                 .font(theme.font(size: 12, weight: .semibold))
+                .tracking(0.24)
                 .foregroundColor(theme.text)
                 .lineLimit(1)
             Image(systemName: "chevron.down")
                 .font(.system(size: 10, weight: .semibold))
-                .foregroundColor(theme.textSecondary)
+                .foregroundColor(theme.text)
         }
-        .padding(.horizontal, 10)
+        .padding(.leading, 10)
+        .padding(.trailing, 8)
         .frame(height: PCTopBar.controlHeight)
         .background(theme.background)
         .overlay(Capsule().stroke(theme.border, lineWidth: 1))

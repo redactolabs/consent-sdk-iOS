@@ -99,10 +99,10 @@ public struct ModifyConsentModal: View {
                     } else {
                         ForEach(selected) { element in
                             HStack(spacing: 8) {
-                                Circle().fill(theme.primary).frame(width: 6, height: 6)
+                                Circle().fill(theme.border).frame(width: 6, height: 6)
                                 Text(element.name)
-                                    .font(theme.font(size: 14, weight: .medium))
-                                    .foregroundColor(theme.text)
+                                    .font(theme.font(size: 13, weight: .medium))
+                                    .foregroundColor(theme.textSecondary)
                             }
                         }
                     }
@@ -134,7 +134,7 @@ public struct ModifyConsentModal: View {
     @ViewBuilder
     private var actions: some View {
         HStack(spacing: 8) {
-            PCButton(PCStrings.cancel, variant: .outline, fullWidth: false) { close() }
+            PCButton(PCStrings.cancel, paint: .secondary, fullWidth: false) { close() }
             if vm.action == nil {
                 EmptyView()
             } else if let reason = vm.revokeBlockedReason {

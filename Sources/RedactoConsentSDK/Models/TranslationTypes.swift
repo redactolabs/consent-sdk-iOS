@@ -71,6 +71,9 @@ public struct LanguageTranslation: Codable {
     public let noticeBannerHeading: String?
     public let dataElements: [String: String]?
     public let purposes: [String: PurposeTranslation]?
+    /// Each purpose's translated `additional_info`, keyed by purpose uuid. It
+    /// rides on the `purposes` entries, which `PurposeTranslation` leaves out.
+    public let purposeAdditionalInfo: [String: String]?
     public let dpoInfo: DpoInfoTranslation?
     public let products: [String: PurposeTranslation]?
     public let productPrivacyPoliciesLabel: String?
@@ -144,6 +147,7 @@ public struct LanguageTranslation: Codable {
         } else {
             purposes = nil
         }
+        purposeAdditionalInfo = Self.additionalInfoByPurpose(in: container)
 
         // Resilient decoding for dataElements
         if let deContainer = try? container.decodeIfPresent([String: String].self, forKey: .dataElements) {
@@ -162,6 +166,12 @@ public struct LanguageTranslation: Codable {
         } else {
             dataElements = nil
         }
+    }
+
+    private static func additionalInfoByPurpose(in container: KeyedDecodingContainer<CodingKeys>) -> [String: String]? {
+        guard let raw = try? container.decodeIfPresent([String: AnyCodable].self, forKey: .purposes) else { return nil }
+        let info = raw.compactMapValues { ($0.value as? [String: Any])?["additional_info"] as? String }
+        return info.isEmpty ? nil : info
     }
 
     /// Look up a translated text value by key

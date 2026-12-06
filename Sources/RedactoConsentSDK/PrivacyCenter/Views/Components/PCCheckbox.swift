@@ -6,11 +6,19 @@ public struct PCCheckbox: View {
     @Binding var isOn: Bool
     let label: String
     let isDisabled: Bool
+    private var isRequired = false
 
     public init(isOn: Binding<Bool>, label: String, isDisabled: Bool = false) {
         self._isOn = isOn
         self.label = label
         self.isDisabled = isDisabled
+    }
+
+    /// Ends the label with React's red required asterisk.
+    func required(_ isRequired: Bool = true) -> PCCheckbox {
+        var copy = self
+        copy.isRequired = isRequired
+        return copy
     }
 
     public var body: some View {
@@ -30,9 +38,9 @@ public struct PCCheckbox: View {
                             .foregroundColor(.white)
                     }
                 }
-                Text(label)
+                (Text(label).foregroundColor(theme.text)
+                    + Text(isRequired ? " *" : "").foregroundColor(theme.error))
                     .font(theme.font(size: 14))
-                    .foregroundColor(theme.text)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }

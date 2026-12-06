@@ -33,4 +33,19 @@ final class PCTopBarLogoSlotTests: XCTestCase {
         XCTAssertFalse(slot.centered)
         XCTAssertEqual(slot.width, 0)
     }
+
+    func testTheMenuButtonDoesNotPushACentredLogoOffTheBarsCentre() {
+        let slot = PCTopBarLogoSlot.resolve(barWidth: 400, actionsWidth: 100, logoWidth: 120, spacing: 8, leadingWidth: 40)
+
+        XCTAssertTrue(slot.centered)
+        XCTAssertEqual(slot.x, 140)
+    }
+
+    func testALogoThatCannotCentreSitsAfterTheMenuButton() {
+        let slot = PCTopBarLogoSlot.resolve(barWidth: 296, actionsWidth: 120, logoWidth: 160, spacing: 8, leadingWidth: 40)
+
+        XCTAssertFalse(slot.centered)
+        XCTAssertEqual(slot.x, 48)
+        XCTAssertEqual(slot.width, 120)
+    }
 }
