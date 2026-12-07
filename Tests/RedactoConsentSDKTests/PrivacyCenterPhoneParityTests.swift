@@ -47,6 +47,16 @@ final class PrivacyCenterPhoneParityTests: XCTestCase {
         XCTAssertEqual(PrivacyCenterDateFormatters.formatValidTill(nil), "-")
     }
 
+    func testHindiDatesUseDayjsMonthsAndEnglishMeridiem() {
+        let previous = PCStrings.currentLanguage
+        defer { PCStrings.currentLanguage = previous }
+        PCStrings.currentLanguage = "hi"
+        // React: dayjs('hi').format('MMM D, YYYY') and 'h:mm A'.
+        XCTAssertEqual(PrivacyCenterDateFormatters.formatDateBulletTime("2026-12-07T15:12:00"), "दिस. 7, 2026 • 3:12 PM")
+        PCStrings.currentLanguage = "en"
+        XCTAssertEqual(PrivacyCenterDateFormatters.formatDateBulletTime("2026-12-07T15:12:00"), "Dec 7, 2026 • 3:12 PM")
+    }
+
     func testActivityTimeAgoKeepsReactsCapitalisedJustNow() {
         let now = Date()
         let iso = PrivacyCenterDateFormatters.iso8601NoFraction.string(from: now)

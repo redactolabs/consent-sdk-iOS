@@ -51,8 +51,8 @@ struct ProductSectionView<Rows: View>: View {
                 HStack(alignment: .center, spacing: 12) {
                     if !leading { chevron }
 
-                    (Text(name) + (isRequired ? Text(" *").foregroundColor(.red) : Text("")))
-                        .noticeFont(size: theme.size(.optionTitle), weight: theme.sectionTitleWeight)
+                    (Text(noticeParagraph: name) + (isRequired ? Text(" *").foregroundColor(.red) : Text("")))
+                        .noticeFont(size: theme.size(.optionTitle), weight: theme.sectionTitleWeight, lineBox: true, tracking: NoticeTracking.react)
                         .foregroundColor(theme.heading)
                         .multilineTextAlignment(.leading)
 
@@ -75,7 +75,9 @@ struct ProductSectionView<Rows: View>: View {
             .font(.system(size: 12, weight: .bold))
             .foregroundColor(theme.heading)
             .rotationEffect(.degrees(collapsed ? 0 : 90))
-            .frame(width: 17, height: 28)
+            // React's 7 x 12 chevron with a 5 px margin before it; the name's line box sets the row height.
+            .frame(width: 7, height: 12)
+            .padding(.leading, 5)
     }
 
     private var control: some View {

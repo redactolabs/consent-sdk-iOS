@@ -10,7 +10,8 @@ struct RequestDetailsTab: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 VStack(alignment: .leading, spacing: 14) {
-                    field(PCStrings.requestType) { Text(vm.requestType).font(theme.font(size: 13, weight: .semibold)).foregroundColor(theme.text) }
+                    // React capitalises the type here (`pc-request-field-value--capitalize`), not on the case line.
+                    field(PCStrings.requestType) { Text(vm.requestType.pcCapitalized).font(theme.font(size: 13, weight: .semibold)).foregroundColor(theme.text) }
                     field(PCStrings.status) { PCBadge(vm.statusLabel, variant: caseStatusVariant(caseRequest.rawStatus ?? "")) }
                     field(PCStrings.createdAt) { dateValue(caseRequest.createdAt) }
                     if let completed = caseRequest.completedAt.pcNonEmpty {
@@ -39,8 +40,10 @@ struct RequestDetailsTab: View {
                     specifics(details)
                 }
             }
-            .padding(.horizontal, 20)
+            // React's `.pc-request-details` (28 by 20 px) inside the page's 12 px.
+            .padding(.horizontal, 32)
             .padding(.vertical, 28)
+            .pcPageFooter()
         }
     }
 

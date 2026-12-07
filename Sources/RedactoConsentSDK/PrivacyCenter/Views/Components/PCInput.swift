@@ -43,6 +43,8 @@ public struct PCInput: View {
     let isReadOnly: Bool
     let isClearable: Bool
     let size: PCFieldSize
+    /// React's own icon for the prefix, in place of `leadingIcon`.
+    private var leadingGlyph: PCIconSpec?
 
     public init(
         text: Binding<String>,
@@ -72,18 +74,29 @@ public struct PCInput: View {
 
     private static let searchIcon = "magnifyingglass"
 
+    /// Draws React's prefix icon instead of the SF Symbol.
+    func leadingIcon(_ spec: PCIconSpec) -> PCInput {
+        var input = self
+        input.leadingGlyph = spec
+        return input
+    }
+
     public var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        // React's `inputLabel`: 13 px medium on a 1.5 line, 4 px above the field.
+        VStack(alignment: .leading, spacing: 4) {
             if let label {
                 Text(label)
-                    .font(theme.font(size: 13, weight: .medium))
+                    .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                     .foregroundColor(theme.text)
             }
             HStack(spacing: 8) {
-                if let leadingIcon {
+                if let leadingGlyph {
+                    PCIcon(leadingGlyph)
+                        .foregroundColor(theme.textSecondary)
+                } else if let leadingIcon {
                     Image(systemName: leadingIcon)
                         .font(theme.font(size: size == .regular ? 14 : 12))
-                        .foregroundColor(theme.textTertiary)
+                        .foregroundColor(theme.textSecondary)
                 }
                 Group {
                     if isReadOnly, isSecure {
@@ -108,27 +121,32 @@ public struct PCInput: View {
                     }
                 }
                 .font(theme.font(size: size.fontSize))
+                // The CSS line box exactly, whatever height an empty field's prompt asks for.
+                .frame(height: size.fontSize * size.lineHeight * theme.textScale)
+                // React's prefix pads 8 px each side; the toolbar's input adds its own 8 px.
+                .padding(.leading, size == .toolbar && (leadingGlyph != nil || leadingIcon != nil) ? 8 : 0)
                 .foregroundColor(theme.text)
                 .disabled(isDisabled)
                 if showsClear {
                     Button { text = "" } label: {
-                        Image(systemName: "xmark")
-                            .font(theme.font(size: 12, weight: .semibold))
-                            .foregroundColor(theme.textTertiary)
+                        // React's 16 px X in a button with 4 px padding.
+                        PCIcon(.x, size: 16)
+                            .foregroundColor(theme.textSecondary)
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(PCStrings.clearInput)
+                    .accessibilityIdentifier("xmark")
                 }
             }
-            .padding(.horizontal, size.horizontalPadding)
-            .padding(.vertical, size.verticalPadding)
+            .padding(.horizontal, size.horizontalPadding + PCFieldSize.borderWidth)
+            .padding(.vertical, size.verticalPadding + PCFieldSize.borderWidth)
             .frame(minHeight: size.minHeight)
             .background(theme.surfaceElevated)
             .overlay(
                 RoundedRectangle(cornerRadius: theme.controlRadius)
-                    .stroke(borderColor, lineWidth: 1)
+                    .strokeBorder(borderColor, lineWidth: PCFieldSize.borderWidth)
             )
             .cornerRadius(theme.controlRadius)
             .opacity(isDisabled ? 0.6 : 1)

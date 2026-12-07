@@ -125,6 +125,8 @@ public struct RedactoPrivacyCenter: View {
             .modifier(PCLayoutDirection(rightToLeft: store.isRightToLeft))
             .environmentObject(store)
             .environment(\.privacyCenterTheme, store.theme.scaled(for: dynamicTypeSize))
+            // React's base text (15 px in the theme's font) for any text without its own.
+            .font(store.theme.scaled(for: dynamicTypeSize).font(size: 15))
             // A host that prefers the other scheme would otherwise win for the
             // system-drawn parts (placeholders, bars): pin them to our theme.
             .environment(\.colorScheme, store.themeMode == .dark ? .dark : .light)
@@ -212,7 +214,8 @@ struct PrivacyCenterContent: View {
                 .environment(\.pcPageViewportHeight, proxy.size.height)
             }
 
-            if !pageHostsFooter {
+            // A page carries the footer at the end of its own scroll, as React's does.
+            if !showsPage {
                 PCSettingsFooter()
             }
         }
@@ -230,13 +233,10 @@ struct PrivacyCenterContent: View {
         .task { await store.start() }
     }
 
-    private var pageHostsFooter: Bool {
-        guard showsNav else { return false }
-        if store.isNotificationsOpen { return true }
-        switch store.visiblePage {
-        case .consentManager, .form, .activity, .receipts: return true
-        case .caseDetails: return false
-        }
+    /// Whether a page (with its own footer) is on screen, rather than a loader or empty state.
+    private var showsPage: Bool {
+        guard !store.isSessionExpired, case .resolved = store.profilePhase, case .hasData = store.dataStatus else { return false }
+        return true
     }
 
     private func handleCloseMenu() {
@@ -394,6 +394,7 @@ struct PCLayoutDirection: ViewModifier {
     @Environment(\.layoutDirection) private var inherited
 
     func body(content: Content) -> some View {
-        content.environment(\.layoutDirection, rightToLeft ? .rightToLeft : inherited)
+        PCBidi.layoutMirrored = rightToLeft
+        return content.environment(\.layoutDirection, rightToLeft ? .rightToLeft : inherited)
     }
 }

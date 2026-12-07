@@ -13,14 +13,15 @@ public struct CaseDetailsScreen: View {
     public var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 0) {
-                PCPageHeader(title: PCStrings.caseDetails, description: PCStrings.yourPrivacyCenter)
-                    .padding(.bottom, 12)
+                PCPageHeader(title: PCStrings.caseDetails, description: PCStrings.yourPrivacyCenter, stackSpacing: 0)
+                // React's small text button: 10 px + its border in, the 16 px arrow, 8 + 8 px, then the label.
                 Button(action: { store.isRequestFormOpen = false; store.navigate(to: .form) }) {
-                    HStack(spacing: 8) {
-                        Image(systemName: "arrow.left").font(theme.font(size: 14, weight: .medium))
-                        Text(PCStrings.backToHome).font(theme.font(size: 13, weight: .medium))
+                    HStack(spacing: 16) {
+                        PCIcon(.ioArrowBack, size: 16)
+                        Text(PCStrings.backToHome).pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                     }
                     .foregroundColor(theme.primary)
+                    .padding(.leading, 11)
                     .padding(.vertical, 6)
                     .contentShape(Rectangle())
                 }
@@ -28,17 +29,17 @@ public struct CaseDetailsScreen: View {
                 .padding(.bottom, 16)
                 header
             }
-            .padding(.horizontal, 16)
-            .padding(.top, 8)
+            .padding(.horizontal, 12)
             tabs
-                .padding(.horizontal, 16)
+                .padding(.horizontal, 12)
             Group {
                 switch vm.activeTab {
                 case .requestDetails: RequestDetailsTab(vm: vm)
                 case .messages: MessagesTab(vm: vm)
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // The tab's content starts under the tabs, as React's page flows.
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .background(theme.background)
         .onReceive(NotificationCenter.default.publisher(for: .privacyCenterLanguageChanged)) { _ in
@@ -47,18 +48,18 @@ public struct CaseDetailsScreen: View {
     }
 
     private var header: some View {
-        FlowLayoutCompat(spacing: 8) {
+        FlowLayout(spacing: 8, centersInRow: true) {
             Text(vm.caseId)
-                .font(theme.font(size: 13, weight: .semibold))
+                .pcText(theme, size: 13, weight: .semibold, lineHeight: 1.5)
                 .foregroundColor(theme.text)
             separator
-            Text(vm.requestType).font(theme.font(size: 13)).foregroundColor(theme.textSecondary)
+            Text(vm.requestType).pcText(theme, size: 13, lineHeight: 1.5).foregroundColor(theme.textSecondary)
             separator
-            Text("\(PCStrings.submitted) \(vm.createdAt)").font(theme.font(size: 13)).foregroundColor(theme.textSecondary)
+            Text("\(PCStrings.submitted) \(vm.createdAt)").pcText(theme, size: 13, lineHeight: 1.5).foregroundColor(theme.textSecondary)
             if let due = vm.dueDate {
                 separator
                 Text("\(PCStrings.responseDue) \(due)")
-                    .font(theme.font(size: 13))
+                    .pcText(theme, size: 13, lineHeight: 1.5)
                     .foregroundColor(vm.isDueDateOverdue ? Color(red: 220 / 255, green: 38 / 255, blue: 38 / 255) : theme.textSecondary)
             }
             separator
@@ -86,7 +87,7 @@ public struct CaseDetailsScreen: View {
         let isActive = vm.activeTab == tab
         return Button(action: { vm.activeTab = tab }) {
             Text(label)
-                .font(theme.font(size: 13, weight: isActive ? .semibold : .medium))
+                .pcText(theme, size: 13, weight: isActive ? .semibold : .medium, lineHeight: 1.5)
                 .foregroundColor(isActive ? theme.primary : theme.textSecondary)
                 .lineLimit(1)
                 .padding(.horizontal, 20)

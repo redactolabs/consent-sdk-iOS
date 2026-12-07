@@ -49,7 +49,7 @@ extension DSRFormScreen {
                         }
                     }
                 }
-                (Text(PCStrings.revokeConsentModalIfYesLabel).fontWeight(.semibold) + Text(" \(PCStrings.revokeConsentModalIfYesBody)"))
+                (Text(PCStrings.revokeConsentModalIfYesLabel).font(theme.font(size: 13, weight: .semibold)) + Text(" \(PCStrings.revokeConsentModalIfYesBody)"))
                     .font(theme.font(size: 13))
                     .foregroundColor(theme.badgeWarningText)
                     .padding(12)
@@ -72,8 +72,9 @@ extension DSRFormScreen {
     // MARK: - Success (React RequestSubmit)
 
     var successView: some View {
+        // React's RequestSubmit: a 14 px cornered card with 20 px padding; base (15), sm (13) and xs (12) text.
         VStack(spacing: 20) {
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .top, spacing: 14) {
                     // React's 40 px box has no visible fill (its tint is invalid CSS), so only the tick shows.
                     SubmittedTick()
@@ -82,55 +83,53 @@ extension DSRFormScreen {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(PCStrings.requestSubmittedSuccessfully)
-                            .font(theme.font(size: 15, weight: .semibold))
+                            .pcText(theme, size: 15, weight: .semibold, lineHeight: 1.5)
                             .foregroundColor(theme.text)
                             .padding(.bottom, 4)
                         Text("\(PCStrings.thankYouForSubmittingYourRequest).")
-                            .font(theme.font(size: 13, weight: .medium))
+                            .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                             .foregroundColor(theme.textSecondary)
                         if let submitted = vm.submittedCase {
                             VStack(alignment: .leading, spacing: 4) {
                                 if !submitted.productName.isEmpty {
                                     Text(submitted.productName)
-                                        .font(theme.font(size: 13, weight: .medium))
+                                        .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                                         .foregroundColor(theme.text)
                                 }
                                 Text("\(PCStrings.caseID): \(submitted.caseId)")
-                                    .font(theme.font(size: 15, weight: .bold))
+                                    .pcText(theme, size: 15, weight: .bold, lineHeight: 1.5)
                                     .foregroundColor(theme.primary)
                                     .textSelection(.enabled)
                                 Text("\(PCStrings.saveThisID).")
-                                    .font(theme.font(size: 12, weight: .medium))
+                                    .pcText(theme, size: 12, weight: .medium, lineHeight: 1.5)
                                     .foregroundColor(theme.textSecondary)
                             }
                             .padding(8)
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .background(theme.surface)
-                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.border, lineWidth: 1))
-                            .clipShape(RoundedRectangle(cornerRadius: 6))
-                            .padding(.top, 16)
+                            .padding(1)
+                            .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(theme.border, lineWidth: 1))
+                            .clipShape(RoundedRectangle(cornerRadius: 7))
+                            .padding(.top, 14)
                         }
                         HStack(alignment: .top, spacing: 8) {
-                            Image(systemName: "envelope")
-                                .font(theme.font(size: 14))
+                            PCIcon(.mail, size: 16)
                                 .foregroundColor(theme.textSecondary)
                                 .padding(.top, 2)
                             Text("\(PCStrings.confirmationSentTo): \(vm.contact)")
-                                .font(theme.font(size: 12, weight: .medium))
+                                .pcText(theme, size: 12, weight: .medium, lineHeight: 1.5)
                                 .foregroundColor(theme.textSecondary)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                         }
                         .padding(.horizontal, 10)
                         .padding(.vertical, 8)
                         .background(theme.surface)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                        .padding(.top, 16)
+                        .clipShape(RoundedRectangle(cornerRadius: 7))
+                        .padding(.top, 14)
                         Text("\(PCStrings.processRequest).")
-                            .font(theme.font(size: 12, weight: .medium))
+                            .pcText(theme, size: 12, weight: .medium, lineHeight: 1.5)
                             .foregroundColor(theme.textSecondary)
-                            .multilineTextAlignment(.center)
-                            .frame(maxWidth: .infinity)
-                            .padding(.top, 16)
+                            .padding(.top, 14)
                         if vm.revokeConsentOnFulfilment {
                             Text(PCStrings.erasureConsentRevokeNotice(vm.erasurePurposeSummary))
                                 .font(theme.font(size: 12, weight: .medium))
@@ -140,27 +139,28 @@ extension DSRFormScreen {
                                 .background(theme.warning.opacity(0.1))
                                 .overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.warning, lineWidth: 1))
                                 .clipShape(RoundedRectangle(cornerRadius: 6))
-                                .padding(.top, 16)
+                                .padding(.top, 14)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                PCButton(PCStrings.backToHome, fullWidth: true) {
+                PCButton(PCStrings.backToHome, size: .compact, fullWidth: true) {
                     vm.reset()
                     onBack?()
                 }
             }
-            .padding(16)
+            .padding(20)
             .background(theme.background)
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .padding(1)
+            .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(theme.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 14))
             Text("\(PCStrings.yourDataIsSafeWithUs).")
-                .font(theme.font(size: 12, weight: .medium))
+                .pcText(theme, size: 12, weight: .medium, lineHeight: 1.5)
                 .foregroundColor(theme.textTertiary)
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: .infinity)
         }
-        .padding(.top, 16)
+        .padding(.top, 14)
     }
 }
 

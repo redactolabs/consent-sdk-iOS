@@ -16,14 +16,17 @@ public struct ConsentManagerScreen: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
-                PCPageHeader(title: PCStrings.manageConsent, description: PCStrings.manageConsentSubtitle, status: headerStatus)
+            // React's own margins between the blocks, so no stack spacing.
+            VStack(alignment: .leading, spacing: 0) {
+                PCPageHeader(title: PCStrings.manageConsent, description: PCStrings.manageConsentSubtitle, status: headerStatus, stackSpacing: 0)
                 PCWelcomeBanner()
                 tabsRow
                 if vm.activeTab == .nominated, !vm.nominatorLabels.isEmpty {
-                    (Text("\(PCStrings.managingConsentsFor) ") + Text(vm.nominatorLabels.joined(separator: ", ")).fontWeight(.semibold).foregroundColor(theme.text))
-                        .font(theme.font(size: 13))
+                    (Text("\(PCStrings.managingConsentsFor) ") + Text(vm.nominatorLabels.joined(separator: ", ")).font(theme.font(size: 13, weight: .semibold)).foregroundColor(theme.text))
+                        .pcText(theme, size: 13, lineHeight: 1.5)
                         .foregroundColor(theme.textSecondary)
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 8)
                 }
                 filters
                 content
@@ -36,6 +39,7 @@ public struct ConsentManagerScreen: View {
                         onPage: { vm.goToPage($0) },
                         onPageSize: { vm.setPageSize($0) }
                     )
+                    .padding(.top, 8)
                 }
             }
             .padding(.horizontal, 12)
@@ -62,10 +66,10 @@ public struct ConsentManagerScreen: View {
                 subtitle: PCStrings.exportConsentDataSubtitle,
                 onClose: { exportPrompt = nil }
             ) {
+                // React: 13 px secondary text on 1.6 lines.
                 Text(PCStrings.exportingIncludesFilters)
-                    .font(theme.font(size: 13))
+                    .pcText(theme, size: 13, lineHeight: 1.6)
                     .foregroundColor(theme.textSecondary)
-                    .lineSpacing(4)
                     .fixedSize(horizontal: false, vertical: true)
             } footer: {
                 VStack(spacing: 8) {
@@ -112,11 +116,14 @@ public struct ConsentManagerScreen: View {
                 }
                 .padding(2)
                 .background(theme.surface)
-                .overlay(Capsule().stroke(theme.border, lineWidth: 1))
                 .clipShape(Capsule())
+                // React's 1 px border sits outside the group's padding.
+                .padding(1)
+                .overlay(Capsule().strokeBorder(theme.border, lineWidth: 1))
             }
         }
-        .padding(.top, 2)
+        // React's surface adds 4 px above the row's own 2 px.
+        .padding(.top, 6)
         .padding(.bottom, 6)
         .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .bottom)
     }
@@ -125,10 +132,10 @@ public struct ConsentManagerScreen: View {
         let isActive = vm.activeTab == tab
         return Button(action: { vm.setActiveTab(tab) }) {
             HStack(spacing: 8) {
-                Text(label).font(theme.font(size: 12, weight: .semibold))
+                Text(label).pcText(theme, size: 12, weight: .semibold, lineHeight: 1.5)
                 if let badge {
                     Text("\(badge)")
-                        .font(theme.font(size: 11))
+                        .pcText(theme, size: 11, lineHeight: 1.5)
                         .foregroundColor(theme.textSecondary)
                         .padding(.horizontal, 6)
                         .padding(.vertical, 1)
@@ -138,7 +145,9 @@ public struct ConsentManagerScreen: View {
             }
             .foregroundColor(isActive ? theme.primary : theme.textSecondary)
             .padding(.horizontal, 8)
-            .padding(.vertical, 8)
+            .padding(.top, 8)
+            // React's 8 px padding plus the 2 px underline border under it.
+            .padding(.bottom, 10)
             .overlay(Rectangle().fill(isActive ? theme.primary : Color.clear).frame(height: 2), alignment: .bottom)
             .contentShape(Rectangle())
         }
@@ -174,14 +183,17 @@ public struct ConsentManagerScreen: View {
                 leadingIcon: "magnifyingglass",
                 size: .toolbar
             )
+            .leadingIcon(PCIconSpec(.search, size: 14, strokeWidth: 1.8))
+            // React's toolbar puts 12 px under the search, 8 px elsewhere.
+            .padding(.bottom, 4)
             PCSelect(
                 selection: Binding(get: { vm.statusFilter }, set: { vm.setStatusFilter($0) }),
                 options: vm.statusOptions.map { PCSelectOption(value: $0, label: statusLabel($0)) },
                 placeholder: PCStrings.status,
-                leadingIcon: PCFilterIcon.selectIconName,
                 allOptionLabel: "\(PCStrings.all) \(PCStrings.status)",
                 size: .toolbar
             )
+            .leadingIcon(PCIconSpec(.filter, size: 12, strokeWidth: 1.8))
             PCSelect(
                 selection: Binding(get: { vm.productFilter }, set: { vm.setProductFilter($0) }),
                 options: vm.productOptions.map { PCSelectOption(value: $0.uuid, label: $0.name) },
@@ -190,9 +202,11 @@ public struct ConsentManagerScreen: View {
                 allOptionLabel: "\(PCStrings.all) \(PCStrings.product)",
                 size: .toolbar
             )
+            .leadingIcon(PCIconSpec(.circle, size: 10, strokeWidth: 2))
             Text(vm.summaryText)
-                .font(theme.font(size: 11))
+                .pcText(theme, size: 11, lineHeight: 1.5)
                 .foregroundColor(theme.textSecondary)
+                .lineLimit(1)
             PCButton(
                 PCStrings.export,
                 variant: .outline,
@@ -202,8 +216,11 @@ public struct ConsentManagerScreen: View {
             ) {
                 exportPrompt = PCExportPrompt()
             }
+            .leadingIcon(PCIconSpec(.arrowUpToLine, size: 13))
+            .toolbarSized()
         }
-        .padding(.top, 4)
+        .padding(.top, 12)
+        .padding(.bottom, 10)
     }
 
     private func statusLabel(_ status: ConsentStatus) -> String {

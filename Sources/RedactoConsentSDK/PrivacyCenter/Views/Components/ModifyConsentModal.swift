@@ -23,35 +23,45 @@ public struct ModifyConsentModal: View {
 
     public var body: some View {
         PCModal(title: PCStrings.modifyConsent, onClose: close) {
-            VStack(alignment: .leading, spacing: 16) {
+            // React's `.pc-modal-content`: 14 px inside the body's 20 px.
+            VStack(alignment: .leading, spacing: 0) {
                 if vm.action == nil {
                     Text(PCStrings.noActionsAvailable)
-                        .font(theme.font(size: 14, weight: .medium))
+                        .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                         .foregroundColor(theme.textTertiary)
+                        .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
-                        .padding(16)
-                } else if vm.isConfirmingRevoke {
-                    confirmRevoke
+                        .padding(14)
                 } else {
-                    Text(vm.descriptionText)
-                        .font(theme.font(size: 13, weight: .medium))
-                        .foregroundColor(theme.textSecondary)
-                    purposePanel
-                    warning
-                    if vm.showsReason {
-                        PCTextarea(
-                            text: Binding(
-                                get: { vm.withdrawalReason },
-                                set: { vm.withdrawalReason = String($0.prefix(Self.reasonMaxLength)) }
-                            ),
-                            placeholder: PCStrings.t("revokeReasonPlaceholder"),
-                            label: PCStrings.t("revokeReasonLabel")
-                        )
+                    if vm.isConfirmingRevoke {
+                        confirmRevoke
+                    } else {
+                        Text(vm.descriptionText)
+                            .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
+                            .foregroundColor(theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.bottom, 14)
+                        purposePanel
+                        warning.padding(.top, 20)
+                        if vm.showsReason {
+                            PCTextarea(
+                                text: Binding(
+                                    get: { vm.withdrawalReason },
+                                    set: { vm.withdrawalReason = String($0.prefix(Self.reasonMaxLength)) }
+                                ),
+                                placeholder: PCStrings.t("revokeReasonPlaceholder"),
+                                label: PCStrings.t("revokeReasonLabel")
+                            )
+                            .padding(.top, 20)
+                        }
                     }
+                    // React keeps these buttons in the body, 20 px under it, with no footer bar.
+                    actions
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .padding(.top, 20)
                 }
             }
-        } footer: {
-            actions
+            .padding(14)
         }
         .onDisappear { vm.isDismissed = true }
     }
@@ -61,11 +71,11 @@ public struct ModifyConsentModal: View {
     private var confirmRevoke: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(PCStrings.t("confirmRevokeTitle"))
-                .font(theme.font(size: 15, weight: .semibold))
+                .pcText(theme, size: 15, weight: .semibold, lineHeight: 1.5)
                 .foregroundColor(theme.text)
                 .accessibilityAddTraits(.isHeader)
             Text(vm.confirmRevokeDetail)
-                .font(theme.font(size: 13))
+                .pcText(theme, size: 13, lineHeight: 1.5)
                 .foregroundColor(theme.textSecondary)
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -80,24 +90,28 @@ public struct ModifyConsentModal: View {
         }
     }
 
+    /// React's inset: a grey box (1 px border, 14 px padding) holding the
+    /// accordion, whose white header has no border and whose body, under a
+    /// rule, lists the purpose's elements.
     private var purposePanel: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
             Button(action: { withAnimation { vm.isAccordionOpen.toggle() } }) {
-                HStack(alignment: .center) {
-                    VStack(alignment: .leading, spacing: 4) {
+                HStack(alignment: .center, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
                         Text(vm.consent.purpose)
-                            .font(theme.font(size: 15, weight: .semibold))
+                            .pcText(theme, size: 15, weight: .semibold, lineHeight: 1.5)
                             .foregroundColor(theme.text)
+                            .padding(.bottom, 4)
                         if !vm.consent.purposeDescription.isEmpty {
                             Text(vm.consent.purposeDescription)
-                                .font(theme.font(size: 13, weight: .medium))
+                                .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                                 .foregroundColor(theme.textSecondary)
                                 .multilineTextAlignment(.leading)
+                                .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 16, weight: .regular))
+                    PCIcon(.chevronDown, size: 20)
                         .foregroundColor(theme.textSecondary)
                         .rotationEffect(.degrees(vm.isAccordionOpen ? 0 : -90))
                         .padding(.leading, 8)
@@ -107,13 +121,32 @@ public struct ModifyConsentModal: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 7))
             if vm.isAccordionOpen {
-                if vm.canRegrant && !vm.regrantEligibleElements.isEmpty {
-                    Text(PCStrings.selectDataElementsForRegrant)
-                        .font(theme.font(size: 13))
-                        .foregroundColor(theme.textSecondary)
+                accordionBody
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .top)
+            }
+        }
+        .padding(14)
+        .background(theme.surface)
+        .padding(1)
+        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(theme.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 7))
+    }
+
+    /// The accordion body: 8 px down, then (outside a regrant) a rule and 8 px more.
+    @ViewBuilder
+    private var accordionBody: some View {
+        let regrants = vm.canRegrant && !vm.regrantEligibleElements.isEmpty
+        VStack(alignment: .leading, spacing: 0) {
+            if regrants {
+                Text(PCStrings.selectDataElementsForRegrant)
+                    .pcText(theme, size: 13, lineHeight: 1.5)
+                    .foregroundColor(theme.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.bottom, 8)
+                VStack(alignment: .leading, spacing: 8) {
                     ForEach(vm.regrantEligibleElements) { element in
                         PCCheckbox(
                             isOn: Binding(
@@ -124,18 +157,21 @@ public struct ModifyConsentModal: View {
                             isDisabled: element.required
                         )
                     }
+                }
+            } else {
+                let selected = vm.consent.dataElements.filter(\.selected)
+                if selected.isEmpty {
+                    Text(PCStrings.noDataElementsAvailable)
+                        .pcText(theme, size: 13, lineHeight: 1.5)
+                        .foregroundColor(theme.textTertiary)
                 } else {
-                    let selected = vm.consent.dataElements.filter(\.selected)
-                    if selected.isEmpty {
-                        Text(PCStrings.noDataElementsAvailable)
-                            .font(theme.font(size: 13))
-                            .foregroundColor(theme.textTertiary)
-                    } else {
+                    // React's rows: 4 px padding and 4 px margin between them.
+                    VStack(alignment: .leading, spacing: 8) {
                         ForEach(selected) { element in
                             HStack(spacing: 8) {
                                 Circle().fill(theme.border).frame(width: 6, height: 6)
                                 Text(element.name)
-                                    .font(theme.font(size: 13, weight: .medium))
+                                    .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                                     .foregroundColor(theme.text)
                             }
                         }
@@ -143,26 +179,30 @@ public struct ModifyConsentModal: View {
                 }
             }
         }
-        .padding(14)
-        .background(theme.surface)
-        .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 7))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+        .overlay(alignment: .top) {
+            if !regrants { Rectangle().fill(theme.border).frame(height: 1) }
+        }
+        .padding(.top, 8)
     }
 
+    /// React's `.pc-modal-warning`: a 20 px warning circle 2 px down, then 13 px text on 1.5 lines.
     private var warning: some View {
         HStack(alignment: .top, spacing: 8) {
-            Image(systemName: "exclamationmark.circle")
-                .font(theme.font(size: 16, weight: .semibold))
+            PCIcon(.piWarningCircleBold, size: 20)
+                .padding(.top, 2)
             Text(vm.warningText)
-                .font(theme.font(size: 14, weight: .medium))
+                .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                 .fixedSize(horizontal: false, vertical: true)
         }
         .foregroundColor(Color(hex: "#92400e"))
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color(hex: "#fef9c3"))
-        .overlay(RoundedRectangle(cornerRadius: theme.controlRadius).stroke(Color(hex: "#fcd34d"), lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: theme.controlRadius))
+        .padding(1)
+        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(Color(hex: "#fcd34d"), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 7))
     }
 
     @ViewBuilder

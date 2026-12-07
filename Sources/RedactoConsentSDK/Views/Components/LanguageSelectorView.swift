@@ -60,18 +60,20 @@ struct LanguageSelectorView: View {
 
     var body: some View {
         Button(action: handleOpen) {
-            HStack(spacing: 4) {
+            // React's `topRight`: the label on a 1.5 line (0.2 px tracking), 5 + 4 px, then a 16 px chevron.
+            HStack(spacing: 0) {
                 Text(label(selectedLanguage))
-                    .noticeFont(size: fontSize, weight: chip == nil ? .medium : .regular)
+                    .noticeFont(size: fontSize, weight: chip == nil ? .medium : .regular, lineHeight: 1.5, lineBox: chip != nil, tracking: NoticeTracking.react)
                     .foregroundColor(buttonText)
                     .lineLimit(1)
 
-                Image(systemName: "chevron.down")
-                    .font(.system(size: 10, weight: .medium))
+                NoticeStrokeIcon(d: "M4 6l4 4 4-4", viewBox: 16, size: 16)
                     .foregroundColor(buttonText)
+                    .padding(.leading, chip == nil ? 4 : 9)
             }
-            .padding(.horizontal, chip == nil ? 10 : 9)
+            .padding(.horizontal, chip == nil ? 10 : (isPhone ? 6 : 9))
             .padding(.vertical, chip == nil ? 6 : 3)
+            .padding(chip == nil ? 0 : 1)
             .frame(minHeight: chip?.height)
             .background(buttonBg)
             .cornerRadius(radius)

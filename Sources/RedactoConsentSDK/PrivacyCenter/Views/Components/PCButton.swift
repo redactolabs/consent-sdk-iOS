@@ -38,6 +38,12 @@ public struct PCButton: View {
     let leadingIcon: String?
     let trailingIcon: String?
     let action: () -> Void
+    /// React's Consent Manager toolbar button: 12 px text in exactly 32 px.
+    private var isToolbar = false
+    /// React's own icon before the title, in place of `leadingIcon`.
+    private var leadingGlyph: PCIconSpec?
+    /// React's own icon after the title, in place of `trailingIcon`.
+    private var trailingGlyph: PCIconSpec?
 
     public init(
         _ title: String,
@@ -85,6 +91,34 @@ public struct PCButton: View {
         self.action = action
     }
 
+    /// The toolbar look, as React's `.pc-export-button-responsive button`.
+    func toolbarSized() -> PCButton {
+        var button = self
+        button.isToolbar = true
+        return button
+    }
+
+    /// Draws React's icon after the title instead of the SF Symbol.
+    func trailingIcon(_ spec: PCIconSpec) -> PCButton {
+        var button = self
+        button.trailingGlyph = spec
+        return button
+    }
+
+    /// Draws React's icon before the title instead of the SF Symbol.
+    func leadingIcon(_ spec: PCIconSpec) -> PCButton {
+        var button = self
+        button.leadingGlyph = spec
+        return button
+    }
+
+    /// The title's CSS line height: inherited 1.5, or the toolbar's 1.
+    private var lineHeight: CGFloat { isToolbar ? 1 : 1.5 }
+
+    private var hasBorder: Bool { variant == .outline || variant == .secondary }
+    private var textSize: CGFloat { isToolbar ? 12 : (size == .compact ? 13 : 15) }
+    private var iconSize: CGFloat { isToolbar ? 13 : (size == .compact ? 12 : 14) }
+
     public var body: some View {
         Button(action: { if !isDisabled && !isLoading { action() } }) {
             HStack(spacing: size == .compact ? 6 : 8) {
@@ -93,26 +127,32 @@ public struct PCButton: View {
                         .progressViewStyle(.circular)
                         .tint(foregroundColor)
                         .scaleEffect(0.8)
+                } else if let leadingGlyph {
+                    PCIcon(leadingGlyph)
                 } else if let leadingIcon {
                     Image(systemName: leadingIcon)
-                        .font(theme.font(size: size == .compact ? 12 : 14, weight: .semibold))
+                        .font(theme.font(size: iconSize, weight: .semibold))
                 }
                 Text(title)
-                    .font(theme.font(size: size == .compact ? 13 : 15, weight: .medium))
-                if let trailingIcon, !isLoading {
+                    .pcText(theme, size: textSize, weight: .medium, lineHeight: lineHeight)
+                if let trailingGlyph, !isLoading {
+                    PCIcon(trailingGlyph)
+                } else if let trailingIcon, !isLoading {
                     Image(systemName: trailingIcon)
-                        .font(theme.font(size: size == .compact ? 12 : 14, weight: .semibold))
+                        .font(theme.font(size: iconSize, weight: .semibold))
                 }
             }
             .foregroundColor(foregroundColor)
-            .padding(.horizontal, size == .compact ? 10 : 14)
-            .padding(.vertical, size == .compact ? 5 : 7)
+            // React's border sits outside the padding.
+            .padding(.horizontal, (size == .compact ? 10 : 14) + (hasBorder ? 1 : 0))
+            .padding(.vertical, isToolbar ? 0 : (size == .compact ? 5 : 7) + (hasBorder ? 1 : 0))
             .frame(minHeight: size == .compact ? 32 : 36)
+            .frame(maxHeight: isToolbar ? 32 : nil)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(backgroundColor)
             .overlay(
                 RoundedRectangle(cornerRadius: theme.buttonRadius)
-                    .strokeBorder(borderColor, lineWidth: variant == .outline || variant == .secondary ? 1 : 0)
+                    .strokeBorder(borderColor, lineWidth: hasBorder ? 1 : 0)
             )
             .clipShape(RoundedRectangle(cornerRadius: theme.buttonRadius))
             .opacity(isDisabled ? 0.5 : 1)

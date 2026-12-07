@@ -30,9 +30,11 @@ public struct CaseHistoryScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
                 PCPageHeader(title: PCStrings.grievanceRequests, description: PCStrings.grievanceSubtitle)
-                PCButton(PCStrings.newRequest, size: .compact, fullWidth: true, leadingIcon: "plus") { onNewRequest() }
+                PCButton(PCStrings.newRequest, size: .compact, fullWidth: true) { onNewRequest() }
+                    .leadingIcon(PCIconSpec(.ioAdd, size: 15))
                     .padding(.top, 8)
                 PCInput(text: $vm.searchText, placeholder: PCStrings.searchCasesByID, leadingIcon: "magnifyingglass")
+                    .leadingIcon(PCIconSpec(.fiSearch, size: 20, strokeWidth: 1.2))
                 VStack(alignment: .leading, spacing: 8) {
                     statusTabs
                     typeFilter
@@ -74,7 +76,7 @@ public struct CaseHistoryScreen: View {
                     let isActive = filter == vm.statusFilter
                     Button(action: { vm.setStatusFilter(filter) }) {
                         Text(label(filter))
-                            .font(theme.font(size: 12, weight: .semibold))
+                            .pcText(theme, size: 12, weight: .semibold, lineHeight: 1.5)
                             .foregroundColor(isActive ? .white : theme.textSecondary)
                             .lineLimit(1)
                             .padding(.horizontal, 12)
@@ -87,9 +89,11 @@ public struct CaseHistoryScreen: View {
                     .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
                 }
             }
+            // React's `.pc-segmented`: 6 px inside a 1 px border.
             .padding(6)
             .background(theme.surface)
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
+            .padding(1)
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 8))
         }
     }
@@ -110,17 +114,19 @@ public struct CaseHistoryScreen: View {
                 }
             }
         } label: {
+            // React's outline PCButton: 15 px medium text, 7 by 14 px inside a 1 px border.
             HStack(spacing: 8) {
                 Text(PCStrings.filter)
-                    .font(theme.font(size: 13, weight: .semibold))
-                PCFilterIcon(size: 16)
+                    .pcText(theme, size: 15, weight: .medium, lineHeight: 1.5)
+                PCIcon(.fiFilter, size: 16)
             }
             .foregroundColor(theme.text)
             .padding(.horizontal, 14)
-            .frame(minHeight: 36)
+            .padding(.vertical, 7)
             .background(theme.background)
-            .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+            .padding(1)
+            .overlay(RoundedRectangle(cornerRadius: theme.buttonRadius).strokeBorder(theme.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: theme.buttonRadius))
             .contentShape(Rectangle())
         }
     }

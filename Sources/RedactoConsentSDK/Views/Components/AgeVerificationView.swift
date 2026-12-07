@@ -25,7 +25,7 @@ struct AgeVerificationView: View {
                     )
                 }
                 Text("Age Verification Required")
-                    .noticeFont(size: theme.size(.title), weight: theme.weight(.title))
+                    .noticeFont(size: theme.size(.title), weight: theme.weight(.title), tracking: NoticeTracking.react)
                     .foregroundColor(theme.heading)
                 Spacer(minLength: 0)
                 Button(action: onClose) {
@@ -47,7 +47,7 @@ struct AgeVerificationView: View {
                         .padding(.bottom, 16)
 
                     Text("Are you 18 years of age or older?")
-                        .noticeFont(size: theme.size(.subTitle), weight: theme.weight(.subTitle))
+                        .noticeFont(size: theme.size(.subTitle), weight: theme.weight(.subTitle), tracking: NoticeTracking.react)
                         .foregroundColor(theme.text)
                         .padding(.bottom, 24)
                 }

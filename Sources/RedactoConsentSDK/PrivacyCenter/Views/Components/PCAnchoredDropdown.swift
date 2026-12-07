@@ -22,11 +22,17 @@ struct PCDropdownDismiss {
 /// never clipped by the bar it opens from and never opens upward past the
 /// status bar; content that is taller than the room below scrolls.
 enum PCAnchoredDropdown {
+    /// 4 px under the anchor (the notice's language menu, `marginTop: 4px`).
+    static let defaultGap: CGFloat = 4
+    /// React's top-bar menus open 8 px under their 32 px controls.
+    static let topBarGap: CGFloat = 8
+
     @discardableResult
     static func present<Content: View>(
         from anchorView: UIView?,
         edge: PCAnchoredDropdownEdge,
         overlay: PCOverlayEnvironment,
+        gap: CGFloat = PCAnchoredDropdown.defaultGap,
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping (_ availableHeight: CGFloat, _ close: PCDropdownDismiss) -> Content
     ) -> Bool {
@@ -34,6 +40,7 @@ enum PCAnchoredDropdown {
             from: anchorView,
             edge: edge,
             environment: { AnyView($0.pcOverlayEnvironment(overlay)) },
+            gap: gap,
             onDismiss: onDismiss,
             content: content
         )
@@ -46,6 +53,7 @@ enum PCAnchoredDropdown {
         from anchorView: UIView?,
         edge: PCAnchoredDropdownEdge,
         environment: @escaping (AnyView) -> AnyView,
+        gap: CGFloat = PCAnchoredDropdown.defaultGap,
         onDismiss: (() -> Void)? = nil,
         @ViewBuilder content: @escaping (_ availableHeight: CGFloat, _ close: PCDropdownDismiss) -> Content
     ) -> Bool {
@@ -57,7 +65,7 @@ enum PCAnchoredDropdown {
                 }
             }
             return environment(AnyView(
-                PCAnchoredDropdownLayer(anchor: frame, edge: edge, onDismiss: { close() }) { availableHeight in
+                PCAnchoredDropdownLayer(anchor: frame, edge: edge, gap: gap, onDismiss: { close() }) { availableHeight in
                     content(availableHeight, close)
                 }
             ))
@@ -70,15 +78,15 @@ private struct PCAnchoredDropdownLayer<Content: View>: View {
     @Environment(\.layoutDirection) private var contentDirection
     let anchor: CGRect
     let edge: PCAnchoredDropdownEdge
+    let gap: CGFloat
     let onDismiss: () -> Void
     @ViewBuilder let content: (CGFloat) -> Content
 
-    private static var gap: CGFloat { 4 }
     private static var margin: CGFloat { 16 }
 
     var body: some View {
         GeometryReader { proxy in
-            let availableHeight = max(0, proxy.size.height - anchor.maxY - Self.gap - Self.margin)
+            let availableHeight = max(0, proxy.size.height - anchor.maxY - gap - Self.margin)
             ZStack {
                 Color.black.opacity(0.001)
                     .contentShape(Rectangle())
@@ -86,7 +94,7 @@ private struct PCAnchoredDropdownLayer<Content: View>: View {
                     .accessibilityLabel(PCStrings.close)
                     .accessibilityAddTraits(.isButton)
                     .accessibilityAction(.default, onDismiss)
-                PCDropdownPlacement(anchor: anchor, edge: edge, top: anchor.maxY + Self.gap, margin: Self.margin / 2) {
+                PCDropdownPlacement(anchor: anchor, edge: edge, top: anchor.maxY + gap, margin: Self.margin / 2) {
                     content(availableHeight)
                         .environment(\.layoutDirection, contentDirection)
                         .frame(maxHeight: availableHeight, alignment: .top)

@@ -69,8 +69,7 @@ struct PCTopBar: View {
     private var menuButton: some View {
         if let onOpenMenu {
             Button(action: onOpenMenu) {
-                Image(systemName: "line.3.horizontal")
-                    .font(.system(size: 18, weight: .regular))
+                PCIcon(.menu, size: 20)
                     .foregroundColor(theme.text)
                     .frame(width: 40, height: 40)
                     .contentShape(Rectangle())
@@ -137,7 +136,7 @@ struct PCTopBar: View {
         let store = store
         let current = store.language
         let options = store.languageOptions
-        PCAnchoredDropdown.present(from: languageAnchor.view, edge: dropdownEdge, overlay: overlayEnvironment) { availableHeight, close in
+        PCAnchoredDropdown.present(from: languageAnchor.view, edge: dropdownEdge, overlay: overlayEnvironment, gap: PCAnchoredDropdown.topBarGap) { availableHeight, close in
             PCLanguageDropdown(selectedCode: current, options: options, availableHeight: availableHeight) { code in
                 close()
                 if code != current { store.chooseLanguage(code) }
@@ -149,7 +148,7 @@ struct PCTopBar: View {
         let store = store
         let notifications = notifications
         Task { await notifications.loadRecent() }
-        PCAnchoredDropdown.present(from: bellAnchor.view, edge: dropdownEdge, overlay: overlayEnvironment) { availableHeight, close in
+        PCAnchoredDropdown.present(from: bellAnchor.view, edge: dropdownEdge, overlay: overlayEnvironment, gap: PCAnchoredDropdown.topBarGap) { availableHeight, close in
             NotificationDropdown(
                 vm: notifications,
                 onViewAll: { close { store.openNotifications() } },
@@ -167,7 +166,7 @@ struct PCTopBar: View {
         let store = store
         let contact = userContact
         let initials = accountInitials
-        PCAnchoredDropdown.present(from: accountAnchor.view, edge: dropdownEdge, overlay: overlayEnvironment) { _, close in
+        PCAnchoredDropdown.present(from: accountAnchor.view, edge: dropdownEdge, overlay: overlayEnvironment, gap: PCAnchoredDropdown.topBarGap) { _, close in
             PCAccountMenuCard(contact: contact, initials: initials, onClose: close)
                 .environmentObject(store)
         }
@@ -199,8 +198,7 @@ struct PCTopBar: View {
 
     private var bell: some View {
         Button(action: handleOpenBell) {
-            Image(systemName: "bell")
-                .font(theme.font(size: 14, weight: .regular))
+            PCIcon(.ioNotificationsOutline, size: 18)
                 .foregroundColor(theme.text)
                 .frame(width: Self.controlHeight, height: Self.controlHeight)
                 .background(theme.background)
@@ -222,6 +220,8 @@ struct PCTopBar: View {
         .buttonStyle(.plain)
         .background(PCPresentationAnchorView(anchor: bellAnchor))
         .accessibilityLabel(PCStrings.notifications)
+        // The id 2.6.0's "bell" symbol gave it, which UI tests tap.
+        .accessibilityIdentifier("bell")
     }
 
     /// React's 2rem phone controls: the language pill, the bell and the avatar.
@@ -270,7 +270,8 @@ struct PCAccountMenuCard: View {
     let initials: String
     let onClose: PCDropdownDismiss
 
-    private static let width: CGFloat = 296
+    /// React's UserMenu: 280 to 320 px; a signed-in email fills it.
+    private static let width: CGFloat = 320
 
     private var rows: some View {
         VStack(alignment: .leading, spacing: 0) {

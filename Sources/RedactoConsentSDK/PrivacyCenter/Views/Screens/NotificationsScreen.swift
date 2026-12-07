@@ -9,19 +9,22 @@ struct NotificationsScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 14) {
-                PCPageHeader(title: PCStrings.notificationHub, description: PCStrings.notificationHubSubtitle)
-                backToConsentManager
-                HStack(alignment: .top, spacing: 8) {
-                    stat(vm.summary.total, PCStrings.total)
-                    stat(vm.summary.unread, PCStrings.unread)
-                    stat(vm.summary.actionNeeded, PCStrings.actionNeeded)
-                    stat(vm.summary.acknowledged, PCStrings.acknowledged)
-                }
+            // React's page chrome ("Notification Hub"), then the page's 20 px stack.
+            VStack(alignment: .leading, spacing: 0) {
+                PCPageHeader(title: PCStrings.notificationHub, description: PCStrings.notificationHubSubtitle, stackSpacing: 0)
+                VStack(alignment: .leading, spacing: 20) {
+                    backToConsentManager
+                    HStack(alignment: .top, spacing: 16) {
+                        stat(vm.summary.total, PCStrings.total)
+                        stat(vm.summary.unread, PCStrings.unread)
+                        stat(vm.summary.actionNeeded, PCStrings.actionNeeded)
+                        stat(vm.summary.acknowledged, PCStrings.acknowledged)
+                    }
 
-                panel
+                    panel
+                }
             }
-            .padding(.horizontal, 16)
+            .padding(.horizontal, 12)
             .padding(.bottom, 24)
             .pcPageFooter()
         }
@@ -44,7 +47,7 @@ struct NotificationsScreen: View {
     private var backToConsentManager: some View {
         Button(action: { store.navigate(to: .consentManager) }) {
             HStack(spacing: 4) {
-                Image(systemName: "chevron.left").font(theme.font(size: 12, weight: .medium))
+                PCIcon(.ioChevronBackOutline, size: 14)
                 Text(PCStrings.backToManageConsent).font(theme.font(size: 13, weight: .medium))
             }
             .foregroundColor(theme.primary)
@@ -102,6 +105,7 @@ struct NotificationsScreen: View {
                     PCEmpty(title: PCStrings.noNotificationsInCategory, subtitle: PCStrings.noNotificationsHint, icon: "bell")
                 } else {
                     notificationList
+                        .padding(.horizontal, -14)
                 }
             }
             .padding(.horizontal, 14)
@@ -122,7 +126,6 @@ struct NotificationsScreen: View {
                 }, onCTA: { cta in
                     Task { await runCTA(cta, notification) }
                 })
-                Divider()
             }
         }
     }
@@ -236,6 +239,7 @@ struct NotificationDropdown: View {
                     .padding(.vertical, 32)
             } else {
                 ForEach(vm.recent) { notification in
+                    if notification.id != vm.recent.first?.id { Divider() }
                     NotificationRowView(notification: notification, large: false, onTap: {
                         Task { await vm.open(notification, fromPage: false) }
                     }, onCTA: { cta in
@@ -248,7 +252,6 @@ struct NotificationDropdown: View {
                             }
                         }
                     })
-                    Divider()
                 }
             }
         }
@@ -282,76 +285,129 @@ struct NotificationRowView: View {
     let onCTA: (PrivacyNotificationCTA) -> Void
 
     var body: some View {
-        let category = PrivacyNotificationIconCategory(notificationType: notification.notificationType)
-        let color = Color(hex: category.hex)
         Button(action: onTap) {
-            HStack(alignment: .top, spacing: large ? 16 : 12) {
-                Circle()
-                    .fill(color.opacity(0.08))
-                    .frame(width: large ? 40 : 34, height: large ? 40 : 34)
-                    .overlay(Image(systemName: category.systemImage).font(.system(size: large ? 16 : 14)).foregroundColor(color))
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Text(notification.title)
-                            .font(theme.font(size: 14, weight: notification.isRead ? .regular : .semibold))
-                            .foregroundColor(theme.text)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        if !notification.isRead {
-                            Circle()
-                                .fill(theme.primary)
-                                .frame(width: large ? 6 : 8, height: large ? 6 : 8)
-                                .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 }
-                        }
-                    }
-                    if let status = notification.displayStatusLabel {
-                        Text(status)
-                            .font(theme.font(size: 11, weight: .medium))
-                            .foregroundColor(Color(hex: "#2563eb"))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 2)
-                            .background(Color(hex: "#eff6ff"))
-                            .clipShape(Capsule())
-                    }
-                    if !notification.description.isEmpty {
-                        Text(notification.description)
-                            .font(theme.font(size: 13))
-                            .foregroundColor(theme.textSecondary)
-                            .multilineTextAlignment(.leading)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    if !large {
-                        Text(PrivacyCenterDateFormatters.timeAgo(notification.createdAt))
-                            .font(theme.font(size: 11))
-                            .foregroundColor(theme.textTertiary)
-                    }
-                    let ctas = notification.ctas.filter(NotificationsViewModel.isActionable)
-                    if !ctas.isEmpty {
-                        HStack(spacing: 8) {
-                            ForEach(ctas, id: \.self) { cta in
-                                ctaButton(cta)
-                            }
-                        }
-                        .padding(.top, 4)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                if large {
-                    Text(PrivacyCenterDateFormatters.timeAgo(notification.createdAt))
-                        .font(theme.font(size: 12))
-                        .foregroundColor(theme.textTertiary)
-                        .lineLimit(1)
-                        .fixedSize()
-                        .padding(.top, 2)
-                }
+            Group {
+                if large { pageRow } else { dropdownRow }
             }
-            .padding(.horizontal, large ? 0 : 16)
-            .padding(.vertical, large ? 16 : 12)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(notification.isRead ? Color.clear : theme.primary.opacity(0.03))
+            // React's unread row: --pc-bg-secondary.
+            .background(notification.isRead ? Color.clear : theme.surface)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// React's `.pc-notification-icon`: the category colour at 8% behind its Ionicon.
+    private func icon(diameter: CGFloat, glyph: CGFloat) -> some View {
+        let category = PrivacyNotificationIconCategory(notificationType: notification.notificationType)
+        let color = Color(hex: category.hex)
+        return Circle()
+            .fill(color.opacity(0.08))
+            .frame(width: diameter, height: diameter)
+            .overlay(PCIcon(category.pcIcon, size: glyph).foregroundColor(color))
+    }
+
+    private var actionableCTAs: [PrivacyNotificationCTA] {
+        notification.ctas.filter(NotificationsViewModel.isActionable)
+    }
+
+    private var statusBadge: some View {
+        // React's `.pc-notification-status-badge`: 11 px medium, 2 by 8 px.
+        notification.displayStatusLabel.map { status in
+            Text(status)
+                .pcText(theme, size: 11, weight: .medium, lineHeight: 1.5)
+                .foregroundColor(Color(hex: "#2563eb"))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .background(Color(hex: "#eff6ff"))
+                .clipShape(Capsule())
+        }
+    }
+
+    /// React's NotificationRow: the title line (title, unread dot, status) wraps,
+    /// then the description and actions, with the time at the right.
+    private var pageRow: some View {
+        HStack(alignment: .top, spacing: 16) {
+            icon(diameter: 40, glyph: 20).padding(.top, 2)
+            VStack(alignment: .leading, spacing: 0) {
+                FlowLayout(spacing: 8, centersInRow: true) {
+                    Text(notification.title)
+                        .pcText(theme, size: 14, weight: notification.isRead ? .regular : .semibold, lineHeight: 1.5)
+                        .foregroundColor(theme.text)
+                        .multilineTextAlignment(.leading)
+                    if !notification.isRead {
+                        Circle().fill(theme.primary).frame(width: 6, height: 6)
+                    }
+                    statusBadge
+                }
+                .padding(.bottom, 4)
+                if !notification.description.isEmpty {
+                    Text(notification.description)
+                        .pcText(theme, size: 13, lineHeight: 1.5)
+                        .foregroundColor(theme.textSecondary)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ctaRow.padding(.top, 8)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(PrivacyCenterDateFormatters.timeAgo(notification.createdAt))
+                .pcText(theme, size: 12, lineHeight: 1.5)
+                .foregroundColor(theme.textTertiary)
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.top, 2)
+        }
+        .padding(.horizontal, 24)
+        .padding(.vertical, 16)
+        .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .bottom)
+    }
+
+    /// React's NotificationDropdownItem: title, status, a one-line description,
+    /// the time and actions, with the unread dot at the top right.
+    private var dropdownRow: some View {
+        HStack(alignment: .top, spacing: 12) {
+            icon(diameter: 36, glyph: 18)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(notification.title)
+                    .pcText(theme, size: 13, weight: notification.isRead ? .regular : .semibold, lineHeight: 1.4)
+                    .foregroundColor(theme.text)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+                statusBadge
+                if !notification.description.isEmpty {
+                    Text(notification.description)
+                        .pcText(theme, size: 12, lineHeight: 1.4)
+                        .foregroundColor(theme.textSecondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .padding(.top, 2)
+                }
+                Text(PrivacyCenterDateFormatters.timeAgo(notification.createdAt))
+                    .pcText(theme, size: 11, lineHeight: 1.5)
+                    .foregroundColor(theme.textTertiary)
+                    .padding(.top, 4)
+                ctaRow.padding(.top, 6)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if !notification.isRead {
+                Circle().fill(theme.primary).frame(width: 8, height: 8).padding(.top, 6)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 14)
+    }
+
+    @ViewBuilder
+    private var ctaRow: some View {
+        let ctas = actionableCTAs
+        if !ctas.isEmpty {
+            HStack(spacing: large ? 8 : 6) {
+                ForEach(ctas, id: \.self) { cta in
+                    ctaButton(cta)
+                }
+            }
+        }
     }
 
     private func ctaButton(_ cta: PrivacyNotificationCTA) -> some View {
@@ -377,5 +433,19 @@ struct NotificationRowView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(.plain)
+    }
+}
+
+private extension PrivacyNotificationIconCategory {
+    /// React's ICON_MAP (Ionicons outlines).
+    var pcIcon: PCIconName {
+        switch self {
+        case .guardian: return .ioPersonOutline
+        case .consent: return .ioTimeOutline
+        case .access: return .ioDocumentOutline
+        case .withdrawal: return .ioShieldCheckmarkOutline
+        case .grievance: return .ioAlertCircleOutline
+        case .system: return .ioSettingsOutline
+        }
     }
 }

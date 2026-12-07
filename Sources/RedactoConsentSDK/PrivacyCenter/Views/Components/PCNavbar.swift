@@ -161,8 +161,7 @@ struct PCLanguagePill: View {
                 .tracking(0.24)
                 .foregroundColor(theme.text)
                 .lineLimit(1)
-            Image(systemName: "chevron.down")
-                .font(.system(size: 10, weight: .semibold))
+            PCIcon(.chevronDown, size: 12, strokeWidth: 2)
                 .foregroundColor(theme.text)
         }
         .padding(.leading, 10)
@@ -215,8 +214,11 @@ struct PCLanguageDropdown: View {
     var availableHeight: CGFloat = .infinity
     let onSelect: (String) -> Void
 
-    private static let rowHeight: CGFloat = 44
-    private static let maxHeight: CGFloat = 360
+    /// React's CompactLanguageMenu: 13 px rows, 8 by 10 px, in a 200 px card
+    /// with 6 px padding, 12 px corners and a soft shadow, at most 320 tall.
+    private var rowHeight: CGFloat { (13 * 1.5 + 16) * theme.textScale }
+    private static let maxHeight: CGFloat = 320
+    private static let padding: CGFloat = 6
 
     var body: some View {
         ScrollView {
@@ -225,14 +227,18 @@ struct PCLanguageDropdown: View {
                     row(lang)
                 }
             }
+            .padding(Self.padding)
         }
-        .frame(width: 240, height: listHeight)
-        .pcDropdownCard()
+        .frame(width: 200 * theme.textScale, height: listHeight)
+        .background(theme.background)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).strokeBorder(theme.border, lineWidth: 1))
+        .shadow(color: Color(red: 15 / 255, green: 23 / 255, blue: 42 / 255).opacity(0.15), radius: 12, x: 0, y: 8)
     }
 
     private var listHeight: CGFloat {
-        let wanted = min(CGFloat(options.count) * Self.rowHeight, Self.maxHeight - 16)
-        return max(Self.rowHeight, min(wanted, availableHeight - 16))
+        let wanted = min(CGFloat(options.count) * rowHeight + Self.padding * 2 + 2, Self.maxHeight)
+        return max(rowHeight, min(wanted, availableHeight))
     }
 
     private func row(_ lang: PrivacyCenterLanguage) -> some View {
@@ -242,18 +248,19 @@ struct PCLanguageDropdown: View {
         } label: {
             HStack(spacing: 8) {
                 Text(lang.label)
-                    .font(theme.font(size: 13, weight: selected ? .semibold : .medium))
+                    .pcText(theme, size: 13, weight: selected ? .semibold : .medium, lineHeight: 1.5)
                     .foregroundColor(selected ? theme.primary : theme.text)
                     .lineLimit(1)
                 Spacer(minLength: 8)
                 if selected {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 13, weight: .semibold))
+                    PCIcon(.check, size: 14, strokeWidth: 2)
                         .foregroundColor(theme.primary)
                 }
             }
-            .padding(.horizontal, 12)
-            .frame(height: Self.rowHeight)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .background(selected ? theme.surface : Color.clear)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

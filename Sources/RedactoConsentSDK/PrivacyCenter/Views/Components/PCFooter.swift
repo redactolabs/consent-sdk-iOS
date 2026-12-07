@@ -13,17 +13,18 @@ public struct PCFooter: View {
     }
 
     public var body: some View {
+        // React's footer: "Powered by" in 12 px bold, then its 18 px tall mark in a 28 px row.
         VStack(spacing: 8) {
             Text(poweredBy)
-                .font(theme.font(size: 12, weight: .bold))
+                .pcText(theme, size: 12, weight: .bold, lineHeight: 1.2)
                 .foregroundColor(theme.textSecondary)
                 .multilineTextAlignment(.center)
             if let logo = SDKResources.poweredByRedacto {
                 Image(uiImage: logo)
                     .resizable()
                     .scaledToFit()
-                    .frame(height: 18)
-                    .frame(minHeight: 28)
+                    .frame(height: 18 * theme.textScale)
+                    .frame(minHeight: 28 * theme.textScale)
                     .accessibilityLabel(logoLabel)
             } else {
                 Text("Redacto")
@@ -32,13 +33,16 @@ public struct PCFooter: View {
             }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 16)
+        // React's footer pads 0.25rem; PCSettingsFooter adds the 12 px band round it.
+        .padding(.vertical, 4)
     }
 }
 
 extension View {
-    func pcPageFooter() -> some View {
-        modifier(PCPageFooterModifier())
+    /// `fillsViewport` keeps the footer at the bottom of a short page, as React's
+    /// shell does; a page that is not a scroll (a case's messages) skips it.
+    func pcPageFooter(fillsViewport: Bool = true) -> some View {
+        modifier(PCPageFooterModifier(fillsViewport: fillsViewport))
     }
 }
 
@@ -55,6 +59,7 @@ extension EnvironmentValues {
 
 private struct PCPageFooterModifier: ViewModifier {
     @Environment(\.pcPageViewportHeight) private var viewportHeight
+    let fillsViewport: Bool
 
     func body(content: Content) -> some View {
         VStack(spacing: 0) {
@@ -62,7 +67,7 @@ private struct PCPageFooterModifier: ViewModifier {
             Spacer(minLength: 0)
             PCSettingsFooter()
         }
-        .frame(minHeight: viewportHeight, alignment: .top)
+        .frame(minHeight: fillsViewport ? viewportHeight : 0, alignment: .top)
     }
 }
 
@@ -89,7 +94,7 @@ struct PCSettingsFooter: View {
     var body: some View {
         let content = self.content
         if !content.isEmpty {
-            VStack(spacing: 6) {
+            VStack(spacing: 10) {
                 if !content.links.isEmpty {
                     links(content.links)
                 }
@@ -104,11 +109,10 @@ struct PCSettingsFooter: View {
                 }
                 if content.showsPoweredBy {
                     PCFooter()
-                } else {
-                    Spacer().frame(height: 4)
                 }
             }
-            .padding(.top, content.hasExtras ? 8 : 0)
+            // React's 12 px band around the footer.
+            .padding(.vertical, 12)
             .padding(.horizontal, 16)
             .frame(maxWidth: .infinity)
         }

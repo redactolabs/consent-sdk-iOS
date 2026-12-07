@@ -16,8 +16,9 @@ extension DSRFormScreen {
         } else if vm.requestType == .nomination {
             nominationSection
         } else {
+            // React: the inherited 15 px text, centred in an 8rem box with 20 px padding.
             Text(PCStrings.selectRequestType)
-                .font(theme.font(size: 13))
+                .pcText(theme, size: 15, lineHeight: 1.5)
                 .foregroundColor(theme.textSecondary)
                 .multilineTextAlignment(.center)
                 .padding(20)
@@ -201,19 +202,27 @@ extension DSRFormScreen {
         Text(PCStrings.selectFieldsToUpdate)
             .font(theme.font(size: 12))
             .foregroundColor(theme.textSecondary)
-        VStack(alignment: .leading, spacing: 4) {
+        // React's CorrectionDataSection: small boxes, "Select all" (medium) 28 px
+        // above the fields, which sit 14 px apart.
+        VStack(alignment: .leading, spacing: 0) {
             PCCheckbox(
                 isOn: Binding(get: { vm.isAllCorrectionSelected }, set: { vm.setAllCorrectionFields(selected: $0) }),
                 label: PCStrings.selectAll
             )
-            ForEach(vm.correctionFields) { field in
-                PCCheckbox(
-                    isOn: Binding(
-                        get: { vm.selectedCorrectionNames.contains(field.element.name) },
-                        set: { _ in vm.toggleCorrectionField(field.element.name) }
-                    ),
-                    label: field.element.name.pcCapitalized
-                )
+            .compact()
+            .labelWeight(.medium)
+            .padding(.bottom, 28)
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(vm.correctionFields) { field in
+                    PCCheckbox(
+                        isOn: Binding(
+                            get: { vm.selectedCorrectionNames.contains(field.element.name) },
+                            set: { _ in vm.toggleCorrectionField(field.element.name) }
+                        ),
+                        label: field.element.name.pcCapitalized
+                    )
+                    .compact()
+                }
             }
         }
         .padding(8)
@@ -223,9 +232,8 @@ extension DSRFormScreen {
         .clipShape(RoundedRectangle(cornerRadius: 8))
         if !vm.selectedCorrectionNames.isEmpty {
             Divider()
-            Text("\(PCStrings.enterCorrectValue) *")
+            PCRequiredLabel.markerFirst(PCStrings.enterCorrectValue, textColor: theme.text, markerColor: theme.error, layoutDirection: layoutDirection)
                 .font(theme.font(size: 13, weight: .medium))
-                .foregroundColor(theme.text)
             ForEach(vm.selectedCorrectionNames, id: \.self) { name in
                 VStack(alignment: .leading, spacing: 6) {
                     Text(name)
@@ -233,11 +241,13 @@ extension DSRFormScreen {
                         .foregroundColor(theme.text)
                     PCInput(
                         text: Binding(get: { vm.correctionValues[name]?.current ?? "" }, set: { vm.updateCorrection(name: name, current: $0) }),
-                        placeholder: PCStrings.currentValuePlaceholder
+                        placeholder: PCStrings.currentValuePlaceholder,
+                        size: .small
                     )
                     PCInput(
                         text: Binding(get: { vm.correctionValues[name]?.updated ?? "" }, set: { vm.updateCorrection(name: name, updated: $0) }),
-                        placeholder: PCStrings.updatedValuePlaceholder
+                        placeholder: PCStrings.updatedValuePlaceholder,
+                        size: .small
                     )
                 }
                 .padding(8)
@@ -255,19 +265,22 @@ extension DSRFormScreen {
             Text(PCStrings.selectGrievance)
                 .font(theme.font(size: 12))
                 .foregroundColor(theme.textSecondary)
-            VStack(alignment: .leading, spacing: 4) {
+            // React's GrievanceDataSection: "Select all" (medium), then the options 4 px apart.
+            VStack(alignment: .leading, spacing: 0) {
                 PCCheckbox(
                     isOn: Binding(get: { vm.isAllGrievancesSelected }, set: { vm.setAllGrievances(selected: $0) }),
                     label: PCStrings.selectAll
                 )
                 .compact()
-                .padding(.bottom, 4)
-                ForEach(vm.grievanceOptions) { option in
-                    PCCheckbox(
-                        isOn: Binding(get: { vm.selectedGrievances.contains(option.value) }, set: { _ in vm.toggleGrievance(option.value) }),
-                        label: option.value.label
-                    )
-                    .compact()
+                .labelWeight(.medium)
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(vm.grievanceOptions) { option in
+                        PCCheckbox(
+                            isOn: Binding(get: { vm.selectedGrievances.contains(option.value) }, set: { _ in vm.toggleGrievance(option.value) }),
+                            label: option.value.label
+                        )
+                        .compact()
+                    }
                 }
             }
             .padding(8)

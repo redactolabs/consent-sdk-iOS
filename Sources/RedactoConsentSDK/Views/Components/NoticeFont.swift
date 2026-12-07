@@ -17,28 +17,58 @@ private struct NoticeFontModifier: ViewModifier {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     let size: CGFloat
     let weight: Font.Weight
+    let lineHeight: CGFloat
+    let lineBox: Bool
+    let tracking: CGFloat
 
     func body(content: Content) -> some View {
         // One decimal place, as the web SDK rounds its scaled px sizes.
         let scaled = (size * scale * 10).rounded() / 10 * NoticeDynamicType.factor(dynamicTypeSize)
-        // The web SDK sets text at 1.5x line height (14px on 21px lines);
-        // a font's own leading is about 1.15x, so the rest goes between lines.
+        let gap = noticeLineGap(scaled, family: family, lineHeight: lineHeight)
         content
             .font(NoticeFontResolver.font(family: family, size: scaled, weight: weight))
-            .lineSpacing(noticeLineGap(scaled))
+            .lineSpacing(gap)
+            .tracking(tracking)
+            .padding(.vertical, lineBox ? gap / 2 : 0)
     }
 }
 
 extension View {
-    func noticeFont(size: CGFloat, weight: Font.Weight = .regular) -> some View {
-        modifier(NoticeFontModifier(size: size, weight: weight))
+    /// The notice's text style. With `lineBox`, the text also takes the half
+    /// gap above its first line and below its last that a CSS line box has.
+    func noticeFont(
+        size: CGFloat,
+        weight: Font.Weight = .regular,
+        lineHeight: CGFloat = NoticeLineHeight.standard,
+        lineBox: Bool = false,
+        tracking: CGFloat = 0
+    ) -> some View {
+        modifier(NoticeFontModifier(size: size, weight: weight, lineHeight: lineHeight, lineBox: lineBox, tracking: tracking))
     }
 }
 
-/// The extra space the web's 1.5x line height puts between two lines of text
-/// at `size`: inside a wrapped paragraph, and between stacked one-line items.
-func noticeLineGap(_ size: CGFloat) -> CGFloat {
-    size * 0.35
+/// React's `letterSpacing: 0.2px` on the title, headings, purpose text, chip and buttons.
+enum NoticeTracking {
+    static let react: CGFloat = 0.2
+}
+
+/// The web SDK's CSS line heights, as multiples of the font size.
+enum NoticeLineHeight {
+    /// Notice text: 150%, so 14px text sits on 21px lines.
+    static let standard: CGFloat = 1.5
+    /// The footer (privacy centre, grievance and DPO lines).
+    static let footer: CGFloat = 1.4
+    /// The confirm hint: 13px text on 18px lines.
+    static let confirmHint: CGFloat = 18.0 / 13.0
+}
+
+/// The space a CSS line box of `lineHeight` × `size` leaves between two lines:
+/// SwiftUI stacks lines by the face's ascender plus descender, so the rest of
+/// the box goes between them, inside a paragraph and between one-line items.
+func noticeLineGap(_ size: CGFloat, family: String?, lineHeight: CGFloat = NoticeLineHeight.standard) -> CGFloat {
+    let face = family.map { UIFont(descriptor: UIFontDescriptor(fontAttributes: [.family: $0]), size: size) }
+        ?? .systemFont(ofSize: size)
+    return max(0, size * lineHeight - (face.ascender - face.descender))
 }
 
 /// The user's text-size setting. At the default size the factor is exactly 1, so

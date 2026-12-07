@@ -6,6 +6,21 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [2.7.1] - 2026-12-07
+
+### Changed
+
+- The Privacy Center draws in Inter, React's Privacy Center font, unless the host sets `fontFamily`. The font is bundled under the SIL OFL licence and adds about 880 KB. Text uses React's line boxes and letter spacing.
+- React's own Lucide, Ionicons, Feather and Phosphor icons replace SF Symbols. The old symbol names stay as accessibility identifiers, so UI tests that find them still work.
+
+### Fixed
+
+- Dialogs, menus, dropdowns, Consent Manager cards and toolbar, Privacy Requests, the request form, the case page, messages, notifications, activity and My Receipt follow React's sizes, padding and borders.
+- The notice has React's right inset, 24pt language chip and speaker, error banner, and footer lines that break where the browser breaks them.
+- Dates use dayjs month names and English AM/PM in every language, as React does.
+- Urdu, Sindhi and Kashmiri keep React's left-to-right order for dates, counts and product names while the layout is not mirrored.
+- Search keeps the case typed, and with large text the rows-per-page box and page label no longer truncate.
+
 ## [2.7.0] - 2026-12-07
 
 ### Added

@@ -15,6 +15,8 @@ struct DpoInfoView: View {
     var textColorOverride: Color?
     /// Space between the stacked lines, so they sit as far apart as wrapped ones.
     var lineGap: CGFloat = 0
+    /// The notice's DPO size: when set, the lines break as a browser breaks them.
+    var browserWrapSize: CGFloat?
 
     private var textColor: Color {
         textColorOverride ?? Color(hex: settings?.textColor ?? "#344054")
@@ -28,13 +30,22 @@ struct DpoInfoView: View {
         }
     }
 
+    @ViewBuilder
+    private func paragraph(_ text: AttributedString) -> some View {
+        if let browserWrapSize {
+            BrowserWrappedText(text: PCBidi.notice(text), size: browserWrapSize)
+        } else {
+            Text(noticeParagraph: text)
+        }
+    }
+
     private func label(_ key: String, _ value: String, fallback: String) -> String {
         guard linksNeedTargets else { return getTranslatedDpoText(key, value) }
         return getTranslatedDpoText(key, value.isEmpty ? fallback : value)
     }
 
     private var grievanceAndEmailRow: some View {
-        Text(grievanceAndEmailText)
+        paragraph(grievanceAndEmailText)
             .foregroundColor(textColor)
             .tint(linkColor)
             .fixedSize(horizontal: false, vertical: true)
@@ -48,7 +59,7 @@ struct DpoInfoView: View {
     }
 
     private var dpBoardRow: some View {
-        Text(linkedSentenceText(
+        paragraph(linkedSentenceText(
             text: getTranslatedDpoText("dp_board_text", dpoInfo.dpBoardText),
             anchor: label("dp_board_anchor_text", dpoInfo.dpBoardAnchorText, fallback: DpoCopy.dpBoardAnchor),
             urlString: dpoInfo.dpBoardUrl
@@ -67,7 +78,7 @@ struct DpoInfoView: View {
         let target = linksNeedTargets
             ? (dpoInfo.dpoEmail.flatMap { $0.isEmpty ? nil : "mailto:\($0)" } ?? "")
             : (dpoInfo.dpoContactUrl ?? "")
-        return Text(linkedSentenceText(
+        return paragraph(linkedSentenceText(
             text: getTranslatedDpoText("dpo_text", dpoInfo.dpoText),
             anchor: label("dpo_anchor_text", dpoInfo.dpoAnchorText, fallback: DpoCopy.dpoAnchor),
             urlString: target

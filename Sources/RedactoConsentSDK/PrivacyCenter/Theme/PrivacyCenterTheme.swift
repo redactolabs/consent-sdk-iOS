@@ -36,7 +36,7 @@ public struct PrivacyCenterTheme: Sendable, Equatable {
     /// The settings' accent colour, which links take; nil uses the primary.
     public var accent: Color?
     /// The organisation's font family, resolved to one installed on the
-    /// device; nil keeps the system font.
+    /// device; nil draws React's default, Inter.
     public var fontFamily: String?
     /// The settings' corner radius, which scales every built-in radius; nil
     /// keeps them.
@@ -55,11 +55,56 @@ public struct PrivacyCenterTheme: Sendable, Equatable {
     public var buttonRadius: CGFloat { cornerRadius ?? (isGlass ? GlassPalette.Radius.pill : 7) }
 
     /// The Privacy Center's text at `size`, in the organisation's font when it
-    /// set one.
+    /// set one, otherwise React's Inter.
     public func font(size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        fixedFont(size: size * textScale, weight: weight)
+    }
+
+    /// `font(size:)` without the text scale, for text inside a fixed-size mark such as an avatar.
+    func fixedFont(size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        guard let fontFamily, fontFamily != PCInterFont.family else {
+            return PCInterFont.isAvailable ? PCInterFont.font(size: size, weight: weight) : .system(size: size, weight: weight)
+        }
+        return Font.custom(fontFamily, fixedSize: size).weight(weight)
+    }
+
+    /// The face `font(size:)` draws, at the same weight, for its line metrics and widths.
+    func uiFont(size: CGFloat, weight: Font.Weight = .regular) -> UIFont {
         let scaled = size * textScale
-        guard let fontFamily else { return .system(size: scaled, weight: weight) }
-        return Font.custom(fontFamily, fixedSize: scaled).weight(weight)
+        let uiWeight = Self.uiFontWeight(weight)
+        guard let fontFamily, fontFamily != PCInterFont.family else {
+            return PCInterFont.isAvailable ? PCInterFont.ctFont(size: scaled, weight: weight) as UIFont : .systemFont(ofSize: scaled, weight: uiWeight)
+        }
+        let descriptor = UIFontDescriptor(fontAttributes: [
+            .family: fontFamily,
+            .traits: [UIFontDescriptor.TraitKey.weight: uiWeight],
+        ])
+        return UIFont(descriptor: descriptor, size: scaled)
+    }
+
+    /// UIKit's weight for SwiftUI's.
+    static func uiFontWeight(_ weight: Font.Weight) -> UIFont.Weight {
+        switch weight {
+        case .ultraLight: return .ultraLight
+        case .thin: return .thin
+        case .light: return .light
+        case .medium: return .medium
+        case .semibold: return .semibold
+        case .bold: return .bold
+        case .heavy: return .heavy
+        case .black: return .black
+        default: return .regular
+        }
+    }
+
+    /// The widest single word of `texts`: a CSS auto table's narrowest column.
+    func widestWord(_ texts: [String], size: CGFloat, weight: Font.Weight = .regular) -> CGFloat {
+        let font = uiFont(size: size, weight: weight)
+        return texts
+            .flatMap { $0.split(separator: " ") }
+            .map { (String($0) as NSString).size(withAttributes: [.font: font]).width }
+            .max()
+            .map { ceil($0) } ?? 0
     }
 
     func scaled(for dynamicTypeSize: DynamicTypeSize) -> PrivacyCenterTheme {
@@ -211,7 +256,9 @@ public struct PrivacyCenterTheme: Sendable, Equatable {
 
     /// A family from the font catalogue, as installed on this device.
     static func installedFont(_ family: String) -> String? {
-        NoticeFontResolver.resolve(hostFont: nil, noticeFont: family, installed: NoticeFontResolver.installedFamily)
+        // The bundled Inter counts as installed once registered.
+        _ = PCInterFont.isAvailable
+        return NoticeFontResolver.resolve(hostFont: nil, noticeFont: family, installed: NoticeFontResolver.installedFamily)
     }
 }
 

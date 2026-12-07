@@ -29,7 +29,8 @@ public struct PCAvatar: View {
             .frame(width: size, height: size)
             .overlay(
                 Text(initial.uppercased())
-                    .font(.system(size: style == .solid ? solidFontSize : size * 0.42, weight: .semibold))
+                    // The circle keeps its size at every text size, so its letter does too.
+                    .font(theme.fixedFont(size: style == .solid ? solidFontSize : size * 0.42, weight: .semibold))
                     .foregroundColor(style == .solid ? theme.primaryText : theme.primary)
             )
     }

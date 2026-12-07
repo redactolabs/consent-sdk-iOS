@@ -14,6 +14,8 @@ struct FlowLayoutCompat<Content: View>: View {
 struct FlowLayout: Layout {
     let spacing: CGFloat
     var centered = false
+    /// Centres each item in its row's height (CSS `align-items: center`).
+    var centersInRow = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
@@ -54,12 +56,12 @@ struct FlowLayout: Layout {
         for row in rows {
             let rowWidth = sizes[row].reduce(CGFloat(0)) { $0 + $1.width } + spacing * CGFloat(row.count - 1)
             var x = bounds.minX + (centered ? max(0, (bounds.width - rowWidth) / 2) : 0)
-            var rowHeight: CGFloat = 0
+            let rowHeight = sizes[row].reduce(CGFloat(0)) { max($0, $1.height) }
             for index in row {
                 let size = sizes[index]
-                subviews[index].place(at: CGPoint(x: x, y: y), anchor: .topLeading, proposal: ProposedViewSize(size))
+                let dy = centersInRow ? (rowHeight - size.height) / 2 : 0
+                subviews[index].place(at: CGPoint(x: x, y: y + dy), anchor: .topLeading, proposal: ProposedViewSize(size))
                 x += size.width + spacing
-                rowHeight = max(rowHeight, size.height)
             }
             y += rowHeight + spacing
         }

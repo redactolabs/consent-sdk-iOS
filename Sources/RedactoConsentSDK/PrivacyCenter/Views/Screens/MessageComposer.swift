@@ -20,6 +20,8 @@ struct MessageComposer: View {
             field
                 .padding(.horizontal, 16)
                 .padding(.top, 12)
+                // The browser's line box under the inline textarea: React's actions sit 16 px below it.
+                .padding(.bottom, 7)
             HStack {
                 PCButton(
                     PCStrings.attachFile,
@@ -28,9 +30,9 @@ struct MessageComposer: View {
                     fullWidth: false,
                     isLoading: isAttachLoading,
                     isDisabled: isAttachDisabled,
-                    leadingIcon: "paperclip",
                     action: onAttach
                 )
+                .leadingIcon(PCIconSpec(.ioAttach, size: 16))
                 Spacer()
                 PCButton(
                     PCStrings.send,
@@ -38,9 +40,11 @@ struct MessageComposer: View {
                     fullWidth: false,
                     isLoading: vm.isSendingMessage,
                     isDisabled: !vm.canSend,
-                    trailingIcon: "paperplane.fill",
                     action: { Task { await vm.sendMessage() } }
                 )
+                .trailingIcon(PCIconSpec(.ioSend, size: 14))
+                // The id 2.6.0's symbol gave the button, which UI tests tap.
+                .accessibilityIdentifier("paperplane.fill")
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
@@ -57,20 +61,24 @@ struct MessageComposer: View {
         .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .top)
     }
 
+    /// React's `.pc-composer-textarea`: three 13 px rows on 1.5 lines, no inner
+    /// padding, a 1 px border with 8 px corners and the browser's grey placeholder.
     private var field: some View {
         TextField(
             vm.isCaseFinalized ? PCStrings.caseFinalizedMessagesTooltip : PCStrings.writeMessagePlaceholder,
             text: $vm.draftMessage,
             prompt: Text(vm.isCaseFinalized ? PCStrings.caseFinalizedMessagesTooltip : PCStrings.writeMessagePlaceholder)
-                .foregroundColor(theme.textSecondary),
+                .foregroundColor(Color(hex: "#8F949B")),
             axis: .vertical
         )
-        .lineLimit(3...6)
-        .font(theme.font(size: 13))
+        .lineLimit(3, reservesSpace: true)
+        .pcText(theme, size: 13, lineHeight: 1.5)
+        // rows={3}: three 19.5 px lines, whatever the empty field reports.
+        .frame(minHeight: 3 * 13 * 1.5 * theme.textScale, alignment: .topLeading)
         .foregroundColor(theme.text)
-        .padding(8)
+        .padding(1)
         .background(Color.clear)
-        .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.border, lineWidth: 1))
         .disabled(vm.isCaseFinalized || vm.isSendingMessage)
         .opacity(vm.isCaseFinalized ? 0.6 : 1)
     }

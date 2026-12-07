@@ -73,7 +73,7 @@ public struct ReceiptListScreen: View {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        PCFilterIcon(size: 13, strokeWidth: 1.9)
+                        PCIcon(.filter, size: 13, strokeWidth: 1.9)
                         Text(PCStrings.filterReceipts)
                             .font(theme.font(size: 13, weight: .semibold))
                     }
@@ -113,6 +113,7 @@ public struct ReceiptListScreen: View {
                 clearable: true,
                 size: .small
             )
+            .leadingIcon(PCIconSpec(.calendarDays, size: 12, strokeWidth: 1.8))
 
             if vm.datePreset == .custom {
                 customRange
@@ -125,7 +126,7 @@ public struct ReceiptListScreen: View {
                 if !chips.isEmpty {
                     FlowLayoutCompat(spacing: 6) {
                         ForEach(Array(chips.enumerated()), id: \.offset) { _, chip in
-                            (Text("\(chip.label): ").fontWeight(.semibold) + Text(chip.value))
+                            (Text("\(chip.label): ").font(theme.font(size: 11, weight: .semibold)) + Text(chip.value))
                                 .font(theme.font(size: 11))
                                 .foregroundColor(theme.text)
                                 .padding(.horizontal, 8)
@@ -201,7 +202,7 @@ public struct ReceiptListScreen: View {
             PCEmpty(title: errorMessage, icon: "exclamationmark.triangle")
         } else {
             VStack(spacing: 8) {
-                PCDataTable(columns: columns, rows: vm.receipts, emptyMinHeight: Self.emptyTableMinHeight) { receipt, column in
+                PCDataTable(columns: columns, rows: vm.receipts, emptyMinHeight: Self.emptyTableMinHeight, advanced: true) { receipt, column in
                     receiptCell(receipt, column)
                 }
                 if !vm.receipts.isEmpty {
@@ -218,13 +219,22 @@ public struct ReceiptListScreen: View {
         }
     }
 
+    private func dateText(_ receipt: Receipt) -> String {
+        PrivacyCenterDateFormatters.parse(receipt.createdAt) == nil ? "-" : PrivacyCenterDateFormatters.formatDate(receipt.createdAt)
+    }
+
+    private func timeText(_ receipt: Receipt) -> String {
+        PrivacyCenterDateFormatters.parse(receipt.createdAt) == nil ? "-" : PrivacyCenterDateFormatters.formatTime(receipt.createdAt)
+    }
+
     // MARK: - Table (React receiptColumns)
     private var columns: [PCDataTableColumn] {
         [
             PCDataTableColumn(id: "event", title: PCStrings.event),
-            PCDataTableColumn(id: "product", title: PCStrings.product),
-            PCDataTableColumn(id: "date", title: PCStrings.date),
-            PCDataTableColumn(id: "time", title: PCStrings.time),
+            // React's auto table squeezes the product to its widest word beside the 32 px tile.
+            PCDataTableColumn(id: "product", title: PCStrings.product, contentWidth: 32 + 10 + theme.widestWord(vm.receipts.map(productName), size: 13, weight: .medium)),
+            PCDataTableColumn(id: "date", title: PCStrings.date, contentWidth: theme.widestWord(vm.receipts.map(dateText), size: 13, weight: .medium)),
+            PCDataTableColumn(id: "time", title: PCStrings.time, contentWidth: theme.widestWord(vm.receipts.map(timeText), size: 13)),
             PCDataTableColumn(id: "download", title: PCStrings.download, alignment: .trailing),
         ]
     }
@@ -237,24 +247,24 @@ public struct ReceiptListScreen: View {
         case "product":
             HStack(spacing: 10) {
                 Text(Self.productInitials(productName(receipt)))
-                    .font(theme.font(size: 11, weight: .semibold))
+                    .font(theme.fixedFont(size: 11, weight: .semibold))
                     .foregroundColor(theme.textSecondary)
                     .frame(width: 32, height: 32)
                     .background(theme.badgeSecondaryBg)
                     .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .accessibilityHidden(true)
-                Text(productName(receipt))
+                Text(PCBidi.paragraph(productName(receipt)))
                     .font(theme.font(size: 13, weight: .medium))
                     .foregroundColor(theme.text)
-                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         case "date":
-            Text(PrivacyCenterDateFormatters.parse(receipt.createdAt) == nil ? "-" : PrivacyCenterDateFormatters.formatDate(receipt.createdAt))
+            Text(PCBidi.paragraph(dateText(receipt)))
                 .font(theme.font(size: 13, weight: .medium))
                 .foregroundColor(theme.text)
         case "time":
-            Text(PrivacyCenterDateFormatters.parse(receipt.createdAt) == nil ? "-" : PrivacyCenterDateFormatters.formatTime(receipt.createdAt))
+            Text(PCBidi.paragraph(timeText(receipt)))
                 .font(theme.font(size: 13))
                 .foregroundColor(theme.textSecondary)
         default:
@@ -308,6 +318,7 @@ public struct ReceiptListScreen: View {
                 }
             }
         }
+        .leadingIcon(PCIconSpec(.download, size: 15, strokeWidth: 1.9))
     }
 
     // MARK: - Helpers

@@ -29,6 +29,7 @@ public struct RedactoNoticeConsent: View {
     private let identity: NoticeIdentity
 
     @State private var bodyHeight: CGFloat = 0
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var presented = false
     @State private var hasStarted = false
 
@@ -141,6 +142,7 @@ public struct RedactoNoticeConsent: View {
     }
 
     public var body: some View {
+        let _ = { PCBidi.noticeLanguage = viewModel.selectedLanguage }()
         let theme = theme
         Group {
             switch viewModel.paintStage {
@@ -335,7 +337,9 @@ public struct RedactoNoticeConsent: View {
                     viewModel.errorMessage = nil
                 }
                 .padding(.horizontal, gutter)
-                .padding(.top, isPhone ? 12 : 16)
+                // React: the card's own padding above it (glass: 12/16), 16 px below.
+                .padding(.top, theme.isGlass ? (isPhone ? 12 : 16) : gutter)
+                .padding(.bottom, theme.isGlass ? 0 : 16 - gutter)
             }
 
             let controlsOnlyHeader = viewModel.chromeOptions
@@ -349,6 +353,8 @@ public struct RedactoNoticeConsent: View {
                 ScrollView(showsIndicators: false) {
                     noticeBody(theme)
                         .padding(.horizontal, gutter)
+                        // React's classic middle section keeps 10 px (15 px wide) off its right edge.
+                        .padding(theme.isGlass ? [] : (layoutDirection == .rightToLeft ? .leading : .trailing), isPhone ? 10 : 15)
                         .padding(.top, theme.isGlass ? 4 : 0)
                         .padding(.bottom, theme.isGlass ? (isPhone ? 14 : 18) : 4)
                         .background(GeometryReader { geo in
@@ -393,8 +399,8 @@ public struct RedactoNoticeConsent: View {
             // beside it and pull it off centre, so they move below the text.
             HStack(alignment: .center, spacing: 10) {
                 let titleHighlighted = isHighlighted("notice_banner_heading")
-                Text(noticeTitle)
-                    .noticeFont(size: theme.size(.title), weight: theme.weight(.title))
+                Text(noticeParagraph: noticeTitle)
+                    .noticeFont(size: theme.size(.title), weight: theme.weight(.title), tracking: NoticeTracking.react)
                     .foregroundColor(theme.ttsColor(theme.heading, highlighted: titleHighlighted))
                     .multilineTextAlignment(options.centresHeader ? .center : .leading)
                     .frame(maxWidth: .infinity, alignment: options.centresHeader ? .center : .leading)
@@ -439,23 +445,25 @@ public struct RedactoNoticeConsent: View {
         return Button {
             viewModel.toggleAudio()
         } label: {
-            Image(systemName: "speaker.wave.2.fill")
-                .font(.system(size: 12))
-                .opacity(playing ? 0 : 1)
-                .overlay {
-                    if playing {
-                        NoticePauseIcon()
-                    }
-                }
+            NoticeStrokeIcon(
+                d: playing
+                    ? "M6 4h4v16H6z M14 4h4v16h-4z"
+                    : "M11 5L6 9L2 9L2 15L6 15L11 19Z M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07",
+                viewBox: 24,
+                size: 16
+            )
                 .foregroundColor(chip.foreground)
                 .padding(.horizontal, 9)
-                .padding(.vertical, 5)
+                .padding(.vertical, 3)
+                .padding(1)
                 .frame(minHeight: chip.height)
                 .background(RoundedRectangle(cornerRadius: chip.radius).fill(chip.background))
                 .overlay(RoundedRectangle(cornerRadius: chip.radius).stroke(chip.border, lineWidth: 1))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(playing ? NoticeCopy.pauseTalkback : (viewModel.isPaused ? NoticeCopy.resumeTalkback : NoticeCopy.startTalkback))
+        // The ids 2.6.0's symbols gave it, which UI tests tap.
+        .accessibilityIdentifier(playing ? "pause.fill" : "speaker.wave.2.fill")
     }
 
     // MARK: - Body
@@ -475,11 +483,11 @@ public struct RedactoNoticeConsent: View {
 
             if options.showsPurposeSectionHeading {
                 let headingHighlighted = isHighlighted("purpose_section_heading")
-                Text(viewModel.getTranslatedText(
+                Text(noticeParagraph: viewModel.getTranslatedText(
                     "purpose_section_heading",
                     defaultText: viewModel.activeConfig?.purposeSectionHeading.nonEmpty ?? NoticeCopy.purposeSectionHeading
                 ))
-                .noticeFont(size: theme.size(.subTitle), weight: theme.weight(.subTitle))
+                .noticeFont(size: theme.size(.subTitle), weight: theme.weight(.subTitle), lineBox: true, tracking: NoticeTracking.react)
                 .foregroundColor(theme.ttsColor(theme.heading, highlighted: headingHighlighted))
                 .padding(.top, theme.isGlass ? 6 : 0)
                 .padding(.horizontal, theme.isGlass ? 4 : 0)
@@ -536,11 +544,12 @@ public struct RedactoNoticeConsent: View {
         let policyLineRunsOn = viewModel.chromeOptions.inlinesPolicyLink
             && policyConfig != nil
             && !viewModel.translatedNoticeText.isEmpty
-        return VStack(alignment: centred ? .center : .leading, spacing: noticeLineGap(theme.size(.privacyText))) {
+        let lineGap = noticeLineGap(theme.size(.privacyText), family: viewModel.noticeFontFamily)
+        return VStack(alignment: centred ? .center : .leading, spacing: lineGap) {
             let textHighlighted = isHighlighted("notice_text")
             let policyHighlighted = isHighlighted("privacy_policy_prefix_text") || isHighlighted("privacy_policy_anchor_text")
             if let ac = policyConfig, policyLineRunsOn {
-                Text(noticeLine(ac))
+                Text(noticeParagraph: noticeLine(ac))
                     .noticeFont(size: theme.size(.privacyText))
                     .foregroundColor(theme.ttsColor(theme.text, highlighted: textHighlighted || policyHighlighted))
                     .tint(theme.link)
@@ -550,7 +559,7 @@ public struct RedactoNoticeConsent: View {
                     .ttsSegmentHighlighted(textHighlighted || policyHighlighted)
                     .id("notice_text")
             } else {
-                Text(viewModel.translatedNoticeText)
+                Text(noticeParagraph: viewModel.translatedNoticeText)
                     .noticeFont(size: theme.size(.privacyText))
                     .foregroundColor(theme.ttsColor(theme.text, highlighted: textHighlighted))
                     .multilineTextAlignment(centred ? .center : .leading)
@@ -562,7 +571,7 @@ public struct RedactoNoticeConsent: View {
 
             if let ac = policyConfig, !policyLineRunsOn {
                 let highlighted = policyHighlighted
-                Text(policyLine(ac))
+                Text(noticeParagraph: policyLine(ac))
                     .noticeFont(size: theme.size(.privacyText))
                     .foregroundColor(theme.ttsColor(theme.text, highlighted: highlighted))
                     .tint(theme.link)
@@ -573,6 +582,8 @@ public struct RedactoNoticeConsent: View {
                     .id("privacy_policy_anchor_text")
             }
         }
+        // The paragraph's CSS line box: half a line gap above its first line and below its last.
+        .padding(.vertical, lineGap / 2)
     }
 
     /// The notice text with the policy line run on from it, one space apart.
@@ -618,10 +629,10 @@ public struct RedactoNoticeConsent: View {
 
     private func dpoBlock(_ theme: NoticeTheme) -> some View {
         let collapsible = theme.layout.collapsibleSections
-        return VStack(alignment: .leading, spacing: noticeLineGap(theme.size(.dpo))) {
+        return VStack(alignment: .leading, spacing: noticeLineGap(theme.size(.dpo), family: viewModel.noticeFontFamily, lineHeight: NoticeLineHeight.footer)) {
             if let ac = viewModel.activeConfig {
                 if viewModel.hasPrivacyCenterLine {
-                    Text(privacyCenterLine(ac))
+                    BrowserWrappedText(text: PCBidi.notice(privacyCenterLine(ac)), size: theme.size(.dpo))
                         .tint(theme.link)
                         .fixedSize(horizontal: false, vertical: true)
                         .ttsSegmentHighlighted(isHighlighted("additional_text") || isHighlighted("privacy_center_anchor_text"))
@@ -648,13 +659,14 @@ public struct RedactoNoticeConsent: View {
                         linkColor: theme.link,
                         linksNeedTargets: true,
                         textColorOverride: theme.text,
-                        lineGap: noticeLineGap(theme.size(.dpo))
+                        lineGap: noticeLineGap(theme.size(.dpo), family: viewModel.noticeFontFamily, lineHeight: NoticeLineHeight.footer),
+                        browserWrapSize: theme.size(.dpo)
                     )
                     .id("dpo-\(viewModel.selectedLanguage)")
                 }
             }
         }
-        .noticeFont(size: theme.size(.dpo))
+        .noticeFont(size: theme.size(.dpo), lineHeight: NoticeLineHeight.footer, lineBox: true)
         .foregroundColor(theme.text)
         .opacity(collapsible ? 1 : 0.6)
         .frame(maxWidth: .infinity, alignment: .leading)

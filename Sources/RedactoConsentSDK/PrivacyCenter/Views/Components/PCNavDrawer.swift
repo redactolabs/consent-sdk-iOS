@@ -114,7 +114,7 @@ struct PCNavDrawer: View {
     private struct Item {
         let page: PrivacyCenterStore.InternalPage
         let label: String
-        let icon: String
+        let icon: PCIconName
     }
 
     /// The enabled sections in their published order, with React's menu icons
@@ -127,22 +127,12 @@ struct PCNavDrawer: View {
         }
     }
 
-    private static func icon(for page: PrivacyCenterStore.InternalPage) -> String {
+    private static func icon(for page: PrivacyCenterStore.InternalPage) -> PCIconName {
         switch page {
-        case .consentManager: return "checkmark.shield"
-        case .form, .caseDetails: return PCMessageWarningIcon.name
-        case .activity: return "waveform.path.ecg"
-        case .receipts: return "doc.text"
-        }
-    }
-
-    @ViewBuilder
-    private func navIcon(_ name: String) -> some View {
-        if name == PCMessageWarningIcon.name {
-            PCMessageWarningIcon(size: 18, strokeWidth: 1.75)
-        } else {
-            Image(systemName: name)
-                .font(.system(size: 16, weight: .regular))
+        case .consentManager: return .shieldCheck
+        case .form, .caseDetails: return .messageCircleWarning
+        case .activity: return .activity
+        case .receipts: return .receiptText
         }
     }
 
@@ -160,7 +150,8 @@ struct PCNavDrawer: View {
             onClose()
         } label: {
             HStack(spacing: 10) {
-                navIcon(item.icon)
+                // React's 18 px Lucide icons, stroke 1.75.
+                PCIcon(item.icon, size: 18, strokeWidth: 1.75)
                     .foregroundColor(active ? theme.primary : theme.textSecondary)
                     .frame(width: 32, height: 32)
                     .background(active ? theme.badgeSecondaryBg : theme.surface)
@@ -175,6 +166,7 @@ struct PCNavDrawer: View {
             .padding(.leading, 14)
             .padding(.trailing, 12)
             .frame(height: 44)
+            // React's current row: --pc-bg-hover, a very light grey.
             .background(active ? theme.surface : Color.clear)
             .overlay(alignment: .leading) {
                 if active {

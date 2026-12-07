@@ -151,7 +151,8 @@ private struct PCSelectDropdownLayer: View {
     let onSelect: (PCSelectDropdownRow) -> Void
     let onDismiss: () -> Void
 
-    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
+    /// React's `selectOption`: 15 px text on 1.5 lines, 7 px above and below.
+    private var rowHeight: CGFloat { (15 * 1.5 + 14) * theme.textScale }
     private static var maxListHeight: CGFloat { 300 }
     private static var gap: CGFloat { 4 }
     private static var margin: CGFloat { 16 }
@@ -191,18 +192,18 @@ private struct PCSelectDropdownLayer: View {
                     Button(action: { onSelect(row) }) {
                         HStack(spacing: 8) {
                             Text(row.label)
-                                .font(theme.font(size: 14))
+                                .pcText(theme, size: 15, lineHeight: 1.5)
                                 .foregroundColor(row.isSelected ? theme.primary : theme.text)
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             if row.isSelected {
-                                Image(systemName: "checkmark")
-                                    .font(theme.font(size: 13, weight: .semibold))
+                                PCIcon(.check, size: 14, strokeWidth: 2.5)
                                     .foregroundColor(theme.primary)
                             }
                         }
-                        .padding(.horizontal, 12)
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 7)
                         .frame(minHeight: rowHeight)
                         .background(row.isSelected ? Color(red: 59 / 255, green: 130 / 255, blue: 246 / 255).opacity(0.12) : Color.clear)
                         .contentShape(Rectangle())

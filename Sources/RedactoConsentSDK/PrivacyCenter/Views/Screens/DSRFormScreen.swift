@@ -36,6 +36,7 @@ extension GrievanceType {
 /// (DsrSuccessScreen).
 public struct DSRFormScreen: View {
     @Environment(\.privacyCenterTheme) var theme
+    @Environment(\.layoutDirection) var layoutDirection
     @EnvironmentObject var store: PrivacyCenterStore
     @StateObject var vm: DSRFormViewModel
     @State private var showFilePicker: Bool = false
@@ -105,18 +106,19 @@ public struct DSRFormScreen: View {
         VStack(alignment: .leading, spacing: 12) {
             PCPageHeader(title: PCStrings.yourPrivacyCenter, description: PCStrings.yourRightsOverDataSimplified)
             if let onBack {
+                // React's small text button (5 px padding, 1 px border), then its 14 px margin and the page's 20 px gap.
                 Button(action: onBack) {
                     HStack(spacing: 8) {
-                        Image(systemName: "arrow.left")
-                            .font(.system(size: 14, weight: .medium))
+                        PCIcon(.ioArrowBack, size: 16)
                         Text(PCStrings.backToHome)
-                            .font(theme.font(size: 13, weight: .medium))
+                            .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                     }
                     .foregroundColor(theme.textSecondary)
                     .padding(.vertical, 6)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
+                .padding(.bottom, 20)
             }
         }
     }
@@ -136,7 +138,7 @@ public struct DSRFormScreen: View {
     private var formCard: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text(PCStrings.raiseDataRequest)
-                .font(theme.font(size: 13, weight: .semibold))
+                .pcText(theme, size: 13, weight: .semibold, lineHeight: 1.5)
                 .foregroundColor(theme.text)
                 .padding(14)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -180,6 +182,8 @@ public struct DSRFormScreen: View {
                 }
             }
             .padding(20)
+            // React's FormBlockWrapper puts 14 px between the header band and the body.
+            .padding(.top, 14)
         }
         .background(theme.background)
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(theme.border, lineWidth: 1))
@@ -194,11 +198,13 @@ public struct DSRFormScreen: View {
             Button(action: { withAnimation { isRequestDetailsExpanded.toggle() } }) {
                 HStack {
                     requiredLabel(PCStrings.requestDetails, spaced: true)
-                        .font(theme.font(size: 13, weight: .semibold))
+                        .pcText(theme, size: 13, weight: .semibold, lineHeight: 1.5)
                     Spacer()
-                    Image(systemName: isRequestDetailsExpanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 15, weight: .regular))
+                    // React's 20 px Feather chevron in a borderless text button (1 px border box).
+                    PCIcon(isRequestDetailsExpanded ? .fiChevronUp : .fiChevronDown, size: 20)
                         .foregroundColor(theme.textSecondary)
+                        .padding(.vertical, 1)
+                        .accessibilityIdentifier(isRequestDetailsExpanded ? "chevron.up" : "chevron.down")
                 }
                 .padding(14)
                 .contentShape(Rectangle())
@@ -308,7 +314,7 @@ public struct DSRFormScreen: View {
 
     /// The label with React's red required asterisk.
     func requiredLabel(_ text: String, spaced: Bool = false) -> Text {
-        Text(text).foregroundColor(theme.text) + Text(spaced ? " *" : "*").foregroundColor(theme.error)
+        PCRequiredLabel.text(text, spaced: spaced, textColor: theme.text, markerColor: theme.error, layoutDirection: layoutDirection)
     }
 
     func fieldLabel(_ text: String, isRequired: Bool = false) -> some View {
@@ -319,7 +325,7 @@ public struct DSRFormScreen: View {
                 Text(text).foregroundColor(theme.text)
             }
         }
-        .font(theme.font(size: 13, weight: .medium))
+        .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
     }
 
     func labeledField<Content: View>(_ label: String, isRequired: Bool = false, @ViewBuilder content: () -> Content) -> some View {

@@ -102,8 +102,8 @@ struct PurposeItemView: View {
             }
 
             if let lockedReason {
-                Text(lockedReason)
-                    .noticeFont(size: theme.size(.optionDescription))
+                Text(noticeParagraph: lockedReason)
+                    .noticeFont(size: theme.size(.optionDescription), tracking: NoticeTracking.react)
                     .foregroundColor(theme.text)
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
@@ -134,9 +134,9 @@ struct PurposeItemView: View {
 
             VStack(alignment: .leading, spacing: theme.isGlass ? 2 : 0) {
                 let nameHighlighted = activeTTSSegmentKey == "purpose_name_\(purpose.uuid)"
-                (Text(purposeName)
+                (Text(noticeParagraph: purposeName)
                     + (ProductConsent.hasRequiredDataElement(purpose) ? Text(" *").foregroundColor(.red) : Text("")))
-                    .noticeFont(size: theme.size(.optionTitle), weight: theme.weight(.optionTitle))
+                    .noticeFont(size: theme.size(.optionTitle), weight: theme.weight(.optionTitle), tracking: NoticeTracking.react)
                     .foregroundColor(theme.ttsColor(theme.heading, highlighted: nameHighlighted))
                     .multilineTextAlignment(.leading)
                     .purposeTitleLineGuide()
@@ -166,8 +166,8 @@ struct PurposeItemView: View {
 
     private var descriptionText: some View {
         let highlighted = activeTTSSegmentKey == "purpose_desc_\(purpose.uuid)"
-        return Text(purposeDescriptionText)
-            .noticeFont(size: theme.size(.optionDescription))
+        return Text(noticeParagraph: purposeDescriptionText)
+            .noticeFont(size: theme.size(.optionDescription), tracking: NoticeTracking.react)
             .foregroundColor(theme.ttsColor(theme.text, highlighted: highlighted))
             .opacity(theme.isGlass ? 0.85 : 1)
             .multilineTextAlignment(.leading)
@@ -195,8 +195,8 @@ struct PurposeItemView: View {
     private func additionalInfoText(_ text: String) -> some View {
         let key = PurposeAdditionalInfo.segmentKey(purpose.uuid)
         let highlighted = activeTTSSegmentKey == key
-        return Text(text)
-            .noticeFont(size: theme.size(.optionDescription))
+        return Text(noticeParagraph: text)
+            .noticeFont(size: theme.size(.optionDescription), tracking: NoticeTracking.react)
             .foregroundColor(theme.ttsColor(theme.text, highlighted: highlighted))
             .opacity(theme.isGlass ? 0.85 : 1)
             .multilineTextAlignment(.leading)
@@ -251,14 +251,14 @@ struct PurposeItemView: View {
             getTranslatedText("data_elements.name", element.name, element.uuid)
         }
         return dataElementInset(
-            Text(DataElementList.line(
+            Text(noticeParagraph: DataElementList.line(
                 purpose.dataElements,
                 name: name,
                 isHighlighted: { activeTTSSegmentKey == "element_\($0.uuid)" },
                 highlightBackground: theme.ttsHighlight,
                 highlightText: theme.ttsText
             ))
-            .noticeFont(size: theme.size(.dataElement), weight: theme.weight(.dataElement))
+            .noticeFont(size: theme.size(.dataElement), weight: theme.weight(.dataElement), tracking: NoticeTracking.react)
             .foregroundColor(theme.text)
             .multilineTextAlignment(.leading)
             .fixedSize(horizontal: false, vertical: true)
@@ -281,7 +281,7 @@ struct PurposeItemView: View {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(DataElementList.bullet)
                     .accessibilityHidden(true)
-                Text(DataElementList.label(
+                Text(noticeParagraph: DataElementList.label(
                     dataElement,
                     name: name,
                     highlighted: activeTTSSegmentKey == "element_\(dataElement.uuid)",
@@ -293,7 +293,7 @@ struct PurposeItemView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityLabel(DataElementList.accessibilityName(dataElement, name: name))
             }
-            .noticeFont(size: theme.size(.dataElement), weight: theme.weight(.dataElement))
+            .noticeFont(size: theme.size(.dataElement), weight: theme.weight(.dataElement), tracking: NoticeTracking.react)
             .foregroundColor(theme.text)
             .id("element_\(dataElement.uuid)")
         )
@@ -318,9 +318,9 @@ struct PurposeItemView: View {
                 elementControl(dataElement, name: name)
             }
 
-            (Text(name)
+            (Text(noticeParagraph: name)
                 + (ProductConsent.isBlockingRequiredElement(dataElement) ? Text(" *").foregroundColor(.red) : Text("")))
-                .noticeFont(size: theme.size(.dataElement), weight: theme.weight(.dataElement))
+                .noticeFont(size: theme.size(.dataElement), weight: theme.weight(.dataElement), tracking: NoticeTracking.react)
                 .foregroundColor(theme.ttsColor(theme.text, highlighted: highlighted))
                 .ttsSegmentHighlighted(highlighted)
                 .id("element_\(dataElement.uuid)")

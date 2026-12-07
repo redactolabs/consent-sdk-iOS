@@ -3,7 +3,7 @@ import UIKit
 
 /// A centred dialog card (React PCModal): title and close button over a
 /// divider, a body that scrolls when it is taller than the screen allows, and
-/// a footer row.
+/// an optional footer row under a divider, on the card's own fill.
 struct PCModal<Content: View, Footer: View>: View {
     @Environment(\.privacyCenterTheme) private var theme
     let title: String
@@ -14,47 +14,49 @@ struct PCModal<Content: View, Footer: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            // React's modalHeader: 20 px round a 15 px semibold title and its 20 px X in a 4 px pad.
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(theme.font(size: subtitle == nil ? 18 : 15, weight: .semibold))
+                        .pcText(theme, size: 15, weight: .semibold, lineHeight: 1.5)
                         .foregroundColor(theme.text)
                         .accessibilityAddTraits(.isHeader)
                     if let subtitle {
                         Text(subtitle)
-                            .font(theme.font(size: 12))
+                            .pcText(theme, size: 12, lineHeight: 1.5)
                             .foregroundColor(theme.textSecondary)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Button(action: onClose) {
-                    Image(systemName: "xmark")
-                        .font(theme.font(size: 16, weight: .semibold))
+                    PCIcon(.x, size: 20)
                         .foregroundColor(theme.textSecondary)
-                        .frame(width: 40, height: 40)
+                        .padding(4)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel(PCStrings.close)
+                .accessibilityIdentifier("xmark")
             }
-            .padding(.leading, 20)
-            .padding(.trailing, 8)
-            .padding(.vertical, 10)
+            .padding(20)
             .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .bottom)
             ViewThatFits(in: .vertical) {
                 bodyContent
                 ScrollView { bodyContent }
             }
-            HStack(spacing: 8) {
-                Spacer(minLength: 0)
-                footer()
-            }
-            .padding(20)
-            .frame(maxWidth: .infinity)
-            .overlay(alignment: .top) {
-                if !theme.isGlass {
-                    Rectangle().fill(theme.border).frame(height: 1)
+            if Footer.self != EmptyView.self {
+                // React's modalFooter: 20 px padding and a top border, no fill.
+                HStack(spacing: 8) {
+                    Spacer(minLength: 0)
+                    footer()
+                }
+                .padding(20)
+                .frame(maxWidth: .infinity)
+                .overlay(alignment: .top) {
+                    if !theme.isGlass {
+                        Rectangle().fill(theme.border).frame(height: 1)
+                    }
                 }
             }
         }
@@ -67,6 +69,13 @@ struct PCModal<Content: View, Footer: View>: View {
         content()
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(20)
+    }
+}
+
+extension PCModal where Footer == EmptyView {
+    /// A dialog with no footer row; its actions sit in the body, as in React's Modify Consent.
+    init(title: String, subtitle: String? = nil, onClose: @escaping () -> Void, @ViewBuilder content: @escaping () -> Content) {
+        self.init(title: title, subtitle: subtitle, onClose: onClose, content: content, footer: { EmptyView() })
     }
 }
 
@@ -144,7 +153,8 @@ private struct PCDialogLayer<Dialog: View>: View {
                     .onTapGesture(perform: onDismiss)
                     .accessibilityHidden(true)
                 dialog()
-                    .frame(maxWidth: min(480, proxy.size.width - 32))
+                    // React's modal: at most 90% of the screen's width.
+                    .frame(maxWidth: min(480, proxy.size.width * 0.9))
                     .frame(maxHeight: proxy.size.height * 0.9)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }

@@ -146,6 +146,8 @@ private struct TimelineRow: View {
             .clipShape(RoundedRectangle(cornerRadius: 7))
             .padding(.bottom, 8)
         }
+        // The rail fills the row, so a page that fills the screen must not stretch it.
+        .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         .accessibilityHint(PrivacyCenterDateFormatters.formatDateTime(activity.timestamp))
     }

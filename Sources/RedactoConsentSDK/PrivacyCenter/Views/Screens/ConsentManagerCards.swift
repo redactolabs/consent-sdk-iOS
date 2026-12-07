@@ -23,15 +23,15 @@ struct ConsentProductCard: View {
                     cornerRadius: 7
                 )
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(name)
-                        .font(theme.font(size: 13, weight: .semibold))
+                    Text(PCBidi.paragraph(name))
+                        .pcText(theme, size: 13, weight: .semibold, lineHeight: 1.5)
                         .foregroundColor(theme.text)
                     if let desc = group.productDescription, !desc.isEmpty {
                         ConsentSubtleText(desc)
                     }
                     if let nominator = display.nominator {
-                        (Text("\(PCStrings.nominatedBy) ") + Text(nominator.displayLabel).fontWeight(.semibold))
-                            .font(theme.font(size: 11))
+                        (Text("\(PCStrings.nominatedBy) ") + Text(nominator.displayLabel).font(theme.font(size: 11, weight: .semibold)))
+                            .pcText(theme, size: 11, lineHeight: 1.2)
                             .foregroundColor(theme.textSecondary)
                             .lineLimit(2)
                     }
@@ -43,8 +43,8 @@ struct ConsentProductCard: View {
             if !chips.isEmpty {
                 HStack(spacing: 6) {
                     ForEach(chips) { chip in
-                        Text(chip.label)
-                            .font(theme.font(size: 10.5, weight: .semibold))
+                        Text(PCBidi.paragraph(chip.label))
+                            .pcText(theme, size: 10.5, weight: .semibold, lineHeight: 1.5)
                             .foregroundColor(chip.color)
                             .padding(.horizontal, 7)
                             .padding(.vertical, 2)
@@ -56,19 +56,21 @@ struct ConsentProductCard: View {
             activity
             Button(action: { withAnimation { vm.toggleCard(display.key) } }) {
                 HStack {
-                    Text("\(purposes.count) \(PCStrings.purpose)")
-                        .font(theme.font(size: 12, weight: .semibold))
+                    Text(PCBidi.paragraph("\(purposes.count) \(PCStrings.purpose)"))
+                        .pcText(theme, size: 12, weight: .semibold, lineHeight: 1.5)
                     Spacer()
-                    Image(systemName: "chevron.down")
-                        .font(.system(size: 12, weight: .semibold))
+                    PCIcon(.chevronDown, size: 14)
                         .rotationEffect(.degrees(isExpanded ? 180 : 0))
                 }
                 .foregroundColor(theme.text)
                 .padding(.vertical, 6)
                 .padding(.horizontal, 8)
+                // React's --pc-bg-secondary.
                 .background(theme.surface)
-                .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 7))
+                // React's 1 px border sits outside the padding.
+                .padding(1)
+                .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(theme.border, lineWidth: 1))
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
@@ -91,17 +93,22 @@ struct ConsentProductCard: View {
     }
 
     /// React's count badge: the number in the primary colour, then "Consent".
+    /// React's inline-flex badge drops the space between them, so it reads "1Consent".
     private func countPill(_ count: Int) -> some View {
-        (Text("\(count)").fontWeight(.bold).foregroundColor(theme.primary) + Text(" \(PCStrings.consent)"))
-            .font(theme.font(size: 12, weight: .semibold))
+        (Text(PCBidi.paragraph("")) + Text("\(count)").font(theme.font(size: 11, weight: .bold)).foregroundColor(theme.primary) + Text(PCStrings.consent))
+            .pcText(theme, size: 11, weight: .semibold, lineHeight: 1)
             .foregroundColor(theme.text)
             .lineLimit(1)
-            .padding(.horizontal, 8)
-            .padding(.vertical, 3)
-            .background(theme.background)
-            .overlay(Capsule().stroke(theme.border, lineWidth: 1))
+            // React's phone badge padding, 0.2rem by 0.4rem, inside a 1 px border.
+            .padding(.horizontal, 7.4)
+            .padding(.vertical, 4.2)
+            .background(theme.surfaceElevated)
+            .overlay(Capsule().strokeBorder(theme.border, lineWidth: 1))
             .clipShape(Capsule())
             .fixedSize()
+            // VoiceOver keeps reading "1 Consent", as before.
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("\(count) \(PCStrings.consent)")
     }
 
     private struct StatusChip: Identifiable {
@@ -120,17 +127,21 @@ struct ConsentProductCard: View {
     }
 
     /// The newest given date as "Dec 5, 2026 • 9:57 AM" over dayjs's relative time.
+    /// React: the label's 3 px margin plus the row's 2 px gap, then the date
+    /// over the relative time with a 1 px gap and its 2 px margin.
     private var activity: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 0) {
             ConsentMetaLabel(PCStrings.activity)
+                .padding(.bottom, 5)
             if let latest = display.latestGivenDate {
-                Text(PrivacyCenterDateFormatters.formatDateBulletTime(latest))
-                    .font(theme.font(size: 13, weight: .medium))
+                Text(PCBidi.paragraph(PrivacyCenterDateFormatters.formatDateBulletTime(latest)))
+                    .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                     .foregroundColor(theme.text)
-                ConsentSubtleText(PrivacyCenterDateFormatters.relativeTime(latest))
+                ConsentSubtleText(PCBidi.paragraph(PrivacyCenterDateFormatters.relativeTime(latest)))
+                    .padding(.top, 3)
             } else {
                 Text("-")
-                    .font(theme.font(size: 13))
+                    .pcText(theme, size: 13, lineHeight: 1.5)
                     .foregroundColor(theme.textSecondary)
             }
         }
@@ -143,8 +154,10 @@ struct ConsentProductCard: View {
         }
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
+        // React's 1 px border sits outside the padding.
+        .padding(1)
         .background(theme.surface)
-        .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.border, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 7).strokeBorder(theme.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 7))
     }
 }
@@ -158,7 +171,7 @@ struct ConsentPurposeCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             ConsentPurposeHead(consent: consent)
-            labelled(PCStrings.product, consent.productName.pcNonEmpty ?? "-")
+            labelled(PCStrings.product, PCBidi.paragraph(consent.productName.pcNonEmpty ?? "-"))
             if let nominator = consent.nominatorInfo {
                 labelled(PCStrings.nominatedBy, nominator.displayLabel)
             }
@@ -171,7 +184,7 @@ struct ConsentPurposeCard: View {
         VStack(alignment: .leading, spacing: 2) {
             ConsentMetaLabel(label)
             Text(value)
-                .font(theme.font(size: 13, weight: .medium))
+                .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                 .foregroundColor(theme.text)
         }
     }
@@ -185,8 +198,8 @@ private struct ConsentPurposeHead: View {
     var body: some View {
         HStack(alignment: .top, spacing: 8) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(consent.purpose)
-                    .font(theme.font(size: 13, weight: .semibold))
+                Text(PCBidi.paragraph(consent.purpose))
+                    .pcText(theme, size: 13, weight: .semibold, lineHeight: 1.5)
                     .foregroundColor(theme.text)
                 if !consent.purposeDescription.isEmpty {
                     ConsentSubtleText(consent.purposeDescription)
@@ -195,6 +208,8 @@ private struct ConsentPurposeHead: View {
             Spacer(minLength: 6)
             PCConsentStatusPill(consent: consent)
         }
+        // React's `.pc-consent-mobile-purpose-head`: 6 px under it.
+        .padding(.bottom, 6)
     }
 }
 
@@ -210,7 +225,7 @@ private struct ConsentPurposeDetails: View {
             cell(PCStrings.givenDate) { givenDate }
             cell(PCStrings.validTill) {
                 Text(ConsentManagerViewModel.validTillLabel(consent))
-                    .font(theme.font(size: 13))
+                    .pcText(theme, size: 13, lineHeight: 1.5)
                     .foregroundColor(theme.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -230,15 +245,15 @@ private struct ConsentPurposeDetails: View {
     @ViewBuilder
     private var givenDate: some View {
         if consent.givenDate.isEmpty {
-            Text("-").font(theme.font(size: 13)).foregroundColor(theme.text)
+            Text("-").pcText(theme, size: 13, lineHeight: 1.5).foregroundColor(theme.text)
         } else {
             VStack(alignment: .leading, spacing: 2) {
-                Text(PrivacyCenterDateFormatters.formatDateTime(consent.givenDate))
-                    .font(theme.font(size: 13, weight: .medium))
+                Text(PCBidi.paragraph(PrivacyCenterDateFormatters.formatDateTime(consent.givenDate)))
+                    .pcText(theme, size: 13, weight: .medium, lineHeight: 1.25)
                     .foregroundColor(theme.text)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(PrivacyCenterDateFormatters.relativeTime(consent.givenDate))
-                    .font(theme.font(size: 10.5))
+                Text(PCBidi.paragraph(PrivacyCenterDateFormatters.relativeTime(consent.givenDate)))
+                    .pcText(theme, size: 10.5, lineHeight: 1.2)
                     .foregroundColor(theme.textSecondary)
             }
         }
@@ -249,7 +264,7 @@ private struct ConsentPurposeDetails: View {
         let isDisabled = consent.status == .declined
         return Button(action: { onModify(consent) }) {
             Text(PCStrings.modifyButton)
-                .font(theme.font(size: 13, weight: .semibold))
+                .pcText(theme, size: 13, weight: .semibold, lineHeight: 1.5)
                 .foregroundColor(isDisabled ? Color(hex: "#9ca3af") : theme.primary)
                 .contentShape(Rectangle())
         }
@@ -264,33 +279,34 @@ struct ConsentMethodChip: View {
     @Environment(\.privacyCenterTheme) private var theme
     let method: String
 
-    private var icon: String? {
+    private var icon: PCIconName? {
         switch method.uppercased() {
-        case "WEB": return "laptopcomputer"
-        case "MOBILE", "ANDROID", "IOS": return "iphone"
+        case "WEB": return .laptopMinimal
+        case "MOBILE", "ANDROID", "IOS": return .smartphone
         default: return nil
         }
     }
 
     var body: some View {
         if method.isEmpty {
-            Text("-").font(theme.font(size: 13)).foregroundColor(theme.text)
+            Text("-").pcText(theme, size: 13, lineHeight: 1.5).foregroundColor(theme.text)
         } else {
             HStack(spacing: 4) {
                 if let icon {
-                    Image(systemName: icon)
-                        .font(.system(size: 10))
+                    PCIcon(icon, size: 12)
                         .foregroundColor(theme.textSecondary)
                 }
                 Text(method)
-                    .font(theme.font(size: 11, weight: .semibold))
+                    .pcText(theme, size: 11, weight: .semibold, lineHeight: 1.5)
                     .foregroundColor(theme.textSecondary)
             }
             .padding(.horizontal, 6)
             .padding(.vertical, 2)
+            // React's 1 px border sits outside the padding; min-width 48 includes it.
+            .padding(1)
             .frame(minWidth: 48, alignment: .leading)
-            .background(theme.background)
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.border, lineWidth: 1))
+            .background(theme.surfaceElevated)
+            .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(theme.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 6))
         }
     }
@@ -307,7 +323,7 @@ private struct ConsentMetaLabel: View {
 
     var body: some View {
         Text(text.uppercased())
-            .font(theme.font(size: 10))
+            .pcText(theme, size: 10, lineHeight: 1.5)
             .tracking(0.5)
             .foregroundColor(theme.textTertiary)
     }
@@ -324,7 +340,7 @@ private struct ConsentSubtleText: View {
 
     var body: some View {
         Text(text)
-            .font(theme.font(size: 11))
+            .pcText(theme, size: 11, lineHeight: 1.2)
             .foregroundColor(theme.textSecondary)
             .lineLimit(2)
     }
@@ -345,8 +361,10 @@ private struct ConsentMobileCard: ViewModifier {
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // React's 1 px border sits outside the padding.
+            .padding(1)
             .background(theme.isGlass ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(theme.surfaceElevated))
-            .overlay(RoundedRectangle(cornerRadius: theme.isGlass ? theme.panelRadius : 10).stroke(theme.border, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: theme.isGlass ? theme.panelRadius : 10).strokeBorder(theme.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: theme.isGlass ? theme.panelRadius : 10))
     }
 }

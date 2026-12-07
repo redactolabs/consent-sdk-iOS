@@ -12,8 +12,8 @@ struct NoticeActionButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title)
-                .noticeFont(size: theme.size(.button), weight: theme.weight(.button))
+            Text(noticeParagraph: title)
+                .noticeFont(size: theme.size(.button), weight: theme.weight(.button), tracking: NoticeTracking.react)
                 .multilineTextAlignment(.center)
                 .foregroundColor(paint.foreground)
                 .padding(.horizontal, theme.isGlass ? (theme.isPhone ? 16 : 24) : 20)

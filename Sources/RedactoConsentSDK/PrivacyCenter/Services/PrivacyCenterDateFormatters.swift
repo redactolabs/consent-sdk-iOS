@@ -31,6 +31,23 @@ enum PrivacyCenterDateFormatters {
         return Locale(identifier: "\(base)@numbers=latn")
     }
 
+    /// dayjs's `monthsShort` for the locales React loads (dayjs 1.11).
+    private static let dayjsMonthsShort: [String: [String]] = [
+        "hi": ["जन.", "फ़र.", "मार्च", "अप्रै.", "मई", "जून", "जुल.", "अग.", "सित.", "अक्टू.", "नव.", "दिस."],
+        "te": ["జన.", "ఫిబ్ర.", "మార్చి", "ఏప్రి.", "మే", "జూన్", "జులై", "ఆగ.", "సెప్.", "అక్టో.", "నవ.", "డిసె."],
+        "mr": ["जाने.", "फेब्रु.", "मार्च.", "एप्रि.", "मे.", "जून.", "जुलै.", "ऑग.", "सप्टें.", "ऑक्टो.", "नोव्हें.", "डिसें."],
+        "ta": ["ஜனவரி", "பிப்ரவரி", "மார்ச்", "ஏப்ரல்", "மே", "ஜூன்", "ஜூலை", "ஆகஸ்ட்", "செப்டெம்பர்", "அக்டோபர்", "நவம்பர்", "டிசம்பர்"],
+        "ur": ["جنوری", "فروری", "مارچ", "اپریل", "مئی", "جون", "جولائی", "اگست", "ستمبر", "اکتوبر", "نومبر", "دسمبر"],
+        "gu": ["જાન્યુ.", "ફેબ્રુ.", "માર્ચ", "એપ્રિ.", "મે", "જૂન", "જુલા.", "ઑગ.", "સપ્ટે.", "ઑક્ટ્.", "નવે.", "ડિસે."],
+        "kn": ["ಜನ", "ಫೆಬ್ರ", "ಮಾರ್ಚ್", "ಏಪ್ರಿಲ್", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗಸ್ಟ್", "ಸೆಪ್ಟೆಂ", "ಅಕ್ಟೋ", "ನವೆಂ", "ಡಿಸೆಂ"],
+        "ml": ["ജനു.", "ഫെബ്രു.", "മാർ.", "ഏപ്രി.", "മേയ്", "ജൂൺ", "ജൂലൈ.", "ഓഗ.", "സെപ്റ്റ.", "ഒക്ടോ.", "നവം.", "ഡിസം."],
+        "pa": ["ਜਨਵਰੀ", "ਫ਼ਰਵਰੀ", "ਮਾਰਚ", "ਅਪ੍ਰੈਲ", "ਮਈ", "ਜੂਨ", "ਜੁਲਾਈ", "ਅਗਸਤ", "ਸਤੰਬਰ", "ਅਕਤੂਬਰ", "ਨਵੰਬਰ", "ਦਸੰਬਰ"],
+        "ne": ["जन.", "फेब्रु.", "मार्च", "अप्रि.", "मई", "जुन", "जुलाई.", "अग.", "सेप्ट.", "अक्टो.", "नोभे.", "डिसे."],
+        "sd": ["جنوري", "فيبروري", "مارچ", "اپريل", "مئي", "جون", "جولاءِ", "آگسٽ", "سيپٽمبر", "آڪٽوبر", "نومبر", "ڊسمبر"],
+        "bn": ["জানু", "ফেব্রু", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্ট", "অক্টো", "নভে", "ডিসে"],
+        "gom": ["Jan.", "Feb.", "Mars", "Abr.", "Mai", "Jun", "Jul.", "Ago.", "Set.", "Otu.", "Nov.", "Dez."],
+    ]
+
     private static let cacheLock = NSLock()
     private static var cache: [String: DateFormatter] = [:]
 
@@ -39,10 +56,17 @@ enum PrivacyCenterDateFormatters {
         cacheLock.lock(); defer { cacheLock.unlock() }
         if let cached = cache[key] { return cached }
         let f = DateFormatter()
-        f.locale = locale(for: language)
         if let fixedEnglish {
+            // React's dayjs pattern: the locale's own short months (dayjs, not
+            // ICU: "दिस." not "दिस॰"), Latin digits, and dayjs's English AM/PM,
+            // which none of its Indian locales override.
+            f.locale = Locale(identifier: "en_US_POSIX")
             f.dateFormat = fixedEnglish
+            if let months = dayjsMonthsShort[language] { f.shortMonthSymbols = months }
+            f.amSymbol = "AM"
+            f.pmSymbol = "PM"
         } else {
+            f.locale = locale(for: language)
             f.setLocalizedDateFormatFromTemplate(template)
         }
         cache[key] = f

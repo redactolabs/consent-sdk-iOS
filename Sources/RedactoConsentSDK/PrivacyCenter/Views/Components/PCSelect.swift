@@ -28,6 +28,8 @@ public struct PCSelect<Value: Hashable>: View {
     let allOptionLabel: String?
     let clearable: Bool
     let size: PCFieldSize
+    /// React's own icon for the prefix, in place of `leadingIcon`.
+    private var leadingGlyph: PCIconSpec?
 
     @State private var isOpen = false
     @State private var anchor = PCPresentationAnchor()
@@ -54,6 +56,17 @@ public struct PCSelect<Value: Hashable>: View {
 
     private var showsClear: Bool { clearable && selection != nil }
 
+    /// Draws React's prefix icon instead of the SF Symbol.
+    func leadingIcon(_ spec: PCIconSpec) -> PCSelect {
+        var select = self
+        select.leadingGlyph = spec
+        return select
+    }
+
+    /// React's chevron and the 4 px gap before it.
+    private static var chevronSize: CGFloat { 16 }
+    private static var clearGap: CGFloat { 4 }
+
     private var selectedLabel: String? {
         if let value = selection, let opt = options.first(where: { $0.value == value }) {
             return opt.label
@@ -74,45 +87,49 @@ public struct PCSelect<Value: Hashable>: View {
     }
 
     public var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        // React's `inputLabel`: 13 px medium on a 1.5 line, 4 px above the field.
+        VStack(alignment: .leading, spacing: 4) {
             if let label {
                 Text(label)
-                    .font(theme.font(size: 13, weight: .medium))
+                    .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                     .foregroundColor(theme.text)
             }
             Button(action: open) {
-                HStack(spacing: 8) {
-                    if leadingIcon == PCFilterIcon.selectIconName {
-                        PCFilterIcon(size: 12, strokeWidth: 1.8)
+                HStack(spacing: 0) {
+                    // React's prefix keeps 6 px from the label.
+                    if let leadingGlyph {
+                        PCIcon(leadingGlyph)
                             .foregroundColor(theme.textSecondary)
+                            .padding(.trailing, 6)
                     } else if let leadingIcon {
                         Image(systemName: leadingIcon)
                             .font(theme.font(size: 13, weight: .medium))
                             .foregroundColor(theme.textSecondary)
+                            .padding(.trailing, 6)
                     }
                     Text(selectedLabel ?? placeholder)
-                        .font(theme.font(size: size.fontSize))
+                        .pcText(theme, size: size.fontSize, lineHeight: size.lineHeight)
                         .foregroundColor(selectedLabel == nil ? theme.textSecondary : theme.text)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if showsClear {
                         Color.clear.frame(width: 24, height: 16)
+                            .padding(.trailing, Self.clearGap)
                     }
-                    Image(systemName: "chevron.down")
-                        .font(theme.font(size: 12, weight: .medium))
+                    PCIcon(.chevronDown, size: Self.chevronSize)
                         .foregroundColor(theme.textSecondary)
                         .rotationEffect(.degrees(isOpen ? 180 : 0))
                 }
-                .padding(.horizontal, size == .regular ? 12 : size.horizontalPadding)
-                .padding(.vertical, size == .regular ? 10 : size.verticalPadding)
-                .frame(minHeight: size == .regular ? nil : size.minHeight)
+                .padding(.horizontal, size.horizontalPadding + PCFieldSize.borderWidth)
+                .padding(.vertical, size.verticalPadding + PCFieldSize.borderWidth)
+                .frame(minHeight: size.minHeight)
                 .background(theme.surfaceElevated)
                 .overlay(
-                    RoundedRectangle(cornerRadius: 8)
-                        .stroke(theme.border, lineWidth: 1)
+                    RoundedRectangle(cornerRadius: theme.controlRadius)
+                        .strokeBorder(theme.border, lineWidth: PCFieldSize.borderWidth)
                 )
-                .cornerRadius(8)
+                .cornerRadius(theme.controlRadius)
                 .contentShape(Rectangle())
                 .background(PCPresentationAnchorView(anchor: anchor))
             }
@@ -122,15 +139,15 @@ public struct PCSelect<Value: Hashable>: View {
             .overlay(alignment: .trailing) {
                 if showsClear {
                     Button(action: { selection = nil }) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 12, weight: .medium))
+                        PCIcon(.x, size: 16)
                             .foregroundColor(theme.textSecondary)
                             .frame(width: 24, height: 24)
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .padding(.trailing, size == .regular ? 34 : 34 - (12 - size.horizontalPadding))
+                    .padding(.trailing, size.horizontalPadding + PCFieldSize.borderWidth + Self.chevronSize * theme.textScale + Self.clearGap)
                     .accessibilityLabel(PCStrings.clearSelection)
+                    .accessibilityIdentifier("xmark")
                 }
             }
         }

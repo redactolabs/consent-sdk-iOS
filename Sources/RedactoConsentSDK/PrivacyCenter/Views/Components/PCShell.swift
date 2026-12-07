@@ -3,16 +3,21 @@ import SwiftUI
 /// Page title and description under the top bar (React AppShell/PageHeader),
 /// with an optional status chip beside the title.
 struct PCPageHeader: View {
+    /// React's margin under the header's divider.
+    static let marginBottom: CGFloat = 16
+
     @Environment(\.privacyCenterTheme) private var theme
     let title: String
     let description: String?
     var status: (label: String, isSuccess: Bool)? = nil
+    /// The spacing the screen's stack already puts after the header; the header adds the rest of React's margin.
+    var stackSpacing: CGFloat = PCPageHeader.marginBottom
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 10) {
                 Text(title)
-                    .font(theme.font(size: 18, weight: .bold))
+                    .pcText(theme, size: 18, weight: .bold, lineHeight: 1.25)
                     .foregroundColor(theme.text)
                     .lineLimit(1)
                 if let status {
@@ -21,26 +26,30 @@ struct PCPageHeader: View {
                             .fill(status.isSuccess ? theme.success : theme.warning)
                             .frame(width: 7, height: 7)
                         Text(status.label)
-                            .font(theme.font(size: 11, weight: .semibold))
+                            .pcText(theme, size: 11, weight: .semibold, lineHeight: 1.2)
                     }
                     .foregroundColor(status.isSuccess ? theme.success : theme.badgeWarningText)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
+                    // React's 4px by 10px padding inside a 1px border.
+                    .padding(.horizontal, 11)
+                    .padding(.vertical, 5)
                     .background((status.isSuccess ? theme.success : theme.warning).opacity(0.12))
                     .overlay(Capsule().stroke((status.isSuccess ? theme.success : theme.warning).opacity(0.35), lineWidth: 1))
                     .clipShape(Capsule())
                 }
             }
             if let description, !description.isEmpty {
+                // One line with an ellipsis, as React's nowrap description.
                 Text(description)
-                    .font(theme.font(size: 13))
+                    .pcText(theme, size: 13, lineHeight: 1.4)
                     .foregroundColor(theme.textSecondary)
-                    .lineLimit(2)
+                    .lineLimit(1)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 14)
+        .padding(.top, 14)
+        .padding(.bottom, 12)
         .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .bottom)
+        .padding(.bottom, max(0, Self.marginBottom - stackSpacing))
     }
 }
 
@@ -52,6 +61,8 @@ struct PCPaginationBar: View {
     let totalPages: Int
     let pageSize: Int
     var pageSizeOptions: [Int] = [5, 10, 15, 20, 25]
+    /// React's Privacy Requests pager (GrievanceTablePagination): the size row
+    /// centred, then "Page X of Y" at the start and the buttons at the end.
     var spreadsPageInfo = false
     let onPage: (Int) -> Void
     let onPageSize: (Int) -> Void
@@ -72,58 +83,86 @@ struct PCPaginationBar: View {
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text("\(pageSize)")
-                            .font(theme.font(size: 13, weight: .medium))
+                        Text("\(pageSize)").font(theme.font(size: 13, weight: .medium))
                             .lineLimit(1)
-                            .frame(minWidth: Self.pageSizeTextMinWidth, alignment: .leading)
-                        Image(systemName: "chevron.down").font(theme.font(size: 10, weight: .semibold))
+                            .fixedSize()
+                        Spacer(minLength: 0)
+                        PCIcon(.chevronDown, size: 12, strokeWidth: 2)
                     }
                     .foregroundColor(theme.text)
                     .padding(.horizontal, 8)
-                    .frame(minHeight: 32)
-                    .fixedSize()
+                    // The box grows with the text, so a large size never cuts "10" to "...".
+                    .frame(minWidth: (spreadsPageInfo ? 60 : Self.pageSizeBoxWidth) * theme.textScale, minHeight: 32 * theme.textScale)
                     .overlay(RoundedRectangle(cornerRadius: theme.controlRadius).stroke(theme.border, lineWidth: 1))
+                    .fixedSize()
                 }
-                Spacer(minLength: 0)
+                if !spreadsPageInfo { Spacer(minLength: 0) }
             }
-            HStack(spacing: 12) {
-                Text(PCStrings.pageOf(currentPage, total: max(totalPages, 1)))
-                    .font(theme.font(size: 13))
-                    .foregroundColor(theme.textSecondary)
+            .frame(maxWidth: .infinity, alignment: spreadsPageInfo ? .center : .leading)
+            // At the largest text sizes the label moves above the buttons rather than truncating.
+            ViewThatFits(in: .horizontal) {
                 if spreadsPageInfo {
-                    Spacer(minLength: 0)
+                    HStack(spacing: 8) {
+                        pageLabel
+                        Spacer(minLength: 0)
+                        pageButtons
+                    }
+                } else {
+                    // React centres "Page X of Y" and its four buttons on a line of their own.
+                    HStack(spacing: 12) {
+                        pageLabel
+                        pageButtons
+                    }
+                    .frame(maxWidth: .infinity, alignment: .center)
                 }
-                HStack(spacing: 4) {
-                    pageButton("chevron.left.2", PCStrings.goToFirstPage, enabled: currentPage > 1) { onPage(1) }
-                    pageButton("chevron.left", PCStrings.goToPreviousPage, enabled: currentPage > 1) { onPage(currentPage - 1) }
-                    pageButton("chevron.right", PCStrings.goToNextPage, enabled: currentPage < totalPages) { onPage(currentPage + 1) }
-                    pageButton("chevron.right.2", PCStrings.goToLastPage, enabled: currentPage < totalPages) { onPage(totalPages) }
+                VStack(spacing: 8) {
+                    pageLabel
+                    pageButtons
                 }
+                .frame(maxWidth: .infinity, alignment: .center)
             }
-            .frame(maxWidth: .infinity, alignment: .center)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, 6)
+        .padding(.vertical, spreadsPageInfo ? 14 : 6)
+    }
+
+    private var pageLabel: some View {
+        Text(PCStrings.pageOf(currentPage, total: max(totalPages, 1)))
+            .font(theme.font(size: 13))
+            .foregroundColor(theme.textSecondary)
+            .lineLimit(1)
+            .fixedSize()
+    }
+
+    private var pageButtons: some View {
+        HStack(spacing: 4) {
+            pageButton(.piCaretDoubleLeftBold, legacyID: "chevron.left.2", PCStrings.goToFirstPage, enabled: currentPage > 1) { onPage(1) }
+            pageButton(.piCaretLeftBold, legacyID: "chevron.left", PCStrings.goToPreviousPage, enabled: currentPage > 1) { onPage(currentPage - 1) }
+            pageButton(.piCaretRightBold, legacyID: "chevron.right", PCStrings.goToNextPage, enabled: currentPage < totalPages) { onPage(currentPage + 1) }
+            pageButton(.piCaretDoubleRightBold, legacyID: "chevron.right.2", PCStrings.goToLastPage, enabled: currentPage < totalPages) { onPage(totalPages) }
+        }
     }
 
     /// React AdvancedTablePagination's sizes: a 56 px page-size box, 22 px page buttons.
-    private static let pageSizeTextMinWidth: CGFloat = 26
+    private static let pageSizeBoxWidth: CGFloat = 56
     private static let pageButtonSize: CGFloat = 22
 
-    private func pageButton(_ icon: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
+    /// React's PCActionIcon, small and outlined: 22 px, 6 px corners, a 16 px Phosphor caret.
+    private func pageButton(_ icon: PCIconName, legacyID: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon)
-                .font(theme.font(size: 10, weight: .semibold))
+            PCIcon(icon, size: 16)
                 .foregroundColor(theme.text)
-                .frame(minWidth: Self.pageButtonSize, minHeight: Self.pageButtonSize)
+                .frame(width: Self.pageButtonSize * theme.textScale, height: Self.pageButtonSize * theme.textScale)
                 .background(theme.surfaceElevated)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
+                .overlay(RoundedRectangle(cornerRadius: 6).strokeBorder(theme.border, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(PCButtonUndimmedStyle())
         .disabled(!enabled)
         .opacity(enabled ? 1 : 0.5)
         .accessibilityLabel(label)
+        // The id 2.6.0's symbol gave the button.
+        .accessibilityIdentifier(legacyID)
     }
 }
 
@@ -213,6 +252,7 @@ struct PCSegmentedTabs<Value: Hashable>: View {
 /// A circle with initials, tinted by a hash of the seed (React product avatar).
 /// With a `cornerRadius` it is React's phone product tile, a rounded square.
 struct PCInitialsAvatar: View {
+    @Environment(\.privacyCenterTheme) private var theme
     let text: String
     let seed: String
     var size: CGFloat = 36
@@ -239,7 +279,8 @@ struct PCInitialsAvatar: View {
             .frame(width: size, height: size)
             .overlay(
                 Text(text)
-                    .font(.system(size: cornerRadius == nil ? size * 0.36 : 11, weight: .bold))
+                    // The tile keeps its size at every text size, so its initials do too.
+                    .font(theme.fixedFont(size: cornerRadius == nil ? size * 0.36 : 11, weight: .bold))
                     .foregroundColor(.white)
             )
     }
@@ -302,12 +343,13 @@ struct PCConsentStatusPill: View {
         HStack(spacing: 5) {
             Circle().fill(color).frame(width: 6, height: 6)
             Text(ConsentManagerViewModel.statusLabel(consent))
-                .font(.system(size: 11, weight: .semibold))
+                .pcText(theme, size: 11, weight: .semibold, lineHeight: 1.5)
                 .lineLimit(1)
         }
         .foregroundColor(color)
-        .padding(.horizontal, 9)
-        .padding(.vertical, 3)
+        // React's phone override of .pc-status-badge: 0.2rem by 0.4rem.
+        .padding(.horizontal, 6.4)
+        .padding(.vertical, 3.2)
         .background(color.opacity(0.12))
         .clipShape(Capsule())
         .fixedSize()
