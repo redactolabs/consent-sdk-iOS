@@ -128,7 +128,8 @@ enum PrivacyCenterSettingsResolver {
             grievanceCategories: grievanceCategories(raw["grievance_categories"]) ?? base.grievanceCategories,
             revokeConsentsOnErasure: revoke?.boolValue ?? (revoke?.isNull == true ? nil : base.revokeConsentsOnErasure),
             withdrawWarning: nullableText(raw["withdraw_warning"], fallback: base.withdrawWarning),
-            sessionTimeoutMinutes: sessionTimeout(raw["session_timeout_minutes"], fallback: base.sessionTimeoutMinutes)
+            sessionTimeoutMinutes: sessionTimeout(raw["session_timeout_minutes"], fallback: base.sessionTimeoutMinutes),
+            withdrawReasonEnabled: bool(raw["withdraw_reason_enabled"], fallback: base.withdrawReasonEnabled)
         )
     }
 
@@ -389,6 +390,7 @@ enum PrivacyCenterSettingsOverrides {
             record["revoke_consents_on_erasure"] = revoke.map(PCJSONValue.bool) ?? .null
         }
         put(&record, "withdraw_warning", portal.withdrawWarning)
+        put(&record, "withdraw_reason_enabled", portal.withdrawReasonEnabled)
         put(&record, "session_timeout_minutes", nullable: portal.sessionTimeoutMinutes)
         return record
     }

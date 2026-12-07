@@ -94,6 +94,10 @@ extension PrivacyCenterStore {
         copy(settings.portal.withdrawWarning).pcNonEmptyValue
     }
 
+    var isWithdrawReasonEnabled: Bool {
+        settings.portal.withdrawReasonEnabled
+    }
+
     // MARK: - Fetching
 
     /// Fetches the published settings in the current language once the

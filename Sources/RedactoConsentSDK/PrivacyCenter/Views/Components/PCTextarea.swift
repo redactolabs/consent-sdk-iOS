@@ -28,13 +28,13 @@ public struct PCTextarea: View {
             if let label {
                 Text(label)
                     .font(theme.font(size: 13, weight: .medium))
-                    .foregroundColor(theme.textSecondary)
+                    .foregroundColor(theme.text)
             }
             ZStack(alignment: .topLeading) {
                 if text.isEmpty {
                     Text(placeholder)
                         .font(theme.font(size: 15))
-                        .foregroundColor(theme.textTertiary)
+                        .foregroundColor(Color(hex: "#8F949B"))
                         .padding(.horizontal, 14)
                         .padding(.vertical, 12)
                         .allowsHitTesting(false)
@@ -50,10 +50,10 @@ public struct PCTextarea: View {
             }
             .background(theme.surfaceElevated)
             .overlay(
-                RoundedRectangle(cornerRadius: 8)
+                RoundedRectangle(cornerRadius: theme.controlRadius)
                     .stroke(theme.border, lineWidth: 1)
             )
-            .cornerRadius(8)
+            .cornerRadius(theme.controlRadius)
             .opacity(isDisabled ? 0.6 : 1)
         }
     }

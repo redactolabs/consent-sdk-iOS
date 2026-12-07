@@ -24,7 +24,18 @@ struct MessagesTab: View {
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 24)
                         } else if vm.messages.isEmpty {
-                            PCEmpty(title: PCStrings.noMessagesYet, subtitle: PCStrings.noMessagesYetSubtitle, icon: "bubble.left")
+                            VStack(spacing: 12) {
+                                Image(systemName: "doc.text.fill")
+                                    .font(.system(size: 40))
+                                    .foregroundColor(theme.textSecondary)
+                                    .opacity(0.3)
+                                    .accessibilityHidden(true)
+                                Text(PCStrings.noMessagesYet)
+                                    .font(theme.font(size: 13))
+                                    .foregroundColor(theme.textSecondary)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 48)
                         }
                         ForEach(vm.messages) { message in
                             MessageItemView(
@@ -49,6 +60,12 @@ struct MessagesTab: View {
             }
             MessageComposer(vm: vm, onAttach: { showAttachPicker = true })
         }
+        .background(theme.background)
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 16)
         .task { vm.startPolling() }
         .onDisappear { vm.stopPolling() }
         .sheet(isPresented: $showAttachPicker) {
@@ -86,10 +103,10 @@ struct MessagesTab: View {
         HStack(spacing: 8) {
             Text("🔒")
             Text(vm.isCaseFinalized ? PCStrings.caseFinalizedMessagesTooltip : PCStrings.secureMessagesNotice)
-                .font(theme.font(size: 12))
-            Spacer()
+                .font(theme.font(size: 13))
+                .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: { Task { await vm.fetchMessages(initial: false) } }) {
-                Image(systemName: "arrow.clockwise").font(theme.font(size: 13, weight: .semibold))
+                Image(systemName: "arrow.clockwise").font(.system(size: 14, weight: .medium)).padding(4)
             }
             .buttonStyle(.plain)
             .disabled(vm.isFetchingMessages)
@@ -97,7 +114,7 @@ struct MessagesTab: View {
         }
         .foregroundColor(Color(hex: "#1d4ed8"))
         .padding(.horizontal, 16)
-        .padding(.vertical, 8)
+        .padding(.vertical, 10)
         .background(Color(hex: "#eff6ff"))
         .overlay(Rectangle().fill(Color(hex: "#bfdbfe")).frame(height: 1), alignment: .bottom)
     }

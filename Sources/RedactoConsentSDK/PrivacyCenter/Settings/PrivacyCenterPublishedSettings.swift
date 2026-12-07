@@ -170,6 +170,7 @@ public struct PrivacyCenterPortalSettings: Equatable, Sendable {
     public var withdrawWarning: String?
     /// Nil never signs out for inactivity.
     public var sessionTimeoutMinutes: Int?
+    public var withdrawReasonEnabled: Bool = false
 }
 
 public struct PrivacyCenterLanguageSettings: Equatable, Sendable {

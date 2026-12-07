@@ -26,6 +26,7 @@ public struct PCSelect<Value: Hashable>: View {
     let label: String?
     let leadingIcon: String?
     let allOptionLabel: String?
+    let clearable: Bool
 
     @State private var isOpen = false
     @State private var anchor = PCPresentationAnchor()
@@ -36,7 +37,8 @@ public struct PCSelect<Value: Hashable>: View {
         placeholder: String,
         label: String? = nil,
         leadingIcon: String? = nil,
-        allOptionLabel: String? = nil
+        allOptionLabel: String? = nil,
+        clearable: Bool = false
     ) {
         self._selection = selection
         self.options = options
@@ -44,7 +46,10 @@ public struct PCSelect<Value: Hashable>: View {
         self.label = label
         self.leadingIcon = leadingIcon
         self.allOptionLabel = allOptionLabel
+        self.clearable = clearable
     }
+
+    private var showsClear: Bool { clearable && selection != nil }
 
     private var selectedLabel: String? {
         if let value = selection, let opt = options.first(where: { $0.value == value }) {
@@ -70,21 +75,27 @@ public struct PCSelect<Value: Hashable>: View {
             if let label {
                 Text(label)
                     .font(theme.font(size: 13, weight: .medium))
-                    .foregroundColor(theme.textSecondary)
+                    .foregroundColor(theme.text)
             }
             Button(action: open) {
                 HStack(spacing: 8) {
-                    if let leadingIcon {
+                    if leadingIcon == PCFilterIcon.selectIconName {
+                        PCFilterIcon(size: 12, strokeWidth: 1.8)
+                            .foregroundColor(theme.textSecondary)
+                    } else if let leadingIcon {
                         Image(systemName: leadingIcon)
                             .font(theme.font(size: 13, weight: .medium))
                             .foregroundColor(theme.textSecondary)
                     }
                     Text(selectedLabel ?? placeholder)
                         .font(theme.font(size: 15))
-                        .foregroundColor(selectedLabel == nil ? theme.textTertiary : theme.text)
+                        .foregroundColor(selectedLabel == nil ? theme.textSecondary : theme.text)
                         .lineLimit(1)
                         .truncationMode(.tail)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    if showsClear {
+                        Color.clear.frame(width: 24, height: 16)
+                    }
                     Image(systemName: "chevron.down")
                         .font(theme.font(size: 12, weight: .medium))
                         .foregroundColor(theme.textSecondary)
@@ -104,6 +115,20 @@ public struct PCSelect<Value: Hashable>: View {
             .buttonStyle(.plain)
             .accessibilityValue(selectedLabel ?? placeholder)
             .accessibilityHint(label ?? placeholder)
+            .overlay(alignment: .trailing) {
+                if showsClear {
+                    Button(action: { selection = nil }) {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 12, weight: .medium))
+                            .foregroundColor(theme.textSecondary)
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.trailing, 34)
+                    .accessibilityLabel(PCStrings.clearSelection)
+                }
+            }
         }
     }
 

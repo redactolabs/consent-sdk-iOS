@@ -34,7 +34,7 @@ struct OtpCodeField: View {
                 .frame(maxWidth: boxSize ?? .infinity)
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
-                        .stroke(Color(hex: "#D92D20"), lineWidth: hasError ? 1.5 : 0)
+                        .stroke(Color(hex: "#dc2626"), lineWidth: hasError ? 1.5 : 0)
                 )
                 .padding(.leading, index == groupGapBefore ? 8 : 0)
             }

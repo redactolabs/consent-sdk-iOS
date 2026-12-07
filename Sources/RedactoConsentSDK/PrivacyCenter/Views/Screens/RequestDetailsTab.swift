@@ -8,54 +8,66 @@ struct RequestDetailsTab: View {
     var body: some View {
         let caseRequest = vm.caseRequest
         ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                LazyVGrid(columns: [GridItem(.flexible(), alignment: .topLeading), GridItem(.flexible(), alignment: .topLeading)], alignment: .leading, spacing: 14) {
-                    field(PCStrings.requestType) { Text(vm.requestType).font(theme.font(size: 14, weight: .semibold)).foregroundColor(theme.text) }
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 14) {
+                    field(PCStrings.requestType) { Text(vm.requestType).font(theme.font(size: 13, weight: .semibold)).foregroundColor(theme.text) }
                     field(PCStrings.status) { PCBadge(vm.statusLabel, variant: caseStatusVariant(caseRequest.rawStatus ?? "")) }
                     field(PCStrings.createdAt) { dateValue(caseRequest.createdAt) }
                     if let completed = caseRequest.completedAt.pcNonEmpty {
                         field(PCStrings.completedAt) { dateValue(completed) }
                     }
                 }
-                .padding(14)
+                .padding(20)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .background(theme.surface)
-                .overlay(RoundedRectangle(cornerRadius: theme.panelRadius).stroke(theme.border, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: theme.panelRadius))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.border, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
 
                 if !vm.description.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(PCStrings.descriptionLabel).font(theme.font(size: 14, weight: .semibold)).foregroundColor(theme.text)
-                        Text(vm.description).font(theme.font(size: 14)).foregroundColor(theme.textSecondary)
+                        Text(PCStrings.descriptionLabel).font(theme.font(size: 13, weight: .semibold)).foregroundColor(theme.text)
+                        Text(vm.description).font(theme.font(size: 13)).foregroundColor(theme.textSecondary)
                     }
+                    .padding(20)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(theme.surface)
+                    .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.border, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 10))
                 }
 
                 if let details = caseRequest.requestDetails {
                     specifics(details)
                 }
             }
-            .padding(16)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 28)
         }
     }
 
     private func dateValue(_ iso: String?) -> some View {
-        Text(PrivacyCenterDateFormatters.formatDateTimeShort(iso))
-            .font(theme.font(size: 14, weight: .semibold))
+        Text(PrivacyCenterDateFormatters.formatDateShort(iso))
+            .font(theme.font(size: 13, weight: .medium))
             .foregroundColor(theme.text)
     }
 
     private func field<Content: View>(_ label: String, @ViewBuilder _ content: () -> Content) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(label).font(theme.font(size: 12, weight: .medium)).foregroundColor(theme.textSecondary)
+            Text(label).font(theme.font(size: 12, weight: .medium)).foregroundColor(theme.textSecondary).padding(.bottom, 2)
             content()
         }
     }
 
     @ViewBuilder
     private func specifics(_ details: CaseRequestDetails) -> some View {
-        Text(PCStrings.requestSpecifics)
-            .font(theme.font(size: 16, weight: .semibold))
-            .foregroundColor(theme.text)
-            .padding(.top, 4)
+        HStack(spacing: 12) {
+            Text(PCStrings.requestSpecifics.uppercased())
+                .font(theme.font(size: 12, weight: .bold))
+                .tracking(0.96)
+                .foregroundColor(theme.textSecondary)
+                .lineLimit(1)
+                .fixedSize()
+            Rectangle().fill(theme.border).frame(height: 1)
+        }
         if !details.purposes.isEmpty {
             VStack(alignment: .leading, spacing: 8) {
                 Text(PCStrings.purposesInvolved).font(theme.font(size: 14, weight: .semibold)).foregroundColor(theme.text)
@@ -119,14 +131,8 @@ struct RequestDetailsTab: View {
     }
 
     static func grievanceLabel(_ raw: String) -> String {
-        switch raw.lowercased() {
-        case "consent_violation": return PCStrings.grievanceConsentViolation
-        case "unlawful_processing": return PCStrings.grievanceUnlawfulProcessing
-        case "data_breach": return PCStrings.grievanceDataBreach
-        default:
-            let words = raw.replacingOccurrences(of: "_", with: " ").lowercased()
-            return words.prefix(1).uppercased() + words.dropFirst()
-        }
+        guard let range = raw.range(of: "_") else { return raw }
+        return raw.replacingCharacters(in: range, with: " ")
     }
 
     private func correctionRow(_ a: String, _ b: String, _ c: String, header: Bool) -> some View {

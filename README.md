@@ -17,14 +17,14 @@ In Xcode:
 1. Open **File > Add Package Dependencies...**
 2. Enter the repository URL:
    - `https://github.com/redactolabs/consent-sdk-ios.git`
-3. Select a release version (for example `2.4.2`).
+3. Select a release version (for example `2.6.0`).
 4. Add the `RedactoConsentSDK` product to your app target.
 
 Or via `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/redactolabs/consent-sdk-ios.git", from: "2.4.2")
+    .package(url: "https://github.com/redactolabs/consent-sdk-ios.git", from: "2.6.0")
 ]
 ```
 

@@ -24,7 +24,7 @@ public struct PCBadge: View {
                     .font(theme.font(size: 10, weight: .semibold))
             }
             Text(label)
-                .font(theme.font(size: 11, weight: .semibold))
+                .font(theme.font(size: 12, weight: .semibold))
                 .lineLimit(1)
                 .truncationMode(.tail)
                 .fixedSize(horizontal: true, vertical: false)
@@ -38,21 +38,21 @@ public struct PCBadge: View {
 
     private var backgroundColor: Color {
         switch variant {
-        case .success: return theme.badgeSuccessBg
-        case .error: return theme.badgeErrorBg
-        case .warning, .pending: return theme.badgeWarningBg
-        case .info: return theme.badgeInfoBg
+        case .success: return theme.success.opacity(0.1)
+        case .error: return theme.error.opacity(0.1)
+        case .warning, .pending: return theme.warning.opacity(0.1)
+        case .info: return theme.info.opacity(0.1)
         case .secondary: return theme.badgeSecondaryBg
         }
     }
 
     private var textColor: Color {
         switch variant {
-        case .success: return theme.badgeSuccessText
-        case .error: return theme.badgeErrorText
-        case .warning, .pending: return theme.badgeWarningText
-        case .info: return theme.badgeInfoText
-        case .secondary: return theme.badgeSecondaryText
+        case .success: return theme.success
+        case .error: return theme.error
+        case .warning, .pending: return theme.warning
+        case .info: return theme.info
+        case .secondary: return theme.text
         }
     }
 }

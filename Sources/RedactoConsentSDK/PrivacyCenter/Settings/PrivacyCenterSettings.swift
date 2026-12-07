@@ -188,6 +188,7 @@ public struct PrivacyCenterSettings: Sendable, Equatable {
         /// `.some(nil)` asks the data principal.
         public var revokeConsentsOnErasure: Bool??
         public var withdrawWarning: String?
+        public var withdrawReasonEnabled: Bool?
         /// `.some(nil)` never signs out for inactivity.
         public var sessionTimeoutMinutes: Int??
 
@@ -200,7 +201,8 @@ public struct PrivacyCenterSettings: Sendable, Equatable {
             grievanceCategories: [GrievanceType]? = nil,
             revokeConsentsOnErasure: Bool?? = nil,
             withdrawWarning: String? = nil,
-            sessionTimeoutMinutes: Int?? = nil
+            sessionTimeoutMinutes: Int?? = nil,
+            withdrawReasonEnabled: Bool? = nil
         ) {
             self.sections = sections
             self.welcomeEnabled = welcomeEnabled
@@ -210,6 +212,7 @@ public struct PrivacyCenterSettings: Sendable, Equatable {
             self.grievanceCategories = grievanceCategories
             self.revokeConsentsOnErasure = revokeConsentsOnErasure
             self.withdrawWarning = withdrawWarning
+            self.withdrawReasonEnabled = withdrawReasonEnabled
             self.sessionTimeoutMinutes = sessionTimeoutMinutes
         }
     }

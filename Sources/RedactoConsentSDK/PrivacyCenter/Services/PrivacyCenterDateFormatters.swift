@@ -40,7 +40,7 @@ enum PrivacyCenterDateFormatters {
         if let cached = cache[key] { return cached }
         let f = DateFormatter()
         f.locale = locale(for: language)
-        if let fixedEnglish, f.locale.identifier.hasPrefix("en_US") {
+        if let fixedEnglish {
             f.dateFormat = fixedEnglish
         } else {
             f.setLocalizedDateFormatFromTemplate(template)
@@ -96,7 +96,7 @@ enum PrivacyCenterDateFormatters {
     static func formatDateShort(_ iso: String?) -> String {
         guard let iso, !iso.isEmpty else { return "-" }
         guard let date = parse(iso) else { return iso }
-        return formatter(template: "dMMMyyyy", language: PCStrings.currentLanguage, fixedEnglish: "d MMM yyyy").string(from: date)
+        return formatter(template: "dMMMyyyy", language: "en", fixedEnglish: "d MMM yyyy").string(from: date)
     }
 
     /// "25 Nov 2026, 22:08" (Android `formatDateTimeShort`, case created/completed); "-" when absent.
@@ -136,8 +136,9 @@ enum PrivacyCenterDateFormatters {
     /// "Mar 24, 2:14 PM" (React `formatMessageTime`).
     static func formatMessageTime(_ iso: String?) -> String {
         guard let date = parse(iso) else { return iso ?? "" }
-        let day = formatter(template: "MMMd", language: PCStrings.currentLanguage, fixedEnglish: "MMM d").string(from: date)
-        return "\(day), \(formatTime(iso))"
+        let day = formatter(template: "MMMd", language: "en", fixedEnglish: "MMM d").string(from: date)
+        let time = formatter(template: "hmma", language: "en", fixedEnglish: "h:mm a").string(from: date)
+        return "\(day), \(time)"
     }
 
     /// Timeline group key, one per calendar day.
@@ -173,18 +174,11 @@ enum PrivacyCenterDateFormatters {
     /// dayjs `fromNow()`: "a few seconds ago", "5 minutes ago", "2 days ago".
     /// dayjs rounds each unit and steps up at its thresholds (44 seconds,
     /// 89 seconds, 44 minutes, 89 minutes, 21 hours, 35 hours, 25 days,
-    /// 45 days, 10 months, 17 months); English reads its own words, other
-    /// languages the system's phrase for the same unit and count.
+    /// 45 days, 10 months, 17 months), in the words of the dayjs locale React
+    /// loads for the language.
     static func relativeTime(_ iso: String?, now: Date = Date()) -> String {
         guard let date = parse(iso) else { return "" }
-        let bucket = DayjsRelative.bucket(from: date, to: now)
-        if PCStrings.currentLanguage == "en" || dayjsLocales[PCStrings.currentLanguage] == nil {
-            return bucket.english
-        }
-        let formatter = RelativeDateTimeFormatter()
-        formatter.locale = locale()
-        formatter.unitsStyle = .full
-        return formatter.localizedString(from: bucket.components)
+        return DayjsRelative.bucket(from: date, to: now).localized
     }
 
     /// React `formatTimeAgo`: the translated "Just now / 5m ago / 3h ago / 2d ago / 1w ago".
@@ -240,6 +234,25 @@ struct DayjsRelative: Equatable {
         return DayjsRelative(unit: years <= 1 ? .year : .years, count: years, isFuture: isFuture)
     }
 
+    var localized: String {
+        let count = ["count": String(count)]
+        let phrase: String
+        switch unit {
+        case .seconds: phrase = PCStrings.t("relativeTimeSeconds")
+        case .minute: phrase = PCStrings.t("relativeTimeMinute")
+        case .minutes: phrase = PCStrings.t("relativeTimeMinutes", vars: count)
+        case .hour: phrase = PCStrings.t("relativeTimeHour")
+        case .hours: phrase = PCStrings.t("relativeTimeHours", vars: count)
+        case .day: phrase = PCStrings.t("relativeTimeDay")
+        case .days: phrase = PCStrings.t("relativeTimeDays", vars: count)
+        case .month: phrase = PCStrings.t("relativeTimeMonth")
+        case .months: phrase = PCStrings.t("relativeTimeMonths", vars: count)
+        case .year: phrase = PCStrings.t("relativeTimeYear")
+        case .years: phrase = PCStrings.t("relativeTimeYears", vars: count)
+        }
+        return PCStrings.t(isFuture ? "relativeTimeFuture" : "relativeTimePast", vars: ["time": phrase])
+    }
+
     /// dayjs's `en` locale.
     var english: String {
         let phrase: String
@@ -257,25 +270,5 @@ struct DayjsRelative: Equatable {
         case .years: phrase = "\(count) years"
         }
         return isFuture ? "in \(phrase)" : "\(phrase) ago"
-    }
-
-    /// The same gap for the system's relative formatter.
-    var components: DateComponents {
-        let signed = isFuture ? 1 : -1
-        var c = DateComponents()
-        switch unit {
-        case .seconds: c.second = signed * max(count, 1)
-        case .minute: c.minute = signed
-        case .minutes: c.minute = signed * count
-        case .hour: c.hour = signed
-        case .hours: c.hour = signed * count
-        case .day: c.day = signed
-        case .days: c.day = signed * count
-        case .month: c.month = signed
-        case .months: c.month = signed * count
-        case .year: c.year = signed
-        case .years: c.year = signed * count
-        }
-        return c
     }
 }

@@ -98,27 +98,27 @@ public struct PCButton: View {
                         .font(theme.font(size: size == .compact ? 12 : 14, weight: .semibold))
                 }
                 Text(title)
-                    .font(theme.font(size: size == .compact ? 13 : 15, weight: .semibold))
+                    .font(theme.font(size: size == .compact ? 13 : 15, weight: .medium))
                 if let trailingIcon, !isLoading {
                     Image(systemName: trailingIcon)
                         .font(theme.font(size: size == .compact ? 12 : 14, weight: .semibold))
                 }
             }
             .foregroundColor(foregroundColor)
-            .padding(.horizontal, size == .compact ? 14 : 20)
-            .padding(.vertical, size == .compact ? 8 : 12)
-            .frame(minHeight: size == .compact ? 34 : 44)
+            .padding(.horizontal, size == .compact ? 10 : 14)
+            .padding(.vertical, size == .compact ? 5 : 7)
+            .frame(minHeight: size == .compact ? 32 : 36)
             .frame(maxWidth: fullWidth ? .infinity : nil)
             .background(backgroundColor)
             .overlay(
-                RoundedRectangle(cornerRadius: size == .compact ? 8 : 10)
+                RoundedRectangle(cornerRadius: theme.buttonRadius)
                     .stroke(borderColor, lineWidth: variant == .outline || variant == .secondary ? 1 : 0)
             )
-            .clipShape(RoundedRectangle(cornerRadius: size == .compact ? 8 : 10))
+            .clipShape(RoundedRectangle(cornerRadius: theme.buttonRadius))
             .opacity(isDisabled ? 0.5 : 1)
         }
         .disabled(isDisabled || isLoading)
-        .buttonStyle(.plain)
+        .buttonStyle(PCButtonUndimmedStyle())
     }
 
     private var foregroundColor: Color {
@@ -134,10 +134,10 @@ public struct PCButton: View {
     private var backgroundColor: Color {
         switch variant {
         case .primary: return theme.primary
-        case .outline: return theme.surfaceElevated
+        case .outline: return Color.clear
         case .ghost: return Color.clear
         case .destructive: return theme.error
-        case .secondary: return theme.background
+        case .secondary: return Color.clear
         }
     }
 
@@ -147,5 +147,12 @@ public struct PCButton: View {
         case .secondary: return theme.primary
         default: return Color.clear
         }
+    }
+}
+
+struct PCButtonUndimmedStyle: SwiftUI.ButtonStyle {
+    func makeBody(configuration: ButtonStyleConfiguration) -> some View {
+        configuration.label
+            .opacity(configuration.isPressed ? 0.85 : 1)
     }
 }

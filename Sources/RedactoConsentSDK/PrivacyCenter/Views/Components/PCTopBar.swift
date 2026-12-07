@@ -121,7 +121,11 @@ struct PCTopBar: View {
 
     private var languageButton: some View {
         Button(action: handleOpenLanguage) {
-            PCLanguagePill(code: store.language)
+            if onOpenMenu == nil {
+                PCLanguageSelectField(label: store.languageOptions.first { $0.code == store.language }?.label ?? store.language)
+            } else {
+                PCLanguagePill(code: store.language)
+            }
         }
         .buttonStyle(.plain)
         .background(PCPresentationAnchorView(anchor: languageAnchor))
@@ -315,8 +319,9 @@ struct PCAccountMenuCard: View {
                 .opacity(0.85)
             Text(store.displayOrgName.isEmpty ? "-" : store.displayOrgName)
                 .font(theme.font(size: 16, weight: .semibold))
+                .tracking(-0.16)
                 .foregroundColor(theme.text)
-                .lineLimit(1)
+                .lineLimit(3)
                 .truncationMode(.tail)
         }
         .padding(.horizontal, 18)
@@ -324,10 +329,11 @@ struct PCAccountMenuCard: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             LinearGradient(
-                colors: [theme.badgeSecondaryBg, theme.background],
+                colors: [theme.primary.opacity(0.06), theme.primary.opacity(0)],
                 startPoint: .topLeading,
                 endPoint: .bottomTrailing
             )
+            .background(theme.background)
         )
     }
 

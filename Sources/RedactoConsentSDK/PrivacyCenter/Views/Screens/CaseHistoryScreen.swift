@@ -111,8 +111,7 @@ public struct CaseHistoryScreen: View {
             HStack(spacing: 8) {
                 Text(PCStrings.filter)
                     .font(theme.font(size: 13, weight: .semibold))
-                Image(systemName: "funnel")
-                    .font(.system(size: 14, weight: .regular))
+                PCFilterIcon(size: 16)
             }
             .foregroundColor(theme.text)
             .padding(.horizontal, 14)
@@ -126,11 +125,11 @@ public struct CaseHistoryScreen: View {
 
     private var columns: [PCDataTableColumn] {
         [
-            PCDataTableColumn(id: "case_id", title: PCStrings.caseID, width: 150),
-            PCDataTableColumn(id: "request_type", title: PCStrings.requestType, width: 150),
-            PCDataTableColumn(id: "status", title: PCStrings.status, width: 120),
-            PCDataTableColumn(id: "created_at", title: PCStrings.submittedOn, width: 180),
-            PCDataTableColumn(id: "action", title: PCStrings.action, width: 100, alignment: .trailing),
+            PCDataTableColumn(id: "case_id", title: PCStrings.caseID),
+            PCDataTableColumn(id: "request_type", title: PCStrings.requestType),
+            PCDataTableColumn(id: "status", title: PCStrings.status),
+            PCDataTableColumn(id: "created_at", title: PCStrings.submittedOn),
+            PCDataTableColumn(id: "action", title: PCStrings.action, alignment: .trailing),
         ]
     }
 

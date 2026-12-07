@@ -15,7 +15,7 @@ struct PCNavDrawer: View {
         GeometryReader { proxy in
             ZStack(alignment: theme.isGlass ? .bottom : .leading) {
                 if isOpen {
-                    Color.black.opacity(0.4)
+                    Color.black.opacity(0.5)
                         .ignoresSafeArea()
                         .onTapGesture(perform: onClose)
                         .accessibilityHidden(true)

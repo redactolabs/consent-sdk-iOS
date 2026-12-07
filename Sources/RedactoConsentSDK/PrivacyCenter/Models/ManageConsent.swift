@@ -11,6 +11,7 @@ public struct ManageConsentRequest: Sendable, Equatable {
     public let nominatorContact: String?
     public let nominatorUuid: String?
     public let language: String?
+    public let withdrawalReason: String?
 
     public init(
         purposeUuid: String,
@@ -22,7 +23,8 @@ public struct ManageConsentRequest: Sendable, Equatable {
         dataElementUuids: [String]? = nil,
         nominatorContact: String? = nil,
         nominatorUuid: String? = nil,
-        language: String? = nil
+        language: String? = nil,
+        withdrawalReason: String? = nil
     ) {
         self.purposeUuid = purposeUuid
         self.contact = contact
@@ -34,6 +36,8 @@ public struct ManageConsentRequest: Sendable, Equatable {
         self.nominatorContact = nominatorContact.pcNonEmpty
         self.nominatorUuid = nominatorUuid.pcNonEmpty
         self.language = language.pcNonEmpty
+        let reason = withdrawalReason?.trimmingCharacters(in: .whitespacesAndNewlines)
+        self.withdrawalReason = action == .revoke ? reason.pcNonEmpty : nil
     }
 }
 
@@ -44,6 +48,7 @@ struct LegacyManageConsentBody: Encodable {
     let data_element_uuids: [String]?
     let product_uuid: String?
     let language: String?
+    let withdrawal_reason: String?
 }
 
 struct LegacyManageConsentResult: Decodable {
@@ -76,6 +81,11 @@ struct LedgerManageConsentBody: Encodable {
     let purposes: [LedgerPurposeSelection]
     let language: String?
     let nominator_uuid: String?
+    let meta_data: LedgerWithdrawalMetaData?
+}
+
+struct LedgerWithdrawalMetaData: Encodable, Equatable {
+    let withdrawal_reason: String
 }
 
 public struct GroupPurposesDetail: Codable, Sendable, Equatable {

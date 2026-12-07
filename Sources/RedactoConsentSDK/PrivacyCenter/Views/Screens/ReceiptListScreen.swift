@@ -70,8 +70,7 @@ public struct ReceiptListScreen: View {
             VStack(alignment: .leading, spacing: 8) {
                 VStack(alignment: .leading, spacing: 3) {
                     HStack(spacing: 6) {
-                        Image(systemName: "funnel")
-                            .font(.system(size: 12, weight: .medium))
+                        PCFilterIcon(size: 13, strokeWidth: 1.9)
                         Text(PCStrings.filterReceipts)
                             .font(theme.font(size: 13, weight: .semibold))
                     }
@@ -87,7 +86,7 @@ public struct ReceiptListScreen: View {
                         .frame(maxWidth: .infinity, minHeight: 32)
                         .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(PCButtonUndimmedStyle())
                 .disabled(!vm.hasActiveFilters)
                 .opacity(vm.hasActiveFilters ? 1 : 0.5)
             }
@@ -97,7 +96,8 @@ public struct ReceiptListScreen: View {
                 options: eventOptions,
                 placeholder: PCStrings.all,
                 label: PCStrings.event,
-                allOptionLabel: PCStrings.all
+                allOptionLabel: PCStrings.all,
+                clearable: true
             )
             PCSelect(
                 selection: $vm.datePreset,
@@ -105,7 +105,8 @@ public struct ReceiptListScreen: View {
                 placeholder: PCStrings.allTime,
                 label: PCStrings.dateRange,
                 leadingIcon: "calendar",
-                allOptionLabel: PCStrings.allTime
+                allOptionLabel: PCStrings.allTime,
+                clearable: true
             )
 
             if vm.datePreset == .custom {
@@ -215,11 +216,11 @@ public struct ReceiptListScreen: View {
     // MARK: - Table (React receiptColumns)
     private var columns: [PCDataTableColumn] {
         [
-            PCDataTableColumn(id: "event", title: PCStrings.event, width: 180),
-            PCDataTableColumn(id: "product", title: PCStrings.product, width: 190),
-            PCDataTableColumn(id: "date", title: PCStrings.date, width: 130),
-            PCDataTableColumn(id: "time", title: PCStrings.time, width: 100),
-            PCDataTableColumn(id: "download", title: PCStrings.download, width: 150, alignment: .trailing),
+            PCDataTableColumn(id: "event", title: PCStrings.event),
+            PCDataTableColumn(id: "product", title: PCStrings.product),
+            PCDataTableColumn(id: "date", title: PCStrings.date),
+            PCDataTableColumn(id: "time", title: PCStrings.time),
+            PCDataTableColumn(id: "download", title: PCStrings.download, alignment: .trailing),
         ]
     }
 
@@ -277,10 +278,10 @@ public struct ReceiptListScreen: View {
     /// React `EVENT_BADGE_VARIANT` and the `STATUS_COLORS` dot.
     private func eventStyle(_ receipt: Receipt) -> (dot: String, text: Color, background: Color) {
         switch receipt.eventType.uppercased() {
-        case "GRANTED": return ("#16a34a", theme.badgeSuccessText, theme.badgeSuccessBg)
-        case "WITHDRAWN", "EXPIRED": return ("#d97706", theme.badgeWarningText, theme.badgeWarningBg)
-        case "DECLINED": return ("#dc2626", theme.badgeErrorText, theme.badgeErrorBg)
-        default: return ("#2563eb", theme.badgeInfoText, theme.badgeInfoBg)
+        case "GRANTED": return ("#16a34a", theme.success, Color(red: 16 / 255, green: 185 / 255, blue: 129 / 255).opacity(0.1))
+        case "WITHDRAWN", "EXPIRED": return ("#d97706", theme.warning, Color(red: 245 / 255, green: 158 / 255, blue: 11 / 255).opacity(0.1))
+        case "DECLINED": return ("#dc2626", theme.error, Color(red: 239 / 255, green: 68 / 255, blue: 68 / 255).opacity(0.1))
+        default: return ("#2563eb", theme.info, Color(red: 59 / 255, green: 130 / 255, blue: 246 / 255).opacity(0.1))
         }
     }
 

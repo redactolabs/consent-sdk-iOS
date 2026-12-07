@@ -6,6 +6,24 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [2.6.0] - 2026-12-07
+
+### Added
+
+- `PCInput.isClearable`, `PCInput.isReadOnly`, `PCSelect.clearable` and `PrivacyCenterSettings.Portal.withdrawReasonEnabled`.
+
+### Changed
+
+- The Privacy Center matches React 11.8.0 on the points QA's 7 Dec retest found:
+  - Request submitted, case details, messages and the notifications page follow React's layout, with "Back to manage consent" above the notification counts.
+  - The request form uses React's request type and field order, product chips, a compact grievance list, one Submit button and one upload box.
+  - The Export dialog, toasts (top right, solid green, white text), empty tables ("No Data"), pagination and the session-expired screen follow React.
+  - The default palette, error and warning colours, placeholders, badges, and 36 pt buttons and inputs with smaller corners follow React.
+  - Translations match React in every language, dates follow React's patterns and the Privacy Center supports Dynamic Type.
+- Revoking a consent asks "Are you sure?" with an optional "Reason for revoking" box, as React 11.8.0 does, and sends it as `withdrawal_reason`.
+
+## [2.5.0] - 2026-12-06
+
 ### Added
 
 - `data_element_layout` on the served appearance: with `show_data_element_controls: false`, `"list"` puts each of a purpose's data elements on its own line after a `•` bullet, in the same order, text and inset as the comma-separated line, and a wrapped name stays indented after its bullet. Each line keeps the required marker and the talkback highlight, and VoiceOver reads the name, a mandatory one said so, without the bullet. A purpose's tick grants the same data elements in either layout. `"comma"`, absent or anything else keeps the one comma-separated line, and the key is ignored while the data elements keep their ticks, so every published notice renders as it did.

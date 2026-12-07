@@ -69,79 +69,121 @@ extension DSRFormScreen {
         .background(theme.background)
     }
 
-    // MARK: - Success (Android DsrSuccessScreen)
+    // MARK: - Success (React RequestSubmit)
 
     var successView: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(alignment: .center, spacing: 8) {
-                Circle()
-                    .fill(theme.badgeSuccessBg)
-                    .frame(width: 40, height: 40)
-                    .overlay(Image(systemName: "checkmark.circle.fill").font(theme.font(size: 22)).foregroundColor(theme.success))
-                Text(PCStrings.requestSubmittedSuccessfully)
-                    .font(theme.font(size: 18, weight: .semibold))
-                    .foregroundColor(theme.text)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            Text(PCStrings.thankYouForSubmittingYourRequest)
-                .font(theme.font(size: 13))
-                .foregroundColor(theme.textSecondary)
-            if let submitted = vm.submittedCase {
-                VStack(alignment: .leading, spacing: 4) {
-                    if !submitted.productName.isEmpty {
-                        Text(submitted.productName)
-                            .font(theme.font(size: 13, weight: .medium))
+        VStack(spacing: 20) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(alignment: .top, spacing: 14) {
+                    // React's 40 px box has no visible fill (its tint is invalid CSS), so only the tick shows.
+                    SubmittedTick()
+                        .frame(width: SubmittedTick.size, height: SubmittedTick.size)
+                        .frame(width: SubmittedTick.boxSize, height: SubmittedTick.boxSize)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(PCStrings.requestSubmittedSuccessfully)
+                            .font(theme.font(size: 16, weight: .semibold))
+                            .foregroundColor(theme.text)
+                            .padding(.bottom, 4)
+                        Text("\(PCStrings.thankYouForSubmittingYourRequest).")
+                            .font(theme.font(size: 14, weight: .medium))
                             .foregroundColor(theme.textSecondary)
+                        if let submitted = vm.submittedCase {
+                            VStack(alignment: .leading, spacing: 4) {
+                                if !submitted.productName.isEmpty {
+                                    Text(submitted.productName)
+                                        .font(theme.font(size: 14, weight: .medium))
+                                        .foregroundColor(theme.text)
+                                }
+                                Text("\(PCStrings.caseID): \(submitted.caseId)")
+                                    .font(theme.font(size: 16, weight: .bold))
+                                    .foregroundColor(theme.primary)
+                                    .textSelection(.enabled)
+                                Text("\(PCStrings.saveThisID).")
+                                    .font(theme.font(size: 12, weight: .medium))
+                                    .foregroundColor(theme.textSecondary)
+                            }
+                            .padding(8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(theme.surface)
+                            .overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.border, lineWidth: 1))
+                            .clipShape(RoundedRectangle(cornerRadius: 6))
+                            .padding(.top, 16)
+                        }
+                        HStack(alignment: .top, spacing: 8) {
+                            Image(systemName: "envelope")
+                                .font(theme.font(size: 14))
+                                .foregroundColor(theme.textSecondary)
+                                .padding(.top, 2)
+                            Text("\(PCStrings.confirmationSentTo): \(vm.contact)")
+                                .font(theme.font(size: 12, weight: .medium))
+                                .foregroundColor(theme.textSecondary)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 8)
+                        .background(theme.surface)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        .padding(.top, 16)
+                        Text("\(PCStrings.processRequest).")
+                            .font(theme.font(size: 12, weight: .medium))
+                            .foregroundColor(theme.textSecondary)
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
+                            .padding(.top, 16)
+                        if vm.revokeConsentOnFulfilment {
+                            Text(PCStrings.erasureConsentRevokeNotice(vm.erasurePurposeSummary))
+                                .font(theme.font(size: 12, weight: .medium))
+                                .foregroundColor(theme.text)
+                                .padding(8)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .background(theme.warning.opacity(0.1))
+                                .overlay(RoundedRectangle(cornerRadius: 6).stroke(theme.warning, lineWidth: 1))
+                                .clipShape(RoundedRectangle(cornerRadius: 6))
+                                .padding(.top, 16)
+                        }
                     }
-                    Text("\(PCStrings.caseID): \(submitted.caseId)")
-                        .font(theme.font(size: 14, weight: .bold))
-                        .foregroundColor(theme.text)
-                        .textSelection(.enabled)
-                    Text(PCStrings.saveThisID)
-                        .font(theme.font(size: 12))
-                        .foregroundColor(theme.textSecondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                .padding(8)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(theme.surface)
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
-                .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            HStack(alignment: .center, spacing: 8) {
-                Image(systemName: "envelope").font(theme.font(size: 14)).foregroundColor(theme.textSecondary)
-                Text("\(PCStrings.confirmationSentTo): \(vm.contact)")
-                    .font(theme.font(size: 12))
-                    .foregroundColor(theme.textSecondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .padding(8)
-            .background(theme.surface)
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            Text(PCStrings.processRequest)
-                .font(theme.font(size: 12))
-                .foregroundColor(theme.textSecondary)
-            if vm.revokeConsentOnFulfilment {
-                Text(PCStrings.erasureConsentRevokeNotice(vm.erasurePurposeSummary))
-                    .font(theme.font(size: 12, weight: .medium))
-                    .foregroundColor(theme.badgeInfoText)
-                    .padding(10)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(theme.badgeInfoBg)
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
-            }
-            HStack {
-                Spacer()
-                PCButton(PCStrings.backToHome, fullWidth: false) {
+                PCButton(PCStrings.backToHome, fullWidth: true) {
                     vm.reset()
                     onBack?()
                 }
-                Spacer()
+            }
+            .padding(16)
+            .background(theme.background)
+            .overlay(RoundedRectangle(cornerRadius: 12).stroke(theme.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            Text("\(PCStrings.yourDataIsSafeWithUs).")
+                .font(theme.font(size: 12, weight: .medium))
+                .foregroundColor(theme.textTertiary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+        }
+        .padding(.top, 16)
+    }
+}
+
+/// React's greenTick.svg: a green disc with a thin white tick.
+private struct SubmittedTick: View {
+    static let size: CGFloat = 24
+    static let boxSize: CGFloat = 40
+    /// The svg's grid: the tick's points below are in these units.
+    private static let grid: CGFloat = 28
+    private static let green = Color(red: 0, green: 180 / 255, blue: 29 / 255)
+
+    var body: some View {
+        GeometryReader { proxy in
+            let unit = min(proxy.size.width, proxy.size.height) / Self.grid
+            ZStack {
+                Circle().fill(Self.green)
+                Path { path in
+                    path.move(to: CGPoint(x: 10 * unit, y: 14.83 * unit))
+                    path.addLine(to: CGPoint(x: 12.14 * unit, y: 17 * unit))
+                    path.addLine(to: CGPoint(x: 18 * unit, y: 11 * unit))
+                }
+                .stroke(Color.white, style: StrokeStyle(lineWidth: 1.63 * unit, lineCap: .round, lineJoin: .round))
             }
         }
-        .padding(20)
-        .background(theme.background)
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(theme.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 16))
-        .padding(.top, 8)
     }
 }

@@ -72,90 +72,101 @@ struct PCPaginationBar: View {
                 } label: {
                     HStack(spacing: 4) {
                         Text("\(pageSize)").font(theme.font(size: 13, weight: .medium))
+                        Spacer(minLength: 0)
                         Image(systemName: "chevron.down").font(theme.font(size: 10, weight: .semibold))
                     }
                     .foregroundColor(theme.text)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 6)
+                    .padding(.horizontal, 8)
+                    .frame(width: Self.pageSizeBoxWidth, height: 32)
                     .overlay(RoundedRectangle(cornerRadius: theme.controlRadius).stroke(theme.border, lineWidth: 1))
                 }
+                Spacer(minLength: 0)
             }
-            HStack(spacing: 8) {
+            // React centres "Page X of Y" and its four buttons on a line of their own.
+            HStack(spacing: 12) {
                 Text(PCStrings.pageOf(currentPage, total: max(totalPages, 1)))
                     .font(theme.font(size: 13))
                     .foregroundColor(theme.textSecondary)
-                pageButton("chevron.left.2", PCStrings.goToFirstPage, enabled: currentPage > 1) { onPage(1) }
-                pageButton("chevron.left", PCStrings.goToPreviousPage, enabled: currentPage > 1) { onPage(currentPage - 1) }
-                pageButton("chevron.right", PCStrings.goToNextPage, enabled: currentPage < totalPages) { onPage(currentPage + 1) }
-                pageButton("chevron.right.2", PCStrings.goToLastPage, enabled: currentPage < totalPages) { onPage(totalPages) }
+                HStack(spacing: 4) {
+                    pageButton("chevron.left.2", PCStrings.goToFirstPage, enabled: currentPage > 1) { onPage(1) }
+                    pageButton("chevron.left", PCStrings.goToPreviousPage, enabled: currentPage > 1) { onPage(currentPage - 1) }
+                    pageButton("chevron.right", PCStrings.goToNextPage, enabled: currentPage < totalPages) { onPage(currentPage + 1) }
+                    pageButton("chevron.right.2", PCStrings.goToLastPage, enabled: currentPage < totalPages) { onPage(totalPages) }
+                }
             }
+            .frame(maxWidth: .infinity, alignment: .center)
         }
-        .frame(maxWidth: .infinity)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.vertical, 6)
     }
+
+    /// React AdvancedTablePagination's sizes: a 56 px page-size box, 22 px page buttons.
+    private static let pageSizeBoxWidth: CGFloat = 56
+    private static let pageButtonSize: CGFloat = 22
 
     private func pageButton(_ icon: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
         Button(action: action) {
             Image(systemName: icon)
-                .font(theme.font(size: 12, weight: .bold))
+                .font(theme.font(size: 10, weight: .semibold))
                 .foregroundColor(theme.text)
-                .frame(width: 32, height: 32)
+                .frame(width: Self.pageButtonSize, height: Self.pageButtonSize)
                 .background(theme.surfaceElevated)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 8))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PCButtonUndimmedStyle())
         .disabled(!enabled)
-        .opacity(enabled ? 1 : 0.4)
+        .opacity(enabled ? 1 : 0.5)
         .accessibilityLabel(label)
     }
 }
 
-/// The toast React raises, as a banner along the top.
+/// The toast React raises: a solid colour block with white text, no icon.
 struct PCToastView: View {
+    /// React's toast container sits this far from the top and the right.
+    static let margin: CGFloat = 20
+
     @Environment(\.privacyCenterTheme) private var theme
     let toast: PCToastMessage
 
     var body: some View {
-        HStack(alignment: .top, spacing: 8) {
-            Image(systemName: icon)
-                .font(theme.font(size: 14, weight: .semibold))
-            Text(toast.text)
-                .font(theme.font(size: 13, weight: .medium))
-                .multilineTextAlignment(.leading)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .foregroundColor(foreground)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background(background)
-        .clipShape(RoundedRectangle(cornerRadius: 10))
-        .shadow(color: Color.black.opacity(0.12), radius: 8, x: 0, y: 4)
-        .padding(.horizontal, 16)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var icon: String {
-        switch toast.kind {
-        case .success: return "checkmark.circle.fill"
-        case .error: return "exclamationmark.circle.fill"
-        case .info: return "info.circle.fill"
-        }
-    }
-
-    private var foreground: Color {
-        switch toast.kind {
-        case .success: return theme.badgeSuccessText
-        case .error: return theme.badgeErrorText
-        case .info: return theme.badgeInfoText
-        }
+        Text(toast.text)
+            .font(theme.font(size: 14, weight: .medium))
+            .foregroundColor(.white)
+            .multilineTextAlignment(.center)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
+            .frame(minWidth: 200)
+            .background(background)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .shadow(color: Color.black.opacity(0.1), radius: 15, x: 0, y: 10)
+            .padding(.horizontal, Self.margin)
+            .accessibilityElement(children: .combine)
     }
 
     private var background: Color {
         switch toast.kind {
-        case .success: return theme.badgeSuccessBg
-        case .error: return theme.badgeErrorBg
-        case .info: return theme.badgeInfoBg
+        case .success: return Color(red: 16 / 255, green: 185 / 255, blue: 129 / 255)
+        case .error: return Color(red: 239 / 255, green: 68 / 255, blue: 68 / 255)
+        case .info: return Color(red: 59 / 255, green: 130 / 255, blue: 246 / 255)
+        }
+    }
+}
+
+extension View {
+    /// Shows `toast` where React does: top right, over the header, sliding in from the right.
+    func pcToast(_ toast: PCToastMessage?, onTap: @escaping () -> Void) -> some View {
+        overlay(alignment: .topTrailing) {
+            ZStack {
+                if let toast = toast {
+                    PCToastView(toast: toast)
+                        .padding(.top, PCToastView.margin)
+                        .transition(.move(edge: .trailing).combined(with: .opacity))
+                        .onTapGesture(perform: onTap)
+                }
+            }
+            .animation(.easeInOut(duration: 0.2), value: toast)
         }
     }
 }

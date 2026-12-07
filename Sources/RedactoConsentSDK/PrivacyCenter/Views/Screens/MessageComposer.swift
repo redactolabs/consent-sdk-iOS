@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Android MessageComposer: pending-upload pill, a one-line field that grows
-/// to five lines, round attach and send buttons, and the secure footer.
+/// React MessageComposer: pending-upload pill, a three-line box, then
+/// "Attach file" and "Send", and the secure footer under a divider.
 struct MessageComposer: View {
     @Environment(\.privacyCenterTheme) private var theme
     @ObservedObject var vm: CaseDetailsViewModel
@@ -11,58 +11,66 @@ struct MessageComposer: View {
     private var isAttachDisabled: Bool { vm.isUploading || vm.isSendingMessage || vm.isCaseFinalized }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 0) {
             if let pending = vm.pendingUpload {
                 pendingPill(pending)
+                    .padding(.horizontal, 16)
+                    .padding(.top, 8)
             }
-            HStack(alignment: .bottom, spacing: 8) {
-                field
-                roundButton(
-                    icon: "paperclip",
-                    label: PCStrings.attachFile,
-                    background: theme.surface,
-                    tint: theme.text,
+            field
+                .padding(.horizontal, 16)
+                .padding(.top, 12)
+            HStack {
+                PCButton(
+                    PCStrings.attachFile,
+                    variant: .outline,
+                    size: .compact,
+                    fullWidth: false,
                     isLoading: isAttachLoading,
                     isDisabled: isAttachDisabled,
+                    leadingIcon: "paperclip",
                     action: onAttach
                 )
-                roundButton(
-                    icon: "paperplane.fill",
-                    label: PCStrings.send,
-                    background: vm.canSend ? theme.primary : theme.border,
-                    tint: vm.canSend ? theme.primaryText : theme.textTertiary,
+                Spacer()
+                PCButton(
+                    PCStrings.send,
+                    size: .compact,
+                    fullWidth: false,
                     isLoading: vm.isSendingMessage,
                     isDisabled: !vm.canSend,
+                    trailingIcon: "paperplane.fill",
                     action: { Task { await vm.sendMessage() } }
                 )
-                .scaleEffect(vm.canSend ? 1 : 0.92)
-                .animation(.easeOut(duration: 0.16), value: vm.canSend)
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
             Text(PCStrings.messagesSecureFooter)
                 .font(theme.font(size: 12))
-                .foregroundColor(theme.textTertiary)
+                .foregroundColor(theme.textSecondary)
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
+                .padding(6)
+                .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .top)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
         .background(theme.background)
-        .shadow(color: Color.black.opacity(0.08), radius: 4, x: 0, y: -2)
+        .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .top)
     }
 
     private var field: some View {
         TextField(
             vm.isCaseFinalized ? PCStrings.caseFinalizedMessagesTooltip : PCStrings.writeMessagePlaceholder,
             text: $vm.draftMessage,
+            prompt: Text(vm.isCaseFinalized ? PCStrings.caseFinalizedMessagesTooltip : PCStrings.writeMessagePlaceholder)
+                .foregroundColor(theme.textSecondary),
             axis: .vertical
         )
-        .lineLimit(1...5)
-        .font(theme.font(size: 15))
+        .lineLimit(3...6)
+        .font(theme.font(size: 13))
         .foregroundColor(theme.text)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 12)
-        .frame(minHeight: 48)
-        .background(theme.background)
-        .overlay(RoundedRectangle(cornerRadius: theme.panelRadius).stroke(theme.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: theme.panelRadius))
+        .padding(8)
+        .background(Color.clear)
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
         .disabled(vm.isCaseFinalized || vm.isSendingMessage)
         .opacity(vm.isCaseFinalized ? 0.6 : 1)
     }
@@ -91,30 +99,5 @@ struct MessageComposer: View {
         .overlay(RoundedRectangle(cornerRadius: theme.controlRadius).stroke(theme.info, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: theme.controlRadius))
         .padding(.bottom, 4)
-    }
-
-    private func roundButton(
-        icon: String,
-        label: String,
-        background: Color,
-        tint: Color,
-        isLoading: Bool,
-        isDisabled: Bool,
-        action: @escaping () -> Void
-    ) -> some View {
-        Button(action: action) {
-            ZStack {
-                Circle().fill(background)
-                if isLoading {
-                    ProgressView().tint(tint).scaleEffect(0.8)
-                } else {
-                    Image(systemName: icon).font(theme.font(size: 18, weight: .medium)).foregroundColor(tint)
-                }
-            }
-            .frame(width: 48, height: 48)
-        }
-        .buttonStyle(.plain)
-        .disabled(isDisabled || isLoading)
-        .accessibilityLabel(label)
     }
 }

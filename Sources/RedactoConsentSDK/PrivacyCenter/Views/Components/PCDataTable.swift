@@ -3,7 +3,6 @@ import SwiftUI
 struct PCDataTableColumn: Identifiable {
     let id: String
     let title: String
-    let width: CGFloat
     var alignment: Alignment = .leading
 }
 
@@ -19,12 +18,10 @@ struct PCDataTable<Row: Identifiable, Cell: View>: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ScrollView(.horizontal, showsIndicators: false) {
-                VStack(alignment: .leading, spacing: 0) {
-                    header
-                    ForEach(rows) { row in
-                        rowView(row)
-                    }
+            ViewThatFits(in: .horizontal) {
+                grid
+                ScrollView(.horizontal, showsIndicators: false) {
+                    grid
                 }
             }
             if rows.isEmpty {
@@ -37,55 +34,81 @@ struct PCDataTable<Row: Identifiable, Cell: View>: View {
         .clipShape(RoundedRectangle(cornerRadius: 7))
     }
 
-    private var header: some View {
-        HStack(spacing: 0) {
-            ForEach(columns) { column in
-                Text(column.title)
-                    .font(theme.font(size: 13, weight: .semibold))
-                    .foregroundColor(theme.text)
-                    .lineLimit(1)
-                    .padding(14)
-                    .frame(width: column.width, alignment: column.alignment)
+    private var grid: some View {
+        Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
+            GridRow {
+                ForEach(columns) { column in
+                    Text(column.title)
+                        .font(theme.font(size: 13, weight: .semibold))
+                        .foregroundColor(theme.text)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: column.alignment)
+                        .background(theme.surface)
+                        .accessibilityAddTraits(.isHeader)
+                }
+            }
+            divider
+            ForEach(rows) { row in
+                GridRow {
+                    ForEach(columns) { column in
+                        rowCell(row, column)
+                    }
+                }
+                divider
             }
         }
-        .background(theme.surface)
-        .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .bottom)
-        .accessibilityElement(children: .contain)
-        .accessibilityAddTraits(.isHeader)
+    }
+
+    private var divider: some View {
+        Rectangle()
+            .fill(theme.border)
+            .frame(height: 1)
+            .gridCellUnsizedAxes(.horizontal)
     }
 
     @ViewBuilder
-    private func rowView(_ row: Row) -> some View {
-        let cells = HStack(alignment: .center, spacing: 0) {
-            ForEach(columns) { column in
-                cell(row, column)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 12)
-                    .frame(width: column.width, alignment: column.alignment)
-            }
-        }
-        .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .bottom)
+    private func rowCell(_ row: Row, _ column: PCDataTableColumn) -> some View {
+        let content = cell(row, column)
+            .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: column.alignment)
         if let onRowTap {
-            Button(action: { onRowTap(row) }) {
-                cells.contentShape(Rectangle())
+            Button { onRowTap(row) } label: {
+                content.contentShape(Rectangle())
             }
             .buttonStyle(.plain)
         } else {
-            cells
+            content
         }
     }
 
-    /// React's empty cell: a list glyph over "No Data".
+    /// React's empty cell: three grey bars over "No Data".
     private var empty: some View {
-        VStack(spacing: 8) {
-            Image(systemName: "list.bullet.rectangle")
-                .font(.system(size: 44, weight: .light))
+        VStack(spacing: 0) {
+            PCNoDataGlyph()
                 .foregroundColor(theme.textTertiary)
+                .opacity(0.5)
+                .padding(.bottom, 14)
+                .accessibilityHidden(true)
             Text(PCStrings.noData)
                 .font(theme.font(size: 15, weight: .semibold))
-                .foregroundColor(theme.text)
+                .foregroundColor(theme.textSecondary)
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 32)
+        .padding(.vertical, 40)
+    }
+}
+
+struct PCNoDataGlyph: View {
+    var body: some View {
+        VStack(spacing: 5.3) {
+            ForEach(0..<3, id: \.self) { _ in
+                RoundedRectangle(cornerRadius: 2.7).frame(width: 48, height: 10.7)
+            }
+        }
+        .frame(width: 64, height: 64)
     }
 }

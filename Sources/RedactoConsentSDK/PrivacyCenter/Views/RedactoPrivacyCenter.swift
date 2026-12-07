@@ -5,6 +5,7 @@ public struct RedactoPrivacyCenter: View {
     public typealias OnBackBehavior = PrivacyCenterStore.OnBackBehavior
 
     @StateObject private var store: PrivacyCenterStore
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     private let accessToken: String
     private let refreshToken: String
     private let eventHandlers: PrivacyCenterEventHandlers
@@ -123,7 +124,7 @@ public struct RedactoPrivacyCenter: View {
         PrivacyCenterContent()
             .modifier(PCLayoutDirection(rightToLeft: store.isRightToLeft))
             .environmentObject(store)
-            .environment(\.privacyCenterTheme, store.theme)
+            .environment(\.privacyCenterTheme, store.theme.scaled(for: dynamicTypeSize))
             // A host that prefers the other scheme would otherwise win for the
             // system-drawn parts (placeholders, bars): pin them to our theme.
             .environment(\.colorScheme, store.themeMode == .dark ? .dark : .light)
@@ -207,15 +208,6 @@ struct PrivacyCenterContent: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .overlay(alignment: .top) {
-                if let toast = store.toast {
-                    PCToastView(toast: toast)
-                        .padding(.top, 8)
-                        .transition(.move(edge: .top).combined(with: .opacity))
-                        .onTapGesture { store.toast = nil }
-                }
-            }
-            .animation(.easeInOut(duration: 0.2), value: store.toast)
 
             PCSettingsFooter()
         }
@@ -225,6 +217,7 @@ struct PrivacyCenterContent: View {
                 PCNavDrawer(isOpen: isMenuOpen, onClose: handleCloseMenu)
             }
         }
+        .pcToast(store.toast) { store.toast = nil }
         .onChange(of: showsNav) { shows in
             if !shows { isMenuOpen = false }
         }
@@ -302,18 +295,18 @@ struct PCSessionExpiredView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: 28) {
                 Circle()
                     .fill(theme.primary.opacity(0.08))
-                    .frame(width: 140, height: 140)
+                    .frame(width: 168, height: 168)
                     .overlay(
                         Image(systemName: "clock")
-                            .font(theme.font(size: 56, weight: .light))
+                            .font(theme.font(size: 72, weight: .light))
                             .foregroundColor(theme.primary)
                     )
                 VStack(spacing: 8) {
                     Text(PCStrings.sessionExpiredTitle)
-                        .font(theme.font(size: 20, weight: .bold))
+                        .font(theme.font(size: 24, weight: .bold))
                         .foregroundColor(theme.text)
                         .multilineTextAlignment(.center)
                     Text(PCStrings.sessionExpiredDescription)
@@ -351,10 +344,10 @@ struct PCNoDataView: View {
 
     var body: some View {
         ScrollView {
-            VStack(spacing: 20) {
+            VStack(spacing: 28) {
                 Circle()
                     .fill(theme.primary.opacity(0.08))
-                    .frame(width: 140, height: 140)
+                    .frame(width: 168, height: 168)
                     .overlay(
                         Image(systemName: "tray")
                             .font(theme.font(size: 52, weight: .light))
@@ -362,7 +355,7 @@ struct PCNoDataView: View {
                     )
                 VStack(spacing: 8) {
                     Text(PCStrings.noDataTitle)
-                        .font(theme.font(size: 20, weight: .bold))
+                        .font(theme.font(size: 24, weight: .bold))
                         .foregroundColor(theme.text)
                         .multilineTextAlignment(.center)
                     Text(PCStrings.noDataDescription)

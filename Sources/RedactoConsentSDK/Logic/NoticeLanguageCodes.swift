@@ -40,7 +40,7 @@ enum NoticeLanguageCodes {
         "Gujarati": "ગુજરાતી (Gujarati)",
         "Hindi": "हिन्दी (Hindi)",
         "Kannada": "ಕನ್ನಡ (Kannada)",
-        "Kashmiri": "كٲشُر (Kashmiri)",
+        "Kashmiri": "\u{200E}كٲشُر (Kashmiri)",
         "Goan Konkani": "कोंकणी (Goan Konkani)",
         "Maithili": "मैथिली (Maithili)",
         "Malayalam": "മലയാളം (Malayalam)",
@@ -51,10 +51,10 @@ enum NoticeLanguageCodes {
         "Punjabi": "ਪੰਜਾਬੀ (Punjabi)",
         "Sanskrit": "संस्कृतम् (Sanskrit)",
         "Santali": "ᱥᱟᱱᱛᱟᱲᱤ (Santali)",
-        "Sindhi": "سنڌي (Sindhi)",
+        "Sindhi": "\u{200E}سنڌي (Sindhi)",
         "Tamil": "தமிழ் (Tamil)",
         "Telugu": "తెలుగు (Telugu)",
-        "Urdu": "اردو (Urdu)",
+        "Urdu": "\u{200E}اردو (Urdu)",
     ]
 
     private static let knownCodes = Set(nameToBcp47.values)

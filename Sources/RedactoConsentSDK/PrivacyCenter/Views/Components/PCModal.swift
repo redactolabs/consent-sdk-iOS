@@ -7,6 +7,7 @@ import UIKit
 struct PCModal<Content: View, Footer: View>: View {
     @Environment(\.privacyCenterTheme) private var theme
     let title: String
+    var subtitle: String? = nil
     let onClose: () -> Void
     @ViewBuilder let content: () -> Content
     @ViewBuilder let footer: () -> Footer
@@ -14,11 +15,19 @@ struct PCModal<Content: View, Footer: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
-                Text(title)
-                    .font(theme.font(size: 18, weight: .semibold))
-                    .foregroundColor(theme.text)
-                    .accessibilityAddTraits(.isHeader)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(theme.font(size: subtitle == nil ? 18 : 15, weight: .semibold))
+                        .foregroundColor(theme.text)
+                        .accessibilityAddTraits(.isHeader)
+                    if let subtitle {
+                        Text(subtitle)
+                            .font(theme.font(size: 12))
+                            .foregroundColor(theme.textSecondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
                 Button(action: onClose) {
                     Image(systemName: "xmark")
                         .font(theme.font(size: 16, weight: .semibold))
@@ -47,7 +56,7 @@ struct PCModal<Content: View, Footer: View>: View {
             .background(theme.surface)
         }
         .background(theme.background)
-        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
         .shadow(color: Color.black.opacity(0.18), radius: 16, x: 0, y: 6)
     }
 
@@ -127,7 +136,7 @@ private struct PCDialogLayer<Dialog: View>: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                Color.black.opacity(0.4)
+                Color.black.opacity(0.5)
                     .ignoresSafeArea()
                     .onTapGesture(perform: onDismiss)
                     .accessibilityHidden(true)

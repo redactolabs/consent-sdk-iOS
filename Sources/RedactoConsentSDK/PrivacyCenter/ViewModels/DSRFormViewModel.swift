@@ -568,8 +568,8 @@ public final class DSRFormViewModel: ObservableObject {
     // MARK: - Documents
 
     public func uploadDocument(fileData: Data, filename: String, mimeType: String) async {
-        if let problem = PCUploadValidation.problem(size: fileData.count, mimeType: mimeType) {
-            store.showToast(problem, kind: .error)
+        if PCUploadValidation.problem(size: fileData.count, mimeType: mimeType) != nil {
+            store.showToast(PCStrings.failedToUploadFile(filename), kind: .error)
             return
         }
         isUploading = true

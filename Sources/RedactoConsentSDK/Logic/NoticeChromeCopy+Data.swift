@@ -71,7 +71,7 @@ extension NoticeChromeCopy {
             hintNothingChosen: "নিশ্চিত করতে অন্তত একটি উদ্দেশ্য নির্বাচন করুন।",
             hintNothingEngaged: "আপনি যে পণ্যে সম্মতি দিচ্ছেন তার একটি উদ্দেশ্য নির্বাচন করুন বা পরিবর্তন করুন।",
             hintRequiredOutstanding: "নিশ্চিত করতে আবশ্যক উদ্দেশ্যগুলি গ্রহণ করুন।",
-            nonRevocableReason: "এই সম্মতি প্রত্যাহার করা যায় না, তাই প্রত্যাহারের বিকল্পটি উপলব্ধ নয়।"
+            nonRevocableReason: "এই সম্মতি প্রত্যাহার করা যায় না, তাই প্রত্যাহারের বিকল্পটি উপলব্ধ নয়।"
         ),
         "mr": NoticeChromeCopy(
             yes: "होय",
@@ -93,7 +93,7 @@ extension NoticeChromeCopy {
             hintNothingChosen: "पुष्टी करण्यासाठी किमान एक उद्दिष्ट निवडा.",
             hintNothingEngaged: "तुम्ही ज्या उत्पादनाला संमती देत आहात त्याचे उद्दिष्ट निवडा किंवा बदला.",
             hintRequiredOutstanding: "पुष्टी करण्यासाठी आवश्यक उद्दिष्टे स्वीकारा.",
-            nonRevocableReason: "ही संमती मागे घेता येत नाही, म्हणून मागे घेण्याचा पर्याय उपलफ्ध नाही."
+            nonRevocableReason: "ही संमती मागे घेता येत नाही, म्हणून मागे घेण्याचा पर्याय उपलब्ध नाही."
         ),
         "ta": NoticeChromeCopy(
             yes: "ஆம்",
@@ -115,7 +115,7 @@ extension NoticeChromeCopy {
             hintNothingChosen: "உறுதிப்படுத்த குறைந்தது ஒரு நோக்கத்தைத் தேர்ந்தெடுக்கவும்.",
             hintNothingEngaged: "நீங்கள் ஒப்புதல் அளிக்கும் தயாரிப்பின் நோக்கத்தைத் தேர்ந்தெடுக்கவும் அல்லது மாற்றவும்.",
             hintRequiredOutstanding: "உறுதிப்படுத்த தேவையான நோக்கங்களை ஏற்கவும்.",
-            nonRevocableReason: "இந்த சம்மதத்தை திரும்பப் பெற முடியாது, எநவே திரும்பப் பெறும் விருப்பம் கிடைக்கவில்லை."
+            nonRevocableReason: "இந்த சம்மதத்தை திரும்பப் பெற முடியாது, எனவே திரும்பப் பெறும் விருப்பம் கிடைக்கவில்லை."
         ),
         "te": NoticeChromeCopy(
             yes: "అవును",
@@ -137,7 +137,7 @@ extension NoticeChromeCopy {
             hintNothingChosen: "నిర్ధారించడానికి కనీసం ఒక ప్రయోజనాన్ని ఎంచుకోండి.",
             hintNothingEngaged: "మీరు సమ్మతి ఇస్తున్న ఉత్పత్తికి ఒక ప్రయోజనాన్ని ఎంచుకోండి లేదా మార్చండి.",
             hintRequiredOutstanding: "నిర్ధారించడానికి అవసరమైన ప్రయోజనాలను అంగీకరించండి.",
-            nonRevocableReason: "ఈ సమ్మతిని ఉపసంహరింజడం సాధ్యం కాదు, కాబట్టి రద్దు చేసే ఎంపిక అందుబాటులో లేదు."
+            nonRevocableReason: "ఈ సమ్మతిని ఉపసంహరించడం సాధ్యం కాదు, కాబట్టి రద్దు చేసే ఎంపిక అందుబాటులో లేదు."
         ),
         "gu": NoticeChromeCopy(
             yes: "હા",
@@ -159,7 +159,7 @@ extension NoticeChromeCopy {
             hintNothingChosen: "પુષ્ટિ કરવા ઓછામાં ઓછો એક હેતુ પસંદ કરો.",
             hintNothingEngaged: "તમે જે ઉત્પાદનને સંમતિ આપી રહ્યા છો તેનો હેતુ પસંદ કરો અથવા બદલો.",
             hintRequiredOutstanding: "પુષ્ટિ કરવા જરૂરી હેતુઓ સ્વીકારો.",
-            nonRevocableReason: "આ ਸંમતિ પાછી ખેંચી શકાતી નથી, તેથી રદ કરવાની વિકલ્પ ઉપલબ્ધ નથી."
+            nonRevocableReason: "આ સંમતિ પાછી ખેંચી શકાતી નથી, તેથી રદ કરવાનો વિકલ્પ ઉપલબ્ધ નથી."
         ),
         "kn": NoticeChromeCopy(
             yes: "ಹೌದು",
@@ -247,7 +247,7 @@ extension NoticeChromeCopy {
             hintNothingChosen: "ନିଶ୍ଚିତ କରିବାକୁ ଅତି କମରେ ଗୋଟିଏ ଉଦ୍ଦେଶ୍ୟ ଚୟନ କରନ୍ତୁ।",
             hintNothingEngaged: "ଆପଣ ସମ୍ମତି ଦେଉଥିବା ଉତ୍ପାଦର ଉଦ୍ଦେଶ୍ୟ ଚୟନ କରନ୍ତୁ କିମ୍ବା ବଦଳାନ୍ତୁ।",
             hintRequiredOutstanding: "ନିଶ୍ଚିତ କରିବାକୁ ଆବଶ୍ୟକ ଉଦ୍ଦେଶ୍ୟ ଗ୍ରହଣ କରନ୍ତୁ।",
-            nonRevocableReason: "ଏହି ସହମତି ପ୍ରତ୍ୟାହାର କରାଯାଇପାରିଭ ନାହିଁ, ତେଣୁ ପ୍ରତ୍ୟାହାର ବିକଳ୍ପ ଉପଲବ୍ଧ ନାହିଁ।"
+            nonRevocableReason: "ଏହି ସହମତି ପ୍ରତ୍ୟାହାର କରାଯାଇପାରିବ ନାହିଁ, ତେଣୁ ପ୍ରତ୍ୟାହାର ବିକଳ୍ପ ଉପଲବ୍ଧ ନାହିଁ।"
         ),
         "as": NoticeChromeCopy(
             yes: "হয়",
@@ -269,7 +269,7 @@ extension NoticeChromeCopy {
             hintNothingChosen: "নিশ্চিত কৰিবলৈ অন্ততঃ এটা উদ্দেশ্য নিৰ্বাচন কৰক।",
             hintNothingEngaged: "আপুনি সন্মতি দি থকা সামগ্ৰীৰ এটা উদ্দেশ্য নিৰ্বাচন কৰক বা সলনি কৰক।",
             hintRequiredOutstanding: "নিশ্চিত কৰিবলৈ প্ৰয়োজনীয় উদ্দেশ্যবোৰ গ্ৰহণ কৰক।",
-            nonRevocableReason: "এই সন্মতি প্ৰত্যাহাৰ কৰিব নোৱাৰি, সেযেহে প্ৰত্যাহাৰৰ বিকল্প উপলব্ধ নহয়।"
+            nonRevocableReason: "এই সন্মতি প্ৰত্যাহাৰ কৰিব নোৱাৰি, সেয়েহে প্ৰত্যাহাৰৰ বিকল্প উপলব্ধ নহয়।"
         ),
         "ur": NoticeChromeCopy(
             yes: "ہاں",
@@ -291,7 +291,7 @@ extension NoticeChromeCopy {
             hintNothingChosen: "تصدیق کے لیے کم از کم ایک مقصد منتخب کریں۔",
             hintNothingEngaged: "جس پروڈکٹ کے لیے آپ رضامندی دے رہے ہیں، اس کا مقصد منتخب کریں یا تبدیل کریں۔",
             hintRequiredOutstanding: "تصدیق کے لیے مطلوبہ مقاصد قبول کریں۔",
-            nonRevocableReason: "یہ رضامندی واپس نہیں لی جا سکتی، اس لیہ واپس لینے کا آپشن دستیاب نہیں ہے۔"
+            nonRevocableReason: "یہ رضامندی واپس نہیں لی جا سکتی، اس لیے واپس لینے کا آپشن دستیاب نہیں ہے۔"
         ),
         "ne": NoticeChromeCopy(
             yes: "हो",
@@ -313,7 +313,7 @@ extension NoticeChromeCopy {
             hintNothingChosen: "पुष्टि गर्न कम्तीमा एउटा उद्देश्य छान्नुहोस्।",
             hintNothingEngaged: "तपाईंले सहमति दिइरहनुभएको उत्पादनको उद्देश्य छान्नुहोस् वा परिवर्तन गर्नुहोस्।",
             hintRequiredOutstanding: "पुष्टि गर्न आवश्यक उद्देश्य स्वीकार गर्नुहोस्।",
-            nonRevocableReason: "यो सहमति फिर्ता लिन मिल्दैन, त्यसैले रद्द गर्ने विकल्प उपलब्ध अंंलैन।"
+            nonRevocableReason: "यो सहमति फिर्ता लिन मिल्दैन, त्यसैले रद्द गर्ने विकल्प उपलब्ध छैन।"
         ),
         "sa": NoticeChromeCopy(
             yes: "आम्",
@@ -357,7 +357,7 @@ extension NoticeChromeCopy {
             hintNothingChosen: "पुष्टिक लेल कम सँ कम एकटा उद्देश्य चुनू।",
             hintNothingEngaged: "जाहि उत्पादक लेल अहाँ सहमति द रहल छी, ओकर उद्देश्य चुनू वा बदलू।",
             hintRequiredOutstanding: "पुष्टिक लेल आवश्यक उद्देश्य स्वीकार करू।",
-            nonRevocableReason: "ई सहमति वापस नहि लेल जा सकैत अडि, तैं वापस लेबाक विकल्प उपलब्ध नहि।"
+            nonRevocableReason: "ई सहमति वापस नहि लेल जा सकैत अछि, तैं वापस लेबाक विकल्प उपलब्ध नहि।"
         ),
         "gom": NoticeChromeCopy(
             yes: "हंय",
@@ -489,7 +489,7 @@ extension NoticeChromeCopy {
             hintNothingChosen: "تصديق لاءِ گهٽ ۾ گهٽ هڪ مقصد چونڊيو.",
             hintNothingEngaged: "جنهن پراڊڪٽ لاءِ توهان رضامندي ڏئي رهيا آهيو، ان جو مقصد چونڊيو يا تبديل ڪريو.",
             hintRequiredOutstanding: "تصديق لاءِ گهربل مقصد قبول ڪريو.",
-            nonRevocableReason: "هيءَ رضامندي واپس نه ڀي سگهي، تنهڪري رد ڪرڿ جو اختيار موجود ناهي."
+            nonRevocableReason: "هيءَ رضامندي واپس نه ٿي سگهي، تنهنڪري رد ڪرڻ جو اختيار موجود ناهي."
         ),
         "ks": NoticeChromeCopy(
             yes: "آہن",
@@ -511,7 +511,7 @@ extension NoticeChromeCopy {
             hintNothingChosen: "تصدیقہٕ خٲطرٕ کم از کم اکھ مقصد ژاریو۔",
             hintNothingEngaged: "یَمہ پراڈکٹس خٲطرٕ توہہِ چھِو رضامندی دِوان، تَمہ ہُنٛد مقصد ژاریو یا بدلاو۔",
             hintRequiredOutstanding: "تصدیقہٕ خٲطرٕ ضروری مقصد قبول کریو۔",
-            nonRevocableReason: "اس رضامندی کو منسوخ نہیں کیا جا سکتا، اس لیہ منسوخ کرنے کا آپشن دستیاب نَہ۔"
+            nonRevocableReason: "اس رضامندی کو منسوخ نہیں کیا جا سکتا، اس لیے منسوخ کرنے کا آپشن دستیاب نَہ۔"
         ),
     ]
 }

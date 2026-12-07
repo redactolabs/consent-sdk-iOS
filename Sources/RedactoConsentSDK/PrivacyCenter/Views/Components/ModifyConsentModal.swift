@@ -14,7 +14,8 @@ public struct ModifyConsentModal: View {
         self._vm = StateObject(wrappedValue: ModifyConsentViewModel(
             consent: consent,
             nominatorContact: nominatorContact,
-            organisationWarning: consentManagerVm.organisationWithdrawWarning
+            organisationWarning: consentManagerVm.organisationWithdrawWarning,
+            isWithdrawReasonEnabled: consentManagerVm.isWithdrawReasonEnabled
         ))
         self.consentManagerVm = consentManagerVm
         self.onClose = onClose
@@ -29,18 +30,46 @@ public struct ModifyConsentModal: View {
                         .foregroundColor(theme.textTertiary)
                         .frame(maxWidth: .infinity)
                         .padding(16)
+                } else if vm.isConfirmingRevoke {
+                    confirmRevoke
                 } else {
                     Text(vm.descriptionText)
-                        .font(theme.font(size: 14, weight: .medium))
+                        .font(theme.font(size: 13, weight: .medium))
                         .foregroundColor(theme.textSecondary)
                     purposePanel
                     warning
+                    if vm.showsReason {
+                        PCTextarea(
+                            text: Binding(
+                                get: { vm.withdrawalReason },
+                                set: { vm.withdrawalReason = String($0.prefix(Self.reasonMaxLength)) }
+                            ),
+                            placeholder: PCStrings.t("revokeReasonPlaceholder"),
+                            label: PCStrings.t("revokeReasonLabel")
+                        )
+                    }
                 }
             }
         } footer: {
             actions
         }
         .onDisappear { vm.isDismissed = true }
+    }
+
+    private static let reasonMaxLength = 500
+
+    private var confirmRevoke: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(PCStrings.t("confirmRevokeTitle"))
+                .font(theme.font(size: 15, weight: .semibold))
+                .foregroundColor(theme.text)
+                .accessibilityAddTraits(.isHeader)
+            Text(vm.confirmRevokeDetail)
+                .font(theme.font(size: 13))
+                .foregroundColor(theme.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func close() {
@@ -54,28 +83,33 @@ public struct ModifyConsentModal: View {
     private var purposePanel: some View {
         VStack(alignment: .leading, spacing: 8) {
             Button(action: { withAnimation { vm.isAccordionOpen.toggle() } }) {
-                HStack(alignment: .top) {
+                HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 4) {
                         Text(vm.consent.purpose)
-                            .font(theme.font(size: 16, weight: .semibold))
+                            .font(theme.font(size: 15, weight: .semibold))
                             .foregroundColor(theme.text)
                         if !vm.consent.purposeDescription.isEmpty {
                             Text(vm.consent.purposeDescription)
-                                .font(theme.font(size: 14, weight: .medium))
+                                .font(theme.font(size: 13, weight: .medium))
                                 .foregroundColor(theme.textSecondary)
                                 .multilineTextAlignment(.leading)
                         }
                     }
-                    Spacer(minLength: 8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     Image(systemName: "chevron.down")
-                        .font(theme.font(size: 14, weight: .semibold))
+                        .font(.system(size: 16, weight: .regular))
                         .foregroundColor(theme.textSecondary)
                         .rotationEffect(.degrees(vm.isAccordionOpen ? 0 : -90))
+                        .padding(.leading, 8)
                 }
+                .padding(14)
+                .background(theme.background)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.border, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 7))
             if vm.isAccordionOpen {
-                Divider()
                 if vm.canRegrant && !vm.regrantEligibleElements.isEmpty {
                     Text(PCStrings.selectDataElementsForRegrant)
                         .font(theme.font(size: 13))
@@ -102,7 +136,7 @@ public struct ModifyConsentModal: View {
                                 Circle().fill(theme.border).frame(width: 6, height: 6)
                                 Text(element.name)
                                     .font(theme.font(size: 13, weight: .medium))
-                                    .foregroundColor(theme.textSecondary)
+                                    .foregroundColor(theme.text)
                             }
                         }
                     }
@@ -111,8 +145,8 @@ public struct ModifyConsentModal: View {
         }
         .padding(14)
         .background(theme.surface)
-        .overlay(RoundedRectangle(cornerRadius: theme.controlRadius).stroke(theme.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: theme.controlRadius))
+        .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 7))
     }
 
     private var warning: some View {
@@ -123,16 +157,34 @@ public struct ModifyConsentModal: View {
                 .font(theme.font(size: 14, weight: .medium))
                 .fixedSize(horizontal: false, vertical: true)
         }
-        .foregroundColor(theme.badgeWarningText)
+        .foregroundColor(Color(hex: "#92400e"))
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(theme.badgeWarningBg)
-        .overlay(RoundedRectangle(cornerRadius: theme.controlRadius).stroke(theme.warning.opacity(0.4), lineWidth: 1))
+        .background(Color(hex: "#fef9c3"))
+        .overlay(RoundedRectangle(cornerRadius: theme.controlRadius).stroke(Color(hex: "#fcd34d"), lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: theme.controlRadius))
     }
 
     @ViewBuilder
     private var actions: some View {
+        if vm.isConfirmingRevoke {
+            HStack(spacing: 8) {
+                PCButton(PCStrings.t("confirmRevokeNo"), paint: .secondary, fullWidth: false, isDisabled: vm.isProcessing) {
+                    vm.isConfirmingRevoke = false
+                }
+                PCButton(
+                    PCStrings.t("confirmRevokeYes"),
+                    variant: .destructive,
+                    fullWidth: false,
+                    isLoading: vm.isProcessing
+                ) { submit() }
+            }
+        } else {
+            overviewActions
+        }
+    }
+
+    private var overviewActions: some View {
         HStack(spacing: 8) {
             PCButton(PCStrings.cancel, paint: .secondary, fullWidth: false) { close() }
             if vm.action == nil {
@@ -155,19 +207,28 @@ public struct ModifyConsentModal: View {
             isLoading: vm.isProcessing,
             isDisabled: vm.isConfirmDisabled
         ) {
-            guard let action = vm.action else { return }
-            let vm = vm
-            Task {
-                vm.isProcessing = true
-                await consentManagerVm.performAction(
-                    on: vm.consent,
-                    action: action,
-                    nominatorContact: vm.nominatorContact,
-                    dataElementUuids: vm.dataElementUuidsForAction
-                )
-                vm.isProcessing = false
-                if !vm.isDismissed { close() }
+            if vm.canRevoke {
+                vm.isConfirmingRevoke = true
+            } else {
+                submit()
             }
+        }
+    }
+
+    private func submit() {
+        guard let action = vm.action else { return }
+        let vm = vm
+        Task {
+            vm.isProcessing = true
+            let succeeded = await consentManagerVm.performAction(
+                on: vm.consent,
+                action: action,
+                nominatorContact: vm.nominatorContact,
+                dataElementUuids: vm.dataElementUuidsForAction,
+                withdrawalReason: vm.withdrawalReasonForAction
+            )
+            vm.isProcessing = false
+            if succeeded, !vm.isDismissed { close() }
         }
     }
 }

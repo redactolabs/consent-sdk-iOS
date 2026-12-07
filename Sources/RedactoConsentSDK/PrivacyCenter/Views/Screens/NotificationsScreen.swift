@@ -4,12 +4,14 @@ import SwiftUI
 struct NotificationsScreen: View {
     @Environment(\.privacyCenterTheme) private var theme
     @Environment(\.openURL) private var openURL
+    @EnvironmentObject private var store: PrivacyCenterStore
     @ObservedObject var vm: NotificationsViewModel
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
-                LazyVGrid(columns: [GridItem(.flexible(), spacing: 10), GridItem(.flexible(), spacing: 10)], spacing: 10) {
+                backToConsentManager
+                HStack(alignment: .top, spacing: 8) {
                     stat(vm.summary.total, PCStrings.total)
                     stat(vm.summary.unread, PCStrings.unread)
                     stat(vm.summary.actionNeeded, PCStrings.actionNeeded)
@@ -37,20 +39,40 @@ struct NotificationsScreen: View {
         }
     }
 
-    private func stat(_ value: Int, _ label: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text("\(value)")
-                .font(theme.font(size: 22, weight: .bold))
-                .foregroundColor(theme.text)
-            Text(label)
-                .font(theme.font(size: 12))
-                .foregroundColor(theme.textSecondary)
+    /// React's `.pc-notification-back-btn`: chevron and text in the primary colour, 13 px medium.
+    private var backToConsentManager: some View {
+        Button(action: { store.navigate(to: .consentManager) }) {
+            HStack(spacing: 4) {
+                Image(systemName: "chevron.left").font(theme.font(size: 12, weight: .medium))
+                Text(PCStrings.backToManageConsent).font(theme.font(size: 13, weight: .medium))
+            }
+            .foregroundColor(theme.primary)
+            .padding(.vertical, 4)
+            .contentShape(Rectangle())
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(12)
-        .background(theme.panelFill)
-        .overlay(RoundedRectangle(cornerRadius: theme.panelRadius).stroke(theme.border, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: theme.panelRadius))
+        .buttonStyle(.plain)
+    }
+
+    private func stat(_ value: Int, _ label: String) -> some View {
+        VStack(spacing: 6) {
+            Text("\(value)")
+                .font(theme.font(size: 28, weight: .bold))
+                .foregroundColor(theme.text)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(label)
+                .font(theme.font(size: 13, weight: .medium))
+                .foregroundColor(theme.textSecondary)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+                .minimumScaleFactor(0.7)
+        }
+        .frame(maxWidth: .infinity, minHeight: 88)
+        .padding(.horizontal, 4)
+        .padding(.vertical, 12)
+        .background(theme.background)
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
     private var panel: some View {
@@ -262,35 +284,39 @@ struct NotificationRowView: View {
         let category = PrivacyNotificationIconCategory(notificationType: notification.notificationType)
         let color = Color(hex: category.hex)
         Button(action: onTap) {
-            HStack(alignment: .top, spacing: 12) {
+            HStack(alignment: .top, spacing: large ? 16 : 12) {
                 Circle()
                     .fill(color.opacity(0.08))
                     .frame(width: large ? 40 : 34, height: large ? 40 : 34)
                     .overlay(Image(systemName: category.systemImage).font(.system(size: large ? 16 : 14)).foregroundColor(color))
                 VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 6) {
-                        Text(notification.title)
-                            .font(theme.font(size: 14, weight: notification.isRead ? .medium : .semibold))
-                            .foregroundColor(theme.text)
-                            .multilineTextAlignment(.leading)
-                        if !notification.isRead {
-                            Circle().fill(theme.primary).frame(width: 7, height: 7)
+                    Text(notification.title)
+                        .font(theme.font(size: 14, weight: notification.isRead ? .regular : .semibold))
+                        .foregroundColor(theme.text)
+                        .multilineTextAlignment(.leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if !notification.isRead || notification.displayStatusLabel != nil {
+                        HStack(spacing: 8) {
+                            if !notification.isRead {
+                                Circle().fill(theme.primary).frame(width: 6, height: 6)
+                            }
+                            if let status = notification.displayStatusLabel {
+                                Text(status)
+                                    .font(theme.font(size: 11, weight: .medium))
+                                    .foregroundColor(Color(hex: "#2563eb"))
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 2)
+                                    .background(Color(hex: "#eff6ff"))
+                                    .clipShape(Capsule())
+                            }
                         }
-                        Spacer(minLength: 0)
-                        if large {
-                            Text(PrivacyCenterDateFormatters.timeAgo(notification.createdAt))
-                                .font(theme.font(size: 11))
-                                .foregroundColor(theme.textTertiary)
-                        }
-                    }
-                    if let status = notification.displayStatusLabel {
-                        PCBadge(status, variant: .info)
                     }
                     if !notification.description.isEmpty {
                         Text(notification.description)
                             .font(theme.font(size: 13))
                             .foregroundColor(theme.textSecondary)
                             .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     if !large {
                         Text(PrivacyCenterDateFormatters.timeAgo(notification.createdAt))
@@ -301,22 +327,51 @@ struct NotificationRowView: View {
                     if !ctas.isEmpty {
                         HStack(spacing: 8) {
                             ForEach(ctas, id: \.self) { cta in
-                                PCButton(
-                                    cta.label,
-                                    variant: cta.style == .primary ? .primary : (cta.style == .danger ? .destructive : .outline),
-                                    size: .compact,
-                                    fullWidth: false
-                                ) { onCTA(cta) }
+                                ctaButton(cta)
                             }
                         }
-                        .padding(.top, 2)
+                        .padding(.top, 4)
                     }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if large {
+                    Text(PrivacyCenterDateFormatters.timeAgo(notification.createdAt))
+                        .font(theme.font(size: 12))
+                        .foregroundColor(theme.textTertiary)
+                        .lineLimit(1)
+                        .fixedSize()
+                        .padding(.top, 2)
                 }
             }
             .padding(.horizontal, large ? 0 : 16)
-            .padding(.vertical, 12)
+            .padding(.vertical, large ? 16 : 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(notification.isRead ? Color.clear : theme.primary.opacity(0.03))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func ctaButton(_ cta: PrivacyNotificationCTA) -> some View {
+        let fill: Color
+        let border: Color
+        let text: Color
+        switch cta.style {
+        case .primary:
+            fill = theme.primary; border = theme.primary; text = theme.primaryText
+        case .danger:
+            fill = Color(hex: "#dc2626"); border = Color(hex: "#dc2626"); text = .white
+        default:
+            fill = .clear; border = theme.border; text = theme.textSecondary
+        }
+        return Button(action: { onCTA(cta) }) {
+            Text(cta.label)
+                .font(theme.font(size: 12, weight: .medium))
+                .foregroundColor(text)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .background(fill)
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(border, lineWidth: 1))
+                .clipShape(RoundedRectangle(cornerRadius: 6))
         }
         .buttonStyle(.plain)
     }

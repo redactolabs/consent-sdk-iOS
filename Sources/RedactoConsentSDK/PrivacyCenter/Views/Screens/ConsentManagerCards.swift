@@ -66,7 +66,7 @@ struct ConsentProductCard: View {
                 .foregroundColor(theme.text)
                 .padding(.vertical, 6)
                 .padding(.horizontal, 8)
-                .background(theme.surface)
+                .background(theme.background)
                 .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 7))
                 .contentShape(Rectangle())
@@ -198,20 +198,15 @@ private struct ConsentPurposeHead: View {
     }
 }
 
-/// React's two-column meta grid: GIVEN DATE, VALID TILL, METHOD and ACTION,
-/// each label over its value.
+/// React's phone meta list: GIVEN DATE, VALID TILL, METHOD and ACTION,
+/// each label stacked over its value.
 private struct ConsentPurposeDetails: View {
     @Environment(\.privacyCenterTheme) private var theme
     let consent: UserConsent
     let onModify: (UserConsent) -> Void
 
-    private let columns = [
-        GridItem(.flexible(), spacing: 10, alignment: .topLeading),
-        GridItem(.flexible(), spacing: 10, alignment: .topLeading),
-    ]
-
     var body: some View {
-        LazyVGrid(columns: columns, alignment: .leading, spacing: 8) {
+        VStack(alignment: .leading, spacing: 8) {
             cell(PCStrings.givenDate) { givenDate }
             cell(PCStrings.validTill) {
                 Text(ConsentManagerViewModel.validTillLabel(consent))

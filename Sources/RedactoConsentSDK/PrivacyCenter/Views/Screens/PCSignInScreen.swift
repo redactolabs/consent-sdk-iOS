@@ -39,13 +39,7 @@ struct PCSignInScreen: View {
                 .padding(16)
             }
         }
-        .overlay(alignment: .top) {
-            if let toast = store.toast {
-                PCToastView(toast: toast)
-                    .padding(.top, 8)
-                    .onTapGesture { store.toast = nil }
-            }
-        }
+        .pcToast(store.toast) { store.toast = nil }
     }
 
     // MARK: - Layouts
@@ -271,7 +265,7 @@ struct PCSignInScreen: View {
                         .accessibilityLabel(PCStrings.signInCountryCode)
                         Rectangle().fill(theme.border).frame(width: 1, height: 46)
                     }
-                    TextField(vm.placeholder, text: $vm.contactInput)
+                    TextField(vm.placeholder, text: $vm.contactInput, prompt: Text(vm.placeholder).foregroundColor(theme.textSecondary))
                         .font(theme.font(size: 15))
                         .foregroundColor(theme.text)
                         .keyboardType(signIn.channels == .sms ? .phonePad : (signIn.channels == .email ? .emailAddress : .default))

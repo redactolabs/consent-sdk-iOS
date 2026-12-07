@@ -151,7 +151,7 @@ private struct PCSelectDropdownLayer: View {
     let onSelect: (PCSelectDropdownRow) -> Void
     let onDismiss: () -> Void
 
-    private static var rowHeight: CGFloat { 44 }
+    @ScaledMetric(relativeTo: .body) private var rowHeight: CGFloat = 44
     private static var maxListHeight: CGFloat { 300 }
     private static var gap: CGFloat { 4 }
     private static var margin: CGFloat { 16 }
@@ -159,11 +159,11 @@ private struct PCSelectDropdownLayer: View {
     var body: some View {
         GeometryReader { proxy in
             let size = proxy.size
-            let wanted = min(CGFloat(max(rows.count, 1)) * Self.rowHeight, Self.maxListHeight)
+            let wanted = min(CGFloat(max(rows.count, 1)) * rowHeight, Self.maxListHeight)
             let below = size.height - anchor.maxY - Self.gap - Self.margin
             let above = anchor.minY - Self.gap - Self.margin
             let opensUp = below < wanted && above > below
-            let height = max(Self.rowHeight, min(wanted, opensUp ? above : below))
+            let height = max(rowHeight, min(wanted, opensUp ? above : below))
             let y = opensUp ? anchor.minY - Self.gap - height : anchor.maxY + Self.gap
             ZStack(alignment: .topLeading) {
                 Color.black.opacity(0.001)
@@ -203,8 +203,8 @@ private struct PCSelectDropdownLayer: View {
                             }
                         }
                         .padding(.horizontal, 12)
-                        .frame(minHeight: Self.rowHeight)
-                        .background(row.isSelected ? theme.surface : Color.clear)
+                        .frame(minHeight: rowHeight)
+                        .background(row.isSelected ? Color(red: 59 / 255, green: 130 / 255, blue: 246 / 255).opacity(0.12) : Color.clear)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
@@ -212,7 +212,6 @@ private struct PCSelectDropdownLayer: View {
                 }
             }
         }
-        .scrollDisabled(CGFloat(rows.count) * Self.rowHeight <= height)
         .frame(height: height)
         .background(theme.background)
         .clipShape(RoundedRectangle(cornerRadius: 8))

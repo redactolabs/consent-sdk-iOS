@@ -140,7 +140,7 @@ enum PrivacyCenterRequestOptions {
         let label: String?
     }
 
-    static let builtInOrder: [RequestType] = [.access, .erasure, .correction, .grievance, .nomination]
+    static let builtInOrder: [RequestType] = [.access, .correction, .erasure, .grievance, .nomination]
 
     /// Those the settings enable, in their order, narrowed to the server's own
     /// list when it sends one. Until anything is published the built-in order

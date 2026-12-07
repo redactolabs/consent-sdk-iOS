@@ -165,7 +165,8 @@ public actor PrivacyCenterAPI {
         noticeUuid: String? = nil,
         dataElements: [ConsentDataElement] = [],
         language: String? = nil,
-        nominatorUuid: String? = nil
+        nominatorUuid: String? = nil,
+        withdrawalReason: String? = nil
     ) async throws {
         try await manageConsent(ManageConsentRequest(
             purposeUuid: purposeId,
@@ -177,7 +178,8 @@ public actor PrivacyCenterAPI {
             dataElementUuids: dataElementUuids,
             nominatorContact: nominatorContact,
             nominatorUuid: nominatorUuid,
-            language: language
+            language: language,
+            withdrawalReason: withdrawalReason
         ))
     }
 
@@ -203,7 +205,8 @@ public actor PrivacyCenterAPI {
             nominator_contact: request.nominatorContact,
             data_element_uuids: elementUuids,
             product_uuid: request.productUuid,
-            language: request.language
+            language: request.language,
+            withdrawal_reason: request.withdrawalReason
         )
         let data = try await http.postData(path, host: .consent, queryItems: query, body: try JSONEncoder().encode(body))
         if let result = try? EnvelopeDecoder.decode(LegacyManageConsentResult.self, from: data), result.success == false {
@@ -231,7 +234,8 @@ public actor PrivacyCenterAPI {
             self_declared_adult: false,
             purposes: [selection],
             language: request.language,
-            nominator_uuid: request.nominatorUuid
+            nominator_uuid: request.nominatorUuid,
+            meta_data: request.withdrawalReason.map { LedgerWithdrawalMetaData(withdrawal_reason: $0) }
         )
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]

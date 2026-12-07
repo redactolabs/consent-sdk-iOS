@@ -8,7 +8,7 @@ struct AssistedVerifyPanel: View {
 
     private let labelColor = Color(hex: "#475467")
     private let fieldText = Color(hex: "#344054")
-    private let errorColor = Color(hex: "#d92d20")
+    private let errorColor = Color(hex: "#dc2626")
     private let edge = Color(hex: "#d0d5dd")
 
     private var ts: AssistedI18n { viewModel.ts }

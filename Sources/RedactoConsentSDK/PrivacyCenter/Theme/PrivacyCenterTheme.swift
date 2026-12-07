@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 public enum PrivacyCenterThemeMode: String, Sendable, Equatable {
     case light, dark
@@ -40,6 +41,7 @@ public struct PrivacyCenterTheme: Sendable, Equatable {
     /// The settings' corner radius, which scales every built-in radius; nil
     /// keeps them.
     public var cornerRadius: CGFloat?
+    public var textScale: CGFloat = 1
 
     public var isGlass: Bool { appearance == .glass }
     public var link: Color { accent ?? primary }
@@ -48,15 +50,23 @@ public struct PrivacyCenterTheme: Sendable, Equatable {
         cornerRadius.map { ($0 * 1.4).rounded() } ?? (isGlass ? GlassPalette.Radius.panel : 12)
     }
     public var controlRadius: CGFloat {
-        cornerRadius.map { ($0 * 0.7).rounded() } ?? (isGlass ? GlassPalette.Radius.control : 8)
+        cornerRadius.map { ($0 * 0.7).rounded() } ?? (isGlass ? GlassPalette.Radius.control : 7)
     }
-    public var buttonRadius: CGFloat { cornerRadius ?? (isGlass ? GlassPalette.Radius.pill : 10) }
+    public var buttonRadius: CGFloat { cornerRadius ?? (isGlass ? GlassPalette.Radius.pill : 7) }
 
     /// The Privacy Center's text at `size`, in the organisation's font when it
     /// set one.
     public func font(size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        guard let fontFamily else { return .system(size: size, weight: weight) }
-        return Font.custom(fontFamily, fixedSize: size).weight(weight)
+        let scaled = size * textScale
+        guard let fontFamily else { return .system(size: scaled, weight: weight) }
+        return Font.custom(fontFamily, fixedSize: scaled).weight(weight)
+    }
+
+    func scaled(for dynamicTypeSize: DynamicTypeSize) -> PrivacyCenterTheme {
+        var theme = self
+        let traits = UITraitCollection(preferredContentSizeCategory: dynamicTypeSize.pcContentSizeCategory)
+        theme.textScale = UIFontMetrics(forTextStyle: .body).scaledValue(for: 17, compatibleWith: traits) / 17
+        return theme
     }
     /// A frosted fill on glass, the plain surface on classic.
     public var panelFill: AnyShapeStyle { isGlass ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(surface) }
@@ -66,14 +76,14 @@ public struct PrivacyCenterTheme: Sendable, Equatable {
         background: Color(hex: "#ffffff"),
         surface: Color(hex: "#f9fafb"),
         surfaceElevated: Color(hex: "#ffffff"),
-        text: Color(hex: "#344054"),
-        textSecondary: Color(hex: "#667085"),
-        textTertiary: Color(hex: "#98a2b3"),
-        border: Color(hex: "#d0d5dd"),
-        primary: Color(hex: "#4f87ff"),
+        text: Color(hex: "#111827"),
+        textSecondary: Color(hex: "#6b7280"),
+        textTertiary: Color(hex: "#9ca3af"),
+        border: Color(hex: "#e5e7eb"),
+        primary: Color(hex: "#3b82f6"),
         primaryText: Color(hex: "#ffffff"),
         primarySoft: Color(hex: "#eaf1ff"),
-        error: Color(hex: "#DC2626"),
+        error: Color(hex: "#ef4444"),
         success: Color(hex: "#10B981"),
         warning: Color(hex: "#F59E0B"),
         info: Color(hex: "#3b82f6"),
@@ -213,5 +223,25 @@ public extension EnvironmentValues {
     var privacyCenterTheme: PrivacyCenterTheme {
         get { self[PrivacyCenterThemeKey.self] }
         set { self[PrivacyCenterThemeKey.self] = newValue }
+    }
+}
+
+private extension DynamicTypeSize {
+    var pcContentSizeCategory: UIContentSizeCategory {
+        switch self {
+        case .xSmall: return .extraSmall
+        case .small: return .small
+        case .medium: return .medium
+        case .large: return .large
+        case .xLarge: return .extraLarge
+        case .xxLarge: return .extraExtraLarge
+        case .xxxLarge: return .extraExtraExtraLarge
+        case .accessibility1: return .accessibilityMedium
+        case .accessibility2: return .accessibilityLarge
+        case .accessibility3: return .accessibilityExtraLarge
+        case .accessibility4: return .accessibilityExtraExtraLarge
+        case .accessibility5: return .accessibilityExtraExtraExtraLarge
+        @unknown default: return .large
+        }
     }
 }

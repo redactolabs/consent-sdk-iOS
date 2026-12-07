@@ -12,6 +12,8 @@ public struct PCInput: View {
     let keyboardType: UIKeyboardType
     let errorMessage: String?
     let isDisabled: Bool
+    let isReadOnly: Bool
+    let isClearable: Bool
 
     public init(
         text: Binding<String>,
@@ -21,7 +23,9 @@ public struct PCInput: View {
         isSecure: Bool = false,
         keyboardType: UIKeyboardType = .default,
         errorMessage: String? = nil,
-        isDisabled: Bool = false
+        isDisabled: Bool = false,
+        isReadOnly: Bool = false,
+        isClearable: Bool? = nil
     ) {
         self._text = text
         self.placeholder = placeholder
@@ -31,6 +35,8 @@ public struct PCInput: View {
         self.keyboardType = keyboardType
         self.errorMessage = errorMessage
         self.isDisabled = isDisabled
+        self.isReadOnly = isReadOnly
+        self.isClearable = isClearable ?? (leadingIcon == "magnifyingglass")
     }
 
     public var body: some View {
@@ -38,7 +44,7 @@ public struct PCInput: View {
             if let label {
                 Text(label)
                     .font(theme.font(size: 13, weight: .medium))
-                    .foregroundColor(theme.textSecondary)
+                    .foregroundColor(theme.text)
             }
             HStack(spacing: 8) {
                 if let leadingIcon {
@@ -47,11 +53,22 @@ public struct PCInput: View {
                         .foregroundColor(theme.textTertiary)
                 }
                 Group {
-                    if isSecure {
-                        SecureField(placeholder, text: $text)
+                    if isReadOnly, isSecure {
+                        Text(text.isEmpty ? placeholder : String(repeating: "\u{2022}", count: text.count))
+                            .foregroundColor(text.isEmpty ? theme.textSecondary : theme.text)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    } else if isReadOnly {
+                        Text(text.isEmpty ? placeholder : text)
+                            .foregroundColor(text.isEmpty ? theme.textSecondary : theme.text)
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .textSelection(.enabled)
+                    } else if isSecure {
+                        SecureField(placeholder, text: $text, prompt: Text(placeholder).foregroundColor(Color(hex: "#8F949B")))
                             .focused($isFocused)
                     } else {
-                        TextField(placeholder, text: $text)
+                        TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundColor(Color(hex: "#8F949B")))
                             .keyboardType(keyboardType)
                             .focused($isFocused)
                     }
@@ -59,15 +76,27 @@ public struct PCInput: View {
                 .font(theme.font(size: 15))
                 .foregroundColor(theme.text)
                 .disabled(isDisabled)
+                if showsClear {
+                    Button { text = "" } label: {
+                        Image(systemName: "xmark")
+                            .font(theme.font(size: 12, weight: .semibold))
+                            .foregroundColor(theme.textTertiary)
+                            .frame(width: 24, height: 24)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(PCStrings.clearInput)
+                }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 11)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 7)
+            .frame(minHeight: 36)
             .background(theme.surfaceElevated)
             .overlay(
-                RoundedRectangle(cornerRadius: 10)
-                    .stroke(borderColor, lineWidth: isFocused ? 1.5 : 1)
+                RoundedRectangle(cornerRadius: theme.controlRadius)
+                    .stroke(borderColor, lineWidth: 1)
             )
-            .cornerRadius(10)
+            .cornerRadius(theme.controlRadius)
             .opacity(isDisabled ? 0.6 : 1)
             .animation(.easeInOut(duration: 0.15), value: isFocused)
 
@@ -77,6 +106,10 @@ public struct PCInput: View {
                     .foregroundColor(theme.error)
             }
         }
+    }
+
+    private var showsClear: Bool {
+        isClearable && !isReadOnly && !isDisabled && !isSecure && !text.isEmpty
     }
 
     private var borderColor: Color {

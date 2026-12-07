@@ -142,7 +142,7 @@ public struct DSRFormScreen: View {
                 .background(theme.surface)
             VStack(alignment: .leading, spacing: 20) {
                 labeledField(PCStrings.contact, isRequired: true) {
-                    PCInput(text: .constant(vm.contact), placeholder: PCStrings.contactPlaceholder, isDisabled: true)
+                    PCInput(text: .constant(vm.contact), placeholder: PCStrings.contactPlaceholder, isReadOnly: true)
                 }
                 labeledField(PCStrings.requestType, isRequired: true) {
                     PCSelect(
@@ -152,6 +152,7 @@ public struct DSRFormScreen: View {
                     )
                 }
                 requestDetailsCard
+                supportingDocs
                 if vm.requestType == .access {
                     labeledField(PCStrings.timePeriod) {
                         PCSelect(
@@ -169,13 +170,9 @@ public struct DSRFormScreen: View {
                 labeledField(PCStrings.additionalNote) {
                     PCTextarea(text: $vm.additionalNote, placeholder: PCStrings.reasonOptional)
                 }
-                supportingDocs
                 PCCheckbox(isOn: $vm.confirmChecked, label: PCStrings.confirmCheckBox).required()
                 HStack(spacing: 8) {
                     Spacer()
-                    if let onBack {
-                        PCButton(PCStrings.cancel, variant: .outline, isDisabled: vm.isSubmitting) { onBack() }
-                    }
                     PCButton(PCStrings.submit, fullWidth: false, isLoading: vm.isSubmitting, isDisabled: !vm.canSubmit) {
                         Task { await vm.submitTapped() }
                     }
@@ -195,7 +192,7 @@ public struct DSRFormScreen: View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: { withAnimation { isRequestDetailsExpanded.toggle() } }) {
                 HStack {
-                    requiredLabel(PCStrings.requestDetails)
+                    requiredLabel(PCStrings.requestDetails, spaced: true)
                         .font(theme.font(size: 13, weight: .semibold))
                     Spacer()
                     Image(systemName: isRequestDetailsExpanded ? "chevron.up" : "chevron.down")
@@ -234,8 +231,8 @@ public struct DSRFormScreen: View {
                 }
                 uploadButton
             }
-            .padding(8)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .frame(maxWidth: .infinity, minHeight: 100, alignment: .leading)
             .background(theme.surface)
             .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -294,11 +291,11 @@ public struct DSRFormScreen: View {
             }
             .font(theme.font(size: 13))
             .foregroundColor(theme.textSecondary)
-            .padding(14)
-            .frame(maxWidth: .infinity, minHeight: hasDocs ? 48 : 96)
-            .background(theme.background)
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .padding(hasDocs ? 8 : 20)
+            .frame(maxWidth: .infinity, minHeight: hasDocs ? 48 : 72)
+            .background(hasDocs ? theme.background : Color.clear)
+            .overlay(RoundedRectangle(cornerRadius: 7).stroke(hasDocs ? theme.border : Color.clear, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 7))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
@@ -309,8 +306,8 @@ public struct DSRFormScreen: View {
     // MARK: - Labels
 
     /// The label with React's red required asterisk.
-    func requiredLabel(_ text: String) -> Text {
-        Text(text).foregroundColor(theme.text) + Text(" *").foregroundColor(theme.error)
+    func requiredLabel(_ text: String, spaced: Bool = false) -> Text {
+        Text(text).foregroundColor(theme.text) + Text(spaced ? " *" : "*").foregroundColor(theme.error)
     }
 
     func fieldLabel(_ text: String, isRequired: Bool = false) -> some View {
@@ -321,7 +318,7 @@ public struct DSRFormScreen: View {
                 Text(text).foregroundColor(theme.text)
             }
         }
-        .font(theme.font(size: 13))
+        .font(theme.font(size: 13, weight: .medium))
     }
 
     func labeledField<Content: View>(_ label: String, isRequired: Bool = false, @ViewBuilder content: () -> Content) -> some View {

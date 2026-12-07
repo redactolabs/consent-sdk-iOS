@@ -178,6 +178,34 @@ struct PCLanguagePill: View {
     }
 }
 
+struct PCLanguageSelectField: View {
+    @Environment(\.privacyCenterTheme) private var theme
+    let label: String
+
+    var body: some View {
+        HStack(spacing: 6) {
+            Image(systemName: "globe")
+                .font(.system(size: 12, weight: .regular))
+                .foregroundColor(theme.textSecondary)
+            Text(label)
+                .font(theme.font(size: 13))
+                .foregroundColor(theme.text)
+                .lineLimit(1)
+                .truncationMode(.tail)
+            Spacer(minLength: 4)
+            Image(systemName: "chevron.down")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundColor(theme.textSecondary)
+        }
+        .padding(.horizontal, 10)
+        .frame(minWidth: 120, maxWidth: 180)
+        .frame(height: PCTopBar.controlHeight)
+        .background(theme.background)
+        .overlay(RoundedRectangle(cornerRadius: theme.controlRadius).stroke(theme.border, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: theme.controlRadius))
+    }
+}
+
 /// The language list Android opens under the pill: one row per language,
 /// the selected one in the primary colour with a tick at the end.
 struct PCLanguageDropdown: View {

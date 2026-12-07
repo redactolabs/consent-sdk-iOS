@@ -38,12 +38,14 @@ extension DSRFormScreen {
         } else if vm.groups.isEmpty {
             PCEmpty(title: PCStrings.noProductsAvailable, subtitle: PCStrings.noProductsAvailableDescription, icon: "shippingbox")
         } else {
-            VStack(alignment: .leading, spacing: 4) {
+            VStack(alignment: .leading, spacing: 14) {
                 Text(vm.requestType.map { PCStrings.selectProductsForRequest($0.label) } ?? PCStrings.selectProductsForRequestGeneric)
                     .font(theme.font(size: 12))
                     .foregroundColor(theme.textSecondary)
-                ForEach(vm.directGroups + vm.nominatedGroups) { group in
-                    productRow(group)
+                FlowLayoutCompat(spacing: 7) {
+                    ForEach(vm.directGroups + vm.nominatedGroups) { group in
+                        productRow(group)
+                    }
                 }
             }
         }
@@ -52,27 +54,29 @@ extension DSRFormScreen {
     private func productRow(_ group: FormProductGroup) -> some View {
         let isSelected = vm.selectedProductKey == group.id
         return Button(action: { vm.selectProduct(group) }) {
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(group.productName)
                     .font(theme.font(size: 13, weight: .medium))
                     .foregroundColor(theme.text)
                     .lineLimit(1)
-                Text(PCStrings.activePurposes(DSRFormViewModel.groupPurposes(group).count))
-                    .font(theme.font(size: 12))
-                    .foregroundColor(theme.textTertiary)
                 if let nominator = group.nominator {
                     Text(PCStrings.nominationChipSuffix(nominator.name.pcNonEmpty ?? nominator.email ?? ""))
-                        .font(theme.font(size: 12))
-                        .foregroundColor(theme.textTertiary)
+                        .font(theme.font(size: 11, weight: .medium))
+                        .foregroundColor(theme.textSecondary)
                         .lineLimit(1)
                 }
+                Text(PCStrings.activePurposes(DSRFormViewModel.groupPurposes(group).count))
+                    .font(theme.font(size: 11))
+                    .foregroundColor(theme.textSecondary)
+                    .lineLimit(1)
             }
-            .padding(8)
-            .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
-            .background(isSelected ? theme.primarySoft : theme.surface)
-            .overlay(RoundedRectangle(cornerRadius: 8).stroke(isSelected ? theme.primary : theme.border, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 8))
-            .contentShape(Rectangle())
+            .frame(maxWidth: 184, alignment: .leading)
+            .padding(.horizontal, 11)
+            .padding(.vertical, 5)
+            .background(isSelected ? theme.primary.opacity(0.1) : theme.surface)
+            .overlay(Capsule().stroke(isSelected ? theme.primary : theme.border, lineWidth: 1))
+            .clipShape(Capsule())
+            .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(isSelected ? .isSelected : [])
@@ -256,11 +260,14 @@ extension DSRFormScreen {
                     isOn: Binding(get: { vm.isAllGrievancesSelected }, set: { vm.setAllGrievances(selected: $0) }),
                     label: PCStrings.selectAll
                 )
+                .compact()
+                .padding(.bottom, 4)
                 ForEach(vm.grievanceOptions) { option in
                     PCCheckbox(
                         isOn: Binding(get: { vm.selectedGrievances.contains(option.value) }, set: { _ in vm.toggleGrievance(option.value) }),
                         label: option.value.label
                     )
+                    .compact()
                 }
             }
             .padding(8)

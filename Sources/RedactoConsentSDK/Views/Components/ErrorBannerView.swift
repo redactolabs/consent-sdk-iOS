@@ -26,7 +26,7 @@ struct ErrorBannerView: View {
         .cornerRadius(6)
         .overlay(
             RoundedRectangle(cornerRadius: 6)
-                .stroke(Color(hex: "#FECACA"), lineWidth: 1)
+                .stroke(Color(hex: "#FCA5A5"), lineWidth: 1)
         )
     }
 }

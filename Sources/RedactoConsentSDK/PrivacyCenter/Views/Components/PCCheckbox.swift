@@ -7,6 +7,7 @@ public struct PCCheckbox: View {
     let label: String
     let isDisabled: Bool
     private var isRequired = false
+    private var isCompact = false
 
     public init(isOn: Binding<Bool>, label: String, isDisabled: Bool = false) {
         self._isOn = isOn
@@ -21,34 +22,46 @@ public struct PCCheckbox: View {
         return copy
     }
 
+    func compact(_ isCompact: Bool = true) -> PCCheckbox {
+        var copy = self
+        copy.isCompact = isCompact
+        return copy
+    }
+
     public var body: some View {
         Button(action: { if !isDisabled { isOn.toggle() } }) {
-            HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: isCompact ? 8 : 10) {
                 ZStack {
                     RoundedRectangle(cornerRadius: 4)
                         .fill(isOn ? theme.primary : theme.surfaceElevated)
-                        .frame(width: 20, height: 20)
+                        .frame(width: isCompact ? 16 : 20, height: isCompact ? 16 : 20)
                         .overlay(
                             RoundedRectangle(cornerRadius: 4)
                                 .stroke(isOn ? theme.primary : theme.border, lineWidth: 1)
                         )
                     if isOn {
                         Image(systemName: "checkmark")
-                            .font(theme.font(size: 12, weight: .bold))
+                            .font(theme.font(size: isCompact ? 10 : 12, weight: .bold))
                             .foregroundColor(.white)
                     }
                 }
+                .opacity(isDisabled ? 0.6 : 1)
                 (Text(label).foregroundColor(theme.text)
                     + Text(isRequired ? " *" : "").foregroundColor(theme.error))
-                    .font(theme.font(size: 14))
+                    .font(theme.font(size: isCompact ? 13 : 14))
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: isCompact ? 28 : 44, alignment: .leading)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(PCUndimmedCheckboxStyle())
         .disabled(isDisabled)
-        .opacity(isDisabled ? 0.6 : 1)
+    }
+}
+
+private struct PCUndimmedCheckboxStyle: SwiftUI.ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.opacity(configuration.isPressed ? 0.85 : 1)
     }
 }

@@ -16,16 +16,25 @@ public final class ModifyConsentViewModel: ObservableObject {
     var isDismissed = false
     @Published public var errorMessage: String?
     @Published public var isAccordionOpen: Bool
+    @Published public var isConfirmingRevoke = false
+    @Published public var withdrawalReason = ""
 
     public let consent: UserConsent
     public let nominatorContact: String?
     /// The organisation's withdraw warning from the published settings.
     public let organisationWarning: String?
+    public let isWithdrawReasonEnabled: Bool
 
-    public init(consent: UserConsent, nominatorContact: String? = nil, organisationWarning: String? = nil) {
+    public init(
+        consent: UserConsent,
+        nominatorContact: String? = nil,
+        organisationWarning: String? = nil,
+        isWithdrawReasonEnabled: Bool = false
+    ) {
         self.consent = consent
         self.nominatorContact = nominatorContact
         self.organisationWarning = organisationWarning
+        self.isWithdrawReasonEnabled = isWithdrawReasonEnabled
         let action = Self.action(for: consent.status)
         self.isAccordionOpen = action == .regrant
         if action == .regrant {
@@ -135,6 +144,23 @@ public final class ModifyConsentViewModel: ObservableObject {
         guard action == .regrant else { return nil }
         let required = regrantEligibleElements.filter(\.required).map(\.uuid)
         return regrantEligibleElements.map(\.uuid).filter { selectedDataElementUuids.contains($0) || required.contains($0) }
+    }
+
+    public var showsReason: Bool {
+        action == .revoke && !isRevokeBlockedByPurpose && isWithdrawReasonEnabled
+    }
+
+    public var withdrawalReasonForAction: String? {
+        guard showsReason else { return nil }
+        let reason = withdrawalReason.trimmingCharacters(in: .whitespacesAndNewlines)
+        return reason.isEmpty ? nil : reason
+    }
+
+    public var confirmRevokeDetail: String {
+        if let nominator = nominatorLabel {
+            return PCStrings.t("confirmRevokeDetailOnBehalf", vars: ["purpose": consent.purpose, "nominator": nominator])
+        }
+        return PCStrings.t("confirmRevokeDetail", vars: ["purpose": consent.purpose])
     }
 
     public func startRevoke() {

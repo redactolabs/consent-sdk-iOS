@@ -7,7 +7,7 @@ public struct ConsentManagerScreen: View {
     @EnvironmentObject private var store: PrivacyCenterStore
     @StateObject private var vm: ConsentManagerViewModel
     @State private var modifyTarget: UserConsent?
-    @State private var showExportConfirm = false
+    @State private var exportPrompt: PCExportPrompt?
     @State private var exportURL: URL?
 
     public init(store: PrivacyCenterStore) {
@@ -55,11 +55,28 @@ public struct ConsentManagerScreen: View {
                 onClose: { modifyTarget = nil }
             )
         }
-        .alert(PCStrings.exportConsentData, isPresented: $showExportConfirm) {
-            Button(PCStrings.cancel, role: .cancel) {}
-            Button(PCStrings.export) { exportURL = vm.exportCSV() }
-        } message: {
-            Text("\(PCStrings.exportConsentDataSubtitle)\n\n\(PCStrings.exportingIncludesFilters)")
+        .pcDialog(item: $exportPrompt) { _ in
+            PCModal(
+                title: PCStrings.exportConsentData,
+                subtitle: PCStrings.exportConsentDataSubtitle,
+                onClose: { exportPrompt = nil }
+            ) {
+                Text(PCStrings.exportingIncludesFilters)
+                    .font(theme.font(size: 13))
+                    .foregroundColor(theme.textSecondary)
+                    .lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            } footer: {
+                VStack(spacing: 8) {
+                    PCButton(PCStrings.export, fullWidth: true) {
+                        exportPrompt = nil
+                        let url = vm.exportCSV()
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { exportURL = url }
+                    }
+                    PCButton(PCStrings.cancel, paint: .secondary, fullWidth: true) { exportPrompt = nil }
+                }
+                .frame(maxWidth: .infinity)
+            }
         }
         .sheet(isPresented: Binding(get: { exportURL != nil }, set: { if !$0 { exportURL = nil } })) {
             if let exportURL { ShareSheet(items: [exportURL]) }
@@ -159,7 +176,7 @@ public struct ConsentManagerScreen: View {
                 selection: Binding(get: { vm.statusFilter }, set: { vm.setStatusFilter($0) }),
                 options: vm.statusOptions.map { PCSelectOption(value: $0, label: statusLabel($0)) },
                 placeholder: PCStrings.status,
-                leadingIcon: "funnel",
+                leadingIcon: PCFilterIcon.selectIconName,
                 allOptionLabel: "\(PCStrings.all) \(PCStrings.status)"
             )
             PCSelect(
@@ -179,7 +196,7 @@ public struct ConsentManagerScreen: View {
                 fullWidth: true,
                 leadingIcon: "arrow.up.to.line"
             ) {
-                showExportConfirm = true
+                exportPrompt = PCExportPrompt()
             }
         }
         .padding(.top, 4)
@@ -237,4 +254,8 @@ public struct ConsentManagerScreen: View {
             }
         }
     }
+}
+
+struct PCExportPrompt: Identifiable {
+    let id = UUID()
 }

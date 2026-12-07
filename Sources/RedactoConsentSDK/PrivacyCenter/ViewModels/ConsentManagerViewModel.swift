@@ -350,12 +350,14 @@ public final class ConsentManagerViewModel: ObservableObject {
         return nominator.orgUserId.isEmpty ? nil : nominator.orgUserId
     }
 
+    @discardableResult
     public func performAction(
         on consent: UserConsent,
         action: ConsentAction,
         nominatorContact: String? = nil,
-        dataElementUuids: [String]? = nil
-    ) async {
+        dataElementUuids: [String]? = nil,
+        withdrawalReason: String? = nil
+    ) async -> Bool {
         await performAction(
             purposeId: consent.purposeUuid ?? "",
             action: action,
@@ -366,13 +368,18 @@ public final class ConsentManagerViewModel: ObservableObject {
             dataElements: consent.dataElements,
             nominatorUuid: consent.nominatorInfo?.uuid,
             revocable: consent.revocable,
-            revokeWarningMessage: consent.revokeWarningMessage
+            revokeWarningMessage: consent.revokeWarningMessage,
+            withdrawalReason: withdrawalReason
         )
     }
 
     /// The organisation's withdraw warning from the published settings.
     public var organisationWithdrawWarning: String? {
         store.organisationWithdrawWarning
+    }
+
+    public var isWithdrawReasonEnabled: Bool {
+        store.isWithdrawReasonEnabled
     }
 
     static func successMessage(_ action: ConsentAction) -> String {
@@ -393,6 +400,7 @@ public final class ConsentManagerViewModel: ObservableObject {
         }
     }
 
+    @discardableResult
     public func performAction(
         purposeId: String,
         action: ConsentAction,
@@ -403,8 +411,9 @@ public final class ConsentManagerViewModel: ObservableObject {
         dataElements: [ConsentDataElement] = [],
         nominatorUuid: String? = nil,
         revocable: Bool? = nil,
-        revokeWarningMessage: String? = nil
-    ) async {
+        revokeWarningMessage: String? = nil,
+        withdrawalReason: String? = nil
+    ) async -> Bool {
         if action == .revoke && !PurposeRevocability.isRevocable(revocable) {
             store.showToast(
                 PurposeRevocability.reasonText(
@@ -413,11 +422,11 @@ public final class ConsentManagerViewModel: ObservableObject {
                 ),
                 kind: .error
             )
-            return
+            return false
         }
         guard let contact = store.contact.pcNonEmpty else {
             store.showToast(PCStrings.missingInfoToManage, kind: .error)
-            return
+            return false
         }
         actionInProgress = true
         defer { actionInProgress = false }
@@ -435,7 +444,8 @@ public final class ConsentManagerViewModel: ObservableObject {
                 // The language the visitor acted in, English included. Reads
                 // leave English off (`langParam`), but a change sent without a
                 // language is recorded in the notice's default one instead.
-                language: store.language
+                language: store.language,
+                withdrawalReason: withdrawalReason
             ))
             actionMessage = Self.successMessage(action)
             store.showToast(Self.successMessage(action), kind: .success)
@@ -447,10 +457,12 @@ public final class ConsentManagerViewModel: ObservableObject {
                 nominatorUuid: nominatorUuid
             ))
             await refresh()
+            return true
         } catch {
-            if isCancellationError(error) { return }
+            if isCancellationError(error) { return false }
             store.showToast(Self.failureMessage(action, error: error), kind: .error)
             store.reportError(error)
+            return false
         }
     }
 
