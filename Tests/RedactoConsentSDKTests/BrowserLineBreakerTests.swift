@@ -25,4 +25,22 @@ final class BrowserLineBreakerTests: XCTestCase {
         let text = AttributedString("Short line")
         XCTAssertEqual(String(BrowserLineBreaker.wrap(text, font: font, width: 300).characters), "Short line")
     }
+
+    func testABoldTitleKeepsAsManyWordsOnItsFirstLineAsTheBrowser() {
+        let bold = UIFont.systemFont(ofSize: 18, weight: .bold)
+        let firstLine = ("Activating your mobile" as NSString).size(withAttributes: [.font: bold, .kern: 0.2]).width
+        let wrapped = BrowserLineBreaker.wrap(
+            AttributedString("Activating your mobile connection"), font: bold, width: firstLine + 2, tracking: 0.2
+        )
+        XCTAssertEqual(String(wrapped.characters), "Activating your mobile\nconnection")
+    }
+
+    func testLetterSpacingCountsTowardsTheLine() {
+        let regular = UIFont.systemFont(ofSize: 18)
+        let plain = ("Activating your mobile" as NSString).size(withAttributes: [.font: regular]).width
+        let wrapped = BrowserLineBreaker.wrap(
+            AttributedString("Activating your mobile connection"), font: regular, width: plain + 2, tracking: 1
+        )
+        XCTAssertEqual(String(wrapped.characters), "Activating your\nmobile connection")
+    }
 }

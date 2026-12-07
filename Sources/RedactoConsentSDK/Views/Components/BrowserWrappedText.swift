@@ -9,25 +9,40 @@ struct BrowserWrappedText: View {
     let text: AttributedString
     /// The notice style's size before scaling, as `noticeFont` takes it.
     let size: CGFloat
+    /// The weight and letter spacing `noticeFont` draws it with, so lines are measured as drawn.
+    var weight: Font.Weight = .regular
+    var tracking: CGFloat = 0
     @Environment(\.noticeFontFamily) private var family
     @Environment(\.noticeTextScale) private var scale
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.multilineTextAlignment) private var textAlignment
     @State private var width: CGFloat = 0
 
     var body: some View {
-        Text(width > 0 ? BrowserLineBreaker.wrap(text, font: font, width: width) : text)
-            .frame(maxWidth: .infinity, alignment: .leading)
+        Text(width > 0 ? BrowserLineBreaker.wrap(text, font: font, width: width, tracking: tracking) : text)
+            .frame(maxWidth: .infinity, alignment: frameAlignment)
             .background(GeometryReader { proxy in
                 Color.clear.preference(key: BrowserWrappedWidthKey.self, value: proxy.size.width)
             })
             .onPreferenceChange(BrowserWrappedWidthKey.self) { width = $0 }
     }
 
-    /// The face `noticeFont` draws at this size.
+    /// The face `noticeFont` draws at this size and weight.
     private var font: UIFont {
         let scaled = (size * scale * 10).rounded() / 10 * NoticeDynamicType.factor(dynamicTypeSize)
-        return family.map { UIFont(descriptor: UIFontDescriptor(fontAttributes: [.family: $0]), size: scaled) }
-            ?? .systemFont(ofSize: scaled)
+        let uiWeight = PrivacyCenterTheme.uiFontWeight(weight)
+        return family.map {
+            UIFont(descriptor: UIFontDescriptor(fontAttributes: [.family: $0, .traits: [UIFontDescriptor.TraitKey.weight: uiWeight]]), size: scaled)
+        } ?? .systemFont(ofSize: scaled, weight: uiWeight)
+    }
+
+    /// A centred heading stays centred: the lines sit where the text's own alignment puts them.
+    private var frameAlignment: Alignment {
+        switch textAlignment {
+        case .center: return .center
+        case .trailing: return .trailing
+        default: return .leading
+        }
     }
 }
 
@@ -40,9 +55,9 @@ enum BrowserLineBreaker {
     /// `text` with a newline in place of each space a browser would break at
     /// for `width`. A line within a point of the edge breaks early, so iOS
     /// never adds a break of its own.
-    static func wrap(_ text: AttributedString, font: UIFont, width: CGFloat) -> AttributedString {
+    static func wrap(_ text: AttributedString, font: UIFont, width: CGFloat, tracking: CGFloat = 0) -> AttributedString {
         let chars = Array(String(text.characters))
-        let attributes: [NSAttributedString.Key: Any] = [.font: font]
+        let attributes: [NSAttributedString.Key: Any] = [.font: font, .kern: tracking]
         func measure(_ s: String) -> CGFloat { (s as NSString).size(withAttributes: attributes).width }
         let space = measure(" ")
         var breaks: [Int] = []

@@ -49,6 +49,8 @@ struct PCNavDrawer: View {
                 Rectangle().fill(theme.border).frame(width: 1).ignoresSafeArea()
             }
         }
+        // One shadow off the panel's edge, as React's sidebar; without the group every row cast its own.
+        .compositingGroup()
         .shadow(color: Color(hex: "#0f172a").opacity(0.18), radius: 16, x: theme.isGlass ? 0 : 12, y: 0)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(PCStrings.openSidebarMenu)

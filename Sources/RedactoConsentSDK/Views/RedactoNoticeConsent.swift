@@ -399,7 +399,13 @@ public struct RedactoNoticeConsent: View {
             // beside it and pull it off centre, so they move below the text.
             HStack(alignment: .center, spacing: 10) {
                 let titleHighlighted = isHighlighted("notice_banner_heading")
-                Text(noticeParagraph: noticeTitle)
+                // Broken like the browser's title ("Activating your mobile / connection"), not iOS's balanced lines.
+                BrowserWrappedText(
+                    text: AttributedString(PCBidi.notice(noticeTitle)),
+                    size: theme.size(.title),
+                    weight: theme.weight(.title),
+                    tracking: NoticeTracking.react
+                )
                     .noticeFont(size: theme.size(.title), weight: theme.weight(.title), tracking: NoticeTracking.react)
                     .foregroundColor(theme.ttsColor(theme.heading, highlighted: titleHighlighted))
                     .multilineTextAlignment(options.centresHeader ? .center : .leading)

@@ -61,8 +61,8 @@ struct PCPaginationBar: View {
     let totalPages: Int
     let pageSize: Int
     var pageSizeOptions: [Int] = [5, 10, 15, 20, 25]
-    /// React's Privacy Requests pager (GrievanceTablePagination): the size row
-    /// centred, then "Page X of Y" at the start and the buttons at the end.
+    /// The Privacy Requests pager: the size row at the start, as QA's React and Kotlin show it,
+    /// then "Page X of Y" at the start and the buttons at the end.
     var spreadsPageInfo = false
     let onPage: (Int) -> Void
     let onPageSize: (Int) -> Void
@@ -96,9 +96,9 @@ struct PCPaginationBar: View {
                     .overlay(RoundedRectangle(cornerRadius: theme.controlRadius).stroke(theme.border, lineWidth: 1))
                     .fixedSize()
                 }
-                if !spreadsPageInfo { Spacer(minLength: 0) }
+                Spacer(minLength: 0)
             }
-            .frame(maxWidth: .infinity, alignment: spreadsPageInfo ? .center : .leading)
+            .frame(maxWidth: .infinity, alignment: .leading)
             // At the largest text sizes the label moves above the buttons rather than truncating.
             ViewThatFits(in: .horizontal) {
                 if spreadsPageInfo {

@@ -16,13 +16,15 @@ struct FlowLayout: Layout {
     var centered = false
     /// Centres each item in its row's height (CSS `align-items: center`).
     var centersInRow = false
+    /// An item wider than the row takes the whole row, as a CSS flex item's max-content basis does, so the next item wraps.
+    var widensWrappedItems = false
 
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
         var x: CGFloat = 0
         var y: CGFloat = 0
         var rowHeight: CGFloat = 0
-        for size in Self.measure(subviews, maxWidth: maxWidth) {
+        for size in Self.measure(subviews, maxWidth: maxWidth, widensWrappedItems: widensWrappedItems) {
             if x + size.width > maxWidth, x > 0 {
                 x = 0
                 y += rowHeight + spacing
@@ -35,7 +37,7 @@ struct FlowLayout: Layout {
     }
 
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        let sizes = Self.measure(subviews, maxWidth: bounds.width)
+        let sizes = Self.measure(subviews, maxWidth: bounds.width, widensWrappedItems: widensWrappedItems)
         // The same rows `sizeThatFits` measured: a view moves down once the
         // row it would join runs past the width.
         var rows: [Range<Int>] = []
@@ -67,11 +69,12 @@ struct FlowLayout: Layout {
         }
     }
 
-    private static func measure(_ subviews: Subviews, maxWidth: CGFloat) -> [CGSize] {
+    private static func measure(_ subviews: Subviews, maxWidth: CGFloat, widensWrappedItems: Bool) -> [CGSize] {
         subviews.map { view in
             let ideal = view.sizeThatFits(.unspecified)
             guard ideal.width > maxWidth else { return ideal }
-            return view.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+            let wrapped = view.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+            return widensWrappedItems ? CGSize(width: maxWidth, height: wrapped.height) : wrapped
         }
     }
 }

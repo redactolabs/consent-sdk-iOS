@@ -6,6 +6,15 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [2.7.2] - 2026-12-07
+
+### Fixed
+
+- Notification Hub rows: a title wider than its row takes the whole row, so the unread dot and status chip wrap below it, as React's title line does.
+- The Privacy Requests pager puts "Rows per page" at the start.
+- The notice title breaks greedily, as the browser does, instead of balancing its lines.
+- The drawer casts one shadow off the panel's edge instead of a shadow under every row and icon.
+
 ## [2.7.1] - 2026-12-07
 
 ### Changed

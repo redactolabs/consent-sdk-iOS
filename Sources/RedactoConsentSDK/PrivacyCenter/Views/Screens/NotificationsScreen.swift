@@ -330,7 +330,7 @@ struct NotificationRowView: View {
         HStack(alignment: .top, spacing: 16) {
             icon(diameter: 40, glyph: 20).padding(.top, 2)
             VStack(alignment: .leading, spacing: 0) {
-                FlowLayout(spacing: 8, centersInRow: true) {
+                FlowLayout(spacing: 8, centersInRow: true, widensWrappedItems: true) {
                     Text(notification.title)
                         .pcText(theme, size: 14, weight: notification.isRead ? .regular : .semibold, lineHeight: 1.5)
                         .foregroundColor(theme.text)
