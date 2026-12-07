@@ -52,8 +52,10 @@ public struct PCCheckbox: View {
                     .multilineTextAlignment(.leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            .frame(maxWidth: .infinity, minHeight: isCompact ? 28 : 44, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: isCompact ? 21 : 44, alignment: .leading)
+            .padding(.vertical, isCompact ? 3.5 : 0)
             .contentShape(Rectangle())
+            .padding(.vertical, isCompact ? -3.5 : 0)
         }
         .buttonStyle(PCUndimmedCheckboxStyle())
         .disabled(isDisabled)

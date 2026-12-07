@@ -17,4 +17,5 @@ enum SDKResources {
     }()
 
     static let redactoLogo: UIImage? = UIImage(named: "redacto-logo", in: bundle, with: nil)
+    static let poweredByRedacto: UIImage? = UIImage(named: "powered-by-redacto", in: bundle, with: nil)
 }

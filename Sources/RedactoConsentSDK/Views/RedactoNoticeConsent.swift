@@ -439,8 +439,14 @@ public struct RedactoNoticeConsent: View {
         return Button {
             viewModel.toggleAudio()
         } label: {
-            Image(systemName: playing ? "pause.fill" : "speaker.wave.2.fill")
+            Image(systemName: "speaker.wave.2.fill")
                 .font(.system(size: 12))
+                .opacity(playing ? 0 : 1)
+                .overlay {
+                    if playing {
+                        NoticePauseIcon()
+                    }
+                }
                 .foregroundColor(chip.foreground)
                 .padding(.horizontal, 9)
                 .padding(.vertical, 5)

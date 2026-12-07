@@ -10,6 +10,7 @@ struct NotificationsScreen: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 14) {
+                PCPageHeader(title: PCStrings.notificationHub, description: PCStrings.notificationHubSubtitle)
                 backToConsentManager
                 HStack(alignment: .top, spacing: 8) {
                     stat(vm.summary.total, PCStrings.total)
@@ -21,8 +22,8 @@ struct NotificationsScreen: View {
                 panel
             }
             .padding(.horizontal, 16)
-            .padding(.top, 14)
             .padding(.bottom, 24)
+            .pcPageFooter()
         }
         .background(theme.background)
         .refreshable { await vm.refreshPage() }
@@ -290,26 +291,28 @@ struct NotificationRowView: View {
                     .frame(width: large ? 40 : 34, height: large ? 40 : 34)
                     .overlay(Image(systemName: category.systemImage).font(.system(size: large ? 16 : 14)).foregroundColor(color))
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(notification.title)
-                        .font(theme.font(size: 14, weight: notification.isRead ? .regular : .semibold))
-                        .foregroundColor(theme.text)
-                        .multilineTextAlignment(.leading)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if !notification.isRead || notification.displayStatusLabel != nil {
-                        HStack(spacing: 8) {
-                            if !notification.isRead {
-                                Circle().fill(theme.primary).frame(width: 6, height: 6)
-                            }
-                            if let status = notification.displayStatusLabel {
-                                Text(status)
-                                    .font(theme.font(size: 11, weight: .medium))
-                                    .foregroundColor(Color(hex: "#2563eb"))
-                                    .padding(.horizontal, 8)
-                                    .padding(.vertical, 2)
-                                    .background(Color(hex: "#eff6ff"))
-                                    .clipShape(Capsule())
-                            }
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(notification.title)
+                            .font(theme.font(size: 14, weight: notification.isRead ? .regular : .semibold))
+                            .foregroundColor(theme.text)
+                            .multilineTextAlignment(.leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        if !notification.isRead {
+                            Circle()
+                                .fill(theme.primary)
+                                .frame(width: large ? 6 : 8, height: large ? 6 : 8)
+                                .alignmentGuide(.firstTextBaseline) { $0[.bottom] + 1 }
                         }
+                    }
+                    if let status = notification.displayStatusLabel {
+                        Text(status)
+                            .font(theme.font(size: 11, weight: .medium))
+                            .foregroundColor(Color(hex: "#2563eb"))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 2)
+                            .background(Color(hex: "#eff6ff"))
+                            .clipShape(Capsule())
                     }
                     if !notification.description.isEmpty {
                         Text(notification.description)

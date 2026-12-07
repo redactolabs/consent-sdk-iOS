@@ -50,10 +50,13 @@ struct PCModal<Content: View, Footer: View>: View {
                 Spacer(minLength: 0)
                 footer()
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 12)
+            .padding(20)
             .frame(maxWidth: .infinity)
-            .background(theme.surface)
+            .overlay(alignment: .top) {
+                if !theme.isGlass {
+                    Rectangle().fill(theme.border).frame(height: 1)
+                }
+            }
         }
         .background(theme.background)
         .clipShape(RoundedRectangle(cornerRadius: 10))

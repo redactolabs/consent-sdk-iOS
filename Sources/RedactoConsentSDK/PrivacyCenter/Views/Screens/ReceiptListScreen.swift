@@ -8,6 +8,8 @@ public struct ReceiptListScreen: View {
     @State private var shareURL: URL?
     @State private var showShareSheet = false
 
+    private static let emptyTableMinHeight: CGFloat = 320
+
     public init(store: PrivacyCenterStore) {
         _vm = StateObject(wrappedValue: ReceiptListViewModel(store: store))
     }
@@ -21,6 +23,7 @@ public struct ReceiptListScreen: View {
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 12)
+            .pcPageFooter()
         }
         .background(theme.background)
         .task { await vm.loadInitial() }
@@ -97,7 +100,8 @@ public struct ReceiptListScreen: View {
                 placeholder: PCStrings.all,
                 label: PCStrings.event,
                 allOptionLabel: PCStrings.all,
-                clearable: true
+                clearable: true,
+                size: .small
             )
             PCSelect(
                 selection: $vm.datePreset,
@@ -106,7 +110,8 @@ public struct ReceiptListScreen: View {
                 label: PCStrings.dateRange,
                 leadingIcon: "calendar",
                 allOptionLabel: PCStrings.allTime,
-                clearable: true
+                clearable: true,
+                size: .small
             )
 
             if vm.datePreset == .custom {
@@ -196,7 +201,7 @@ public struct ReceiptListScreen: View {
             PCEmpty(title: errorMessage, icon: "exclamationmark.triangle")
         } else {
             VStack(spacing: 8) {
-                PCDataTable(columns: columns, rows: vm.receipts) { receipt, column in
+                PCDataTable(columns: columns, rows: vm.receipts, emptyMinHeight: Self.emptyTableMinHeight) { receipt, column in
                     receiptCell(receipt, column)
                 }
                 if !vm.receipts.isEmpty {

@@ -63,6 +63,7 @@ public struct DSRFormScreen: View {
             .padding(.horizontal, 12)
             .padding(.bottom, 32)
             .pcKeyboardDismissal()
+            .pcPageFooter()
         }
         .scrollDismissesKeyboard(.interactively)
         .background(theme.background)

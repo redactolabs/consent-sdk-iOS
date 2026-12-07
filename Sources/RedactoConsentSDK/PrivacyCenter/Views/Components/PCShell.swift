@@ -52,6 +52,7 @@ struct PCPaginationBar: View {
     let totalPages: Int
     let pageSize: Int
     var pageSizeOptions: [Int] = [5, 10, 15, 20, 25]
+    var spreadsPageInfo = false
     let onPage: (Int) -> Void
     let onPageSize: (Int) -> Void
 
@@ -71,22 +72,27 @@ struct PCPaginationBar: View {
                     }
                 } label: {
                     HStack(spacing: 4) {
-                        Text("\(pageSize)").font(theme.font(size: 13, weight: .medium))
-                        Spacer(minLength: 0)
+                        Text("\(pageSize)")
+                            .font(theme.font(size: 13, weight: .medium))
+                            .lineLimit(1)
+                            .frame(minWidth: Self.pageSizeTextMinWidth, alignment: .leading)
                         Image(systemName: "chevron.down").font(theme.font(size: 10, weight: .semibold))
                     }
                     .foregroundColor(theme.text)
                     .padding(.horizontal, 8)
-                    .frame(width: Self.pageSizeBoxWidth, height: 32)
+                    .frame(minHeight: 32)
+                    .fixedSize()
                     .overlay(RoundedRectangle(cornerRadius: theme.controlRadius).stroke(theme.border, lineWidth: 1))
                 }
                 Spacer(minLength: 0)
             }
-            // React centres "Page X of Y" and its four buttons on a line of their own.
             HStack(spacing: 12) {
                 Text(PCStrings.pageOf(currentPage, total: max(totalPages, 1)))
                     .font(theme.font(size: 13))
                     .foregroundColor(theme.textSecondary)
+                if spreadsPageInfo {
+                    Spacer(minLength: 0)
+                }
                 HStack(spacing: 4) {
                     pageButton("chevron.left.2", PCStrings.goToFirstPage, enabled: currentPage > 1) { onPage(1) }
                     pageButton("chevron.left", PCStrings.goToPreviousPage, enabled: currentPage > 1) { onPage(currentPage - 1) }
@@ -101,7 +107,7 @@ struct PCPaginationBar: View {
     }
 
     /// React AdvancedTablePagination's sizes: a 56 px page-size box, 22 px page buttons.
-    private static let pageSizeBoxWidth: CGFloat = 56
+    private static let pageSizeTextMinWidth: CGFloat = 26
     private static let pageButtonSize: CGFloat = 22
 
     private func pageButton(_ icon: String, _ label: String, enabled: Bool, action: @escaping () -> Void) -> some View {
@@ -109,7 +115,7 @@ struct PCPaginationBar: View {
             Image(systemName: icon)
                 .font(theme.font(size: 10, weight: .semibold))
                 .foregroundColor(theme.text)
-                .frame(width: Self.pageButtonSize, height: Self.pageButtonSize)
+                .frame(minWidth: Self.pageButtonSize, minHeight: Self.pageButtonSize)
                 .background(theme.surfaceElevated)
                 .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 8))

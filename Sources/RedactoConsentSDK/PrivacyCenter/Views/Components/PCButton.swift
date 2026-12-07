@@ -112,7 +112,7 @@ public struct PCButton: View {
             .background(backgroundColor)
             .overlay(
                 RoundedRectangle(cornerRadius: theme.buttonRadius)
-                    .stroke(borderColor, lineWidth: variant == .outline || variant == .secondary ? 1 : 0)
+                    .strokeBorder(borderColor, lineWidth: variant == .outline || variant == .secondary ? 1 : 0)
             )
             .clipShape(RoundedRectangle(cornerRadius: theme.buttonRadius))
             .opacity(isDisabled ? 0.5 : 1)

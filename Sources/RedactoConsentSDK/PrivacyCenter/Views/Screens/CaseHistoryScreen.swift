@@ -44,6 +44,7 @@ public struct CaseHistoryScreen: View {
                         totalPages: vm.totalPages,
                         pageSize: vm.pageSize,
                         pageSizeOptions: CaseHistoryViewModel.pageSizeOptions,
+                        spreadsPageInfo: true,
                         onPage: { vm.goToPage($0 - 1) },
                         onPageSize: { vm.pageSize = $0 }
                     )
@@ -51,6 +52,7 @@ public struct CaseHistoryScreen: View {
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 24)
+            .pcPageFooter()
         }
         .background(theme.background)
         .refreshable { await vm.refresh() }

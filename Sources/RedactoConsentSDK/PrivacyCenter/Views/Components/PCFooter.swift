@@ -4,20 +4,65 @@ import SwiftUI
 /// workspace sets `hide_platform_branding`.
 public struct PCFooter: View {
     @Environment(\.privacyCenterTheme) private var theme
+    private let poweredBy: String
+    private let logoLabel: String
 
-    public init() {}
+    public init() {
+        poweredBy = PCStrings.poweredBy
+        logoLabel = PCStrings.redactoLogoAlt
+    }
 
     public var body: some View {
-        HStack(spacing: 4) {
-            Text(PCStrings.poweredBy)
-                .font(theme.font(size: 11, weight: .bold))
+        VStack(spacing: 8) {
+            Text(poweredBy)
+                .font(theme.font(size: 12, weight: .bold))
                 .foregroundColor(theme.textSecondary)
-            Text("Redacto")
-                .font(theme.font(size: 11, weight: .bold))
-                .foregroundColor(theme.text)
+                .multilineTextAlignment(.center)
+            if let logo = SDKResources.poweredByRedacto {
+                Image(uiImage: logo)
+                    .resizable()
+                    .scaledToFit()
+                    .frame(height: 18)
+                    .frame(minHeight: 28)
+                    .accessibilityLabel(logoLabel)
+            } else {
+                Text("Redacto")
+                    .font(theme.font(size: 12, weight: .bold))
+                    .foregroundColor(theme.text)
+            }
         }
         .frame(maxWidth: .infinity)
-        .padding(.vertical, 10)
+        .padding(.vertical, 16)
+    }
+}
+
+extension View {
+    func pcPageFooter() -> some View {
+        modifier(PCPageFooterModifier())
+    }
+}
+
+private struct PCPageViewportHeightKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    var pcPageViewportHeight: CGFloat {
+        get { self[PCPageViewportHeightKey.self] }
+        set { self[PCPageViewportHeightKey.self] = newValue }
+    }
+}
+
+private struct PCPageFooterModifier: ViewModifier {
+    @Environment(\.pcPageViewportHeight) private var viewportHeight
+
+    func body(content: Content) -> some View {
+        VStack(spacing: 0) {
+            content
+            Spacer(minLength: 0)
+            PCSettingsFooter()
+        }
+        .frame(minHeight: viewportHeight, alignment: .top)
     }
 }
 

@@ -74,8 +74,14 @@ struct AssistedHeader: View {
                 Button {
                     viewModel.toggleAudio()
                 } label: {
-                    Image(systemName: viewModel.isNarrating ? "pause.fill" : "speaker.wave.2")
+                    Image(systemName: "speaker.wave.2")
                         .font(.system(size: 13, weight: .medium))
+                        .opacity(viewModel.isNarrating ? 0 : 1)
+                        .overlay {
+                            if viewModel.isNarrating {
+                                NoticePauseIcon()
+                            }
+                        }
                         .frame(height: 16)
                         .modifier(AssistedPill(theme: theme))
                 }

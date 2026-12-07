@@ -27,6 +27,7 @@ public struct PCSelect<Value: Hashable>: View {
     let leadingIcon: String?
     let allOptionLabel: String?
     let clearable: Bool
+    let size: PCFieldSize
 
     @State private var isOpen = false
     @State private var anchor = PCPresentationAnchor()
@@ -38,7 +39,8 @@ public struct PCSelect<Value: Hashable>: View {
         label: String? = nil,
         leadingIcon: String? = nil,
         allOptionLabel: String? = nil,
-        clearable: Bool = false
+        clearable: Bool = false,
+        size: PCFieldSize = .regular
     ) {
         self._selection = selection
         self.options = options
@@ -47,6 +49,7 @@ public struct PCSelect<Value: Hashable>: View {
         self.leadingIcon = leadingIcon
         self.allOptionLabel = allOptionLabel
         self.clearable = clearable
+        self.size = size
     }
 
     private var showsClear: Bool { clearable && selection != nil }
@@ -88,7 +91,7 @@ public struct PCSelect<Value: Hashable>: View {
                             .foregroundColor(theme.textSecondary)
                     }
                     Text(selectedLabel ?? placeholder)
-                        .font(theme.font(size: 15))
+                        .font(theme.font(size: size.fontSize))
                         .foregroundColor(selectedLabel == nil ? theme.textSecondary : theme.text)
                         .lineLimit(1)
                         .truncationMode(.tail)
@@ -101,8 +104,9 @@ public struct PCSelect<Value: Hashable>: View {
                         .foregroundColor(theme.textSecondary)
                         .rotationEffect(.degrees(isOpen ? 180 : 0))
                 }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 10)
+                .padding(.horizontal, size == .regular ? 12 : size.horizontalPadding)
+                .padding(.vertical, size == .regular ? 10 : size.verticalPadding)
+                .frame(minHeight: size == .regular ? nil : size.minHeight)
                 .background(theme.surfaceElevated)
                 .overlay(
                     RoundedRectangle(cornerRadius: 8)
@@ -125,7 +129,7 @@ public struct PCSelect<Value: Hashable>: View {
                             .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
-                    .padding(.trailing, 34)
+                    .padding(.trailing, size == .regular ? 34 : 34 - (12 - size.horizontalPadding))
                     .accessibilityLabel(PCStrings.clearSelection)
                 }
             }

@@ -34,7 +34,12 @@ public final class CaseDetailsViewModel: ObservableObject {
 
     public var caseUuid: String { caseRequest.uuid }
     public var caseId: String { caseRequest.caseId }
-    public var requestType: String { caseRequest.displayRequestType }
+    public var requestType: String {
+        if let display = caseRequest.requestTypeDisplay.pcNonEmpty { return display }
+        let raw = caseRequest.rawRequestType ?? ""
+        guard let underscore = raw.range(of: "_") else { return raw }
+        return raw.replacingCharacters(in: underscore, with: " ")
+    }
     public var statusLabel: String { caseRequest.displayStatus }
     public var description: String { caseRequest.descriptionDisplay.pcNonEmpty ?? caseRequest.rawDescription ?? "" }
     public var createdAt: String { PrivacyCenterDateFormatters.formatDateShort(caseRequest.createdAt) }

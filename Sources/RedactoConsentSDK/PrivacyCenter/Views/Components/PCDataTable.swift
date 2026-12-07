@@ -14,6 +14,7 @@ struct PCDataTable<Row: Identifiable, Cell: View>: View {
     let columns: [PCDataTableColumn]
     let rows: [Row]
     var onRowTap: ((Row) -> Void)? = nil
+    var emptyMinHeight: CGFloat? = nil
     @ViewBuilder let cell: (Row, PCDataTableColumn) -> Cell
 
     var body: some View {
@@ -99,6 +100,7 @@ struct PCDataTable<Row: Identifiable, Cell: View>: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 40)
+        .frame(minHeight: emptyMinHeight)
     }
 }
 

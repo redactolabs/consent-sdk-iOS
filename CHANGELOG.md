@@ -6,6 +6,23 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [2.7.0] - 2026-12-07
+
+### Added
+
+- `PCFieldSize` (`.regular`, `.small`, `.toolbar`) and an optional `size` on `PCInput` and `PCSelect`. The default is `.regular`, so existing fields are unchanged.
+
+### Fixed
+
+- The Privacy Center footer shows "Powered by" over the Redacto mark at the end of each page, as React does, and follows a language change (Urdu stayed English).
+- Dialog footers are white with a divider; secondary and outline buttons show their full 1pt border (Cancel looked grey).
+- The drawer's selected row is light grey and the Grievance icon is React's round speech bubble.
+- Notifications open with the "Notification Hub" heading and subtitle, and the unread dot sits at the end of the title.
+- Request submitted uses React's text sizes; search fields don't autocapitalise; the Consent Manager toolbar and My Receipt filters use React's heights and text sizes.
+- The "N Purpose" row is light grey, grievance checkboxes are compact (with a 28pt touch area), case details keep the request type in lowercase, and the latest activity is not tinted.
+- Rows per page grows with large text, the Privacy Requests pager puts "Page X of Y" on the left and the arrows on the right, and My Receipt's empty table is React's height.
+- The notice's speaker shows React's outlined pause bars while it talks.
+
 ## [2.6.0] - 2026-12-07
 
 ### Added

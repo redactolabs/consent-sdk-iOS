@@ -181,35 +181,40 @@ struct PrivacyCenterContent: View {
                 onOpenMenu: showsNav ? { withAnimation(.easeOut(duration: 0.22)) { isMenuOpen = true } } : nil
             )
             .zIndex(1)
-            ZStack {
-                theme.background.ignoresSafeArea()
-                // Gate on data availability so the navigation never flashes before
-                // the backend responds: a loader while checking, then either the
-                // empty state or the current page.
-                if store.isSessionExpired {
-                    PCSessionExpiredView()
-                } else {
-                    switch (store.profilePhase, store.dataStatus) {
-                    case (.checking, _):
-                        PCLoader()
-                    case (.picking, _):
-                        ProfilePickerScreen(store: store)
-                    case (.resolved, .checking):
-                        PCLoader()
-                    case (.resolved, .empty):
-                        PCNoDataView()
-                    case (.resolved, .hasData):
-                        if store.isNotificationsOpen {
-                            NotificationsScreen(vm: notifications.vm(for: store))
-                        } else {
-                            screenForCurrentPage
+            GeometryReader { proxy in
+                ZStack {
+                    theme.background.ignoresSafeArea()
+                    // Gate on data availability so the navigation never flashes before
+                    // the backend responds: a loader while checking, then either the
+                    // empty state or the current page.
+                    if store.isSessionExpired {
+                        PCSessionExpiredView()
+                    } else {
+                        switch (store.profilePhase, store.dataStatus) {
+                        case (.checking, _):
+                            PCLoader()
+                        case (.picking, _):
+                            ProfilePickerScreen(store: store)
+                        case (.resolved, .checking):
+                            PCLoader()
+                        case (.resolved, .empty):
+                            PCNoDataView()
+                        case (.resolved, .hasData):
+                            if store.isNotificationsOpen {
+                                NotificationsScreen(vm: notifications.vm(for: store))
+                            } else {
+                                screenForCurrentPage
+                            }
                         }
                     }
                 }
+                .frame(width: proxy.size.width, height: proxy.size.height)
+                .environment(\.pcPageViewportHeight, proxy.size.height)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
 
-            PCSettingsFooter()
+            if !pageHostsFooter {
+                PCSettingsFooter()
+            }
         }
         .background(theme.background.ignoresSafeArea())
         .overlay {
@@ -223,6 +228,15 @@ struct PrivacyCenterContent: View {
         }
         .background(PCActivityTracker { store.recordActivity() })
         .task { await store.start() }
+    }
+
+    private var pageHostsFooter: Bool {
+        guard showsNav else { return false }
+        if store.isNotificationsOpen { return true }
+        switch store.visiblePage {
+        case .consentManager, .form, .activity, .receipts: return true
+        case .caseDetails: return false
+        }
     }
 
     private func handleCloseMenu() {

@@ -130,9 +130,19 @@ struct PCNavDrawer: View {
     private static func icon(for page: PrivacyCenterStore.InternalPage) -> String {
         switch page {
         case .consentManager: return "checkmark.shield"
-        case .form, .caseDetails: return "exclamationmark.bubble"
+        case .form, .caseDetails: return PCMessageWarningIcon.name
         case .activity: return "waveform.path.ecg"
         case .receipts: return "doc.text"
+        }
+    }
+
+    @ViewBuilder
+    private func navIcon(_ name: String) -> some View {
+        if name == PCMessageWarningIcon.name {
+            PCMessageWarningIcon(size: 18, strokeWidth: 1.75)
+        } else {
+            Image(systemName: name)
+                .font(.system(size: 16, weight: .regular))
         }
     }
 
@@ -150,8 +160,7 @@ struct PCNavDrawer: View {
             onClose()
         } label: {
             HStack(spacing: 10) {
-                Image(systemName: item.icon)
-                    .font(.system(size: 16, weight: .regular))
+                navIcon(item.icon)
                     .foregroundColor(active ? theme.primary : theme.textSecondary)
                     .frame(width: 32, height: 32)
                     .background(active ? theme.badgeSecondaryBg : theme.surface)
@@ -166,7 +175,7 @@ struct PCNavDrawer: View {
             .padding(.leading, 14)
             .padding(.trailing, 12)
             .frame(height: 44)
-            .background(active ? theme.primarySoft : Color.clear)
+            .background(active ? theme.surface : Color.clear)
             .overlay(alignment: .leading) {
                 if active {
                     RoundedRectangle(cornerRadius: 2)

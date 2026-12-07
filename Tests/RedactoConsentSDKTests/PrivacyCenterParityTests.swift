@@ -388,6 +388,17 @@ final class PrivacyCenterParityTests: XCTestCase {
     }
 
     @MainActor
+    func testCaseDetailsShowRequestTypeAsReactDoes() {
+        let store = makeStore()
+        let raw = CaseDetailsViewModel(store: store, caseRequest: CaseRequest(uuid: "c-1", caseId: "CASE-1", requestType: "grievance"))
+        XCTAssertEqual(raw.requestType, "grievance")
+        let underscored = CaseDetailsViewModel(store: store, caseRequest: CaseRequest(uuid: "c-1", caseId: "CASE-1", requestType: "data_access_request"))
+        XCTAssertEqual(underscored.requestType, "data access_request")
+        let display = CaseDetailsViewModel(store: store, caseRequest: CaseRequest(uuid: "c-1", caseId: "CASE-1", requestType: "grievance", requestTypeDisplay: "शिकायत"))
+        XCTAssertEqual(display.requestType, "शिकायत")
+    }
+
+    @MainActor
     func testADocumentRequestUploadIsFiledAgainstTheRequest() async throws {
         PCMockURLProtocol.route(pathSuffix: "/upload-document", .json(200, ["uuid": "doc-1", "file_name": "id.pdf", "file_size": 4]))
         PCMockURLProtocol.route(pathSuffix: "/submit", .json(200, ["uuid": "m-2", "message_type": "document_submitted"]))

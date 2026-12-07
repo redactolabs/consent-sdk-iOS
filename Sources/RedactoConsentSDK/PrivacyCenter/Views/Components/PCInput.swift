@@ -1,5 +1,33 @@
 import SwiftUI
 
+public enum PCFieldSize {
+    case regular, small, toolbar
+
+    var fontSize: CGFloat {
+        switch self {
+        case .regular: return 15
+        case .small: return 13
+        case .toolbar: return 12
+        }
+    }
+
+    var minHeight: CGFloat {
+        self == .regular ? 36 : 32
+    }
+
+    var horizontalPadding: CGFloat {
+        self == .regular ? 10 : 8
+    }
+
+    var verticalPadding: CGFloat {
+        switch self {
+        case .regular: return 7
+        case .small: return 5
+        case .toolbar: return 4
+        }
+    }
+}
+
 public struct PCInput: View {
     @Environment(\.privacyCenterTheme) private var theme
     @FocusState private var isFocused: Bool
@@ -14,6 +42,7 @@ public struct PCInput: View {
     let isDisabled: Bool
     let isReadOnly: Bool
     let isClearable: Bool
+    let size: PCFieldSize
 
     public init(
         text: Binding<String>,
@@ -25,7 +54,8 @@ public struct PCInput: View {
         errorMessage: String? = nil,
         isDisabled: Bool = false,
         isReadOnly: Bool = false,
-        isClearable: Bool? = nil
+        isClearable: Bool? = nil,
+        size: PCFieldSize = .regular
     ) {
         self._text = text
         self.placeholder = placeholder
@@ -36,8 +66,11 @@ public struct PCInput: View {
         self.errorMessage = errorMessage
         self.isDisabled = isDisabled
         self.isReadOnly = isReadOnly
-        self.isClearable = isClearable ?? (leadingIcon == "magnifyingglass")
+        self.isClearable = isClearable ?? (leadingIcon == Self.searchIcon)
+        self.size = size
     }
+
+    private static let searchIcon = "magnifyingglass"
 
     public var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -49,7 +82,7 @@ public struct PCInput: View {
             HStack(spacing: 8) {
                 if let leadingIcon {
                     Image(systemName: leadingIcon)
-                        .font(theme.font(size: 14))
+                        .font(theme.font(size: size == .regular ? 14 : 12))
                         .foregroundColor(theme.textTertiary)
                 }
                 Group {
@@ -70,10 +103,11 @@ public struct PCInput: View {
                     } else {
                         TextField(placeholder, text: $text, prompt: Text(placeholder).foregroundColor(Color(hex: "#8F949B")))
                             .keyboardType(keyboardType)
+                            .modifier(PCSearchFieldTraits(isSearch: leadingIcon == Self.searchIcon))
                             .focused($isFocused)
                     }
                 }
-                .font(theme.font(size: 15))
+                .font(theme.font(size: size.fontSize))
                 .foregroundColor(theme.text)
                 .disabled(isDisabled)
                 if showsClear {
@@ -88,9 +122,9 @@ public struct PCInput: View {
                     .accessibilityLabel(PCStrings.clearInput)
                 }
             }
-            .padding(.horizontal, 10)
-            .padding(.vertical, 7)
-            .frame(minHeight: 36)
+            .padding(.horizontal, size.horizontalPadding)
+            .padding(.vertical, size.verticalPadding)
+            .frame(minHeight: size.minHeight)
             .background(theme.surfaceElevated)
             .overlay(
                 RoundedRectangle(cornerRadius: theme.controlRadius)
@@ -115,5 +149,19 @@ public struct PCInput: View {
     private var borderColor: Color {
         if errorMessage != nil { return theme.error }
         return isFocused ? theme.primary : theme.border
+    }
+}
+
+private struct PCSearchFieldTraits: ViewModifier {
+    let isSearch: Bool
+
+    func body(content: Content) -> some View {
+        if isSearch {
+            content
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+        } else {
+            content
+        }
     }
 }

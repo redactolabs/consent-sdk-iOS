@@ -40,6 +40,7 @@ public struct ConsentManagerScreen: View {
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 24)
+            .pcPageFooter()
         }
         .background(theme.background)
         .refreshable { await vm.refresh() }
@@ -170,21 +171,24 @@ public struct ConsentManagerScreen: View {
             PCInput(
                 text: Binding(get: { vm.searchText }, set: { vm.setSearch($0) }),
                 placeholder: "\(PCStrings.search) \(PCStrings.consent), \(PCStrings.product), \(PCStrings.purpose)...",
-                leadingIcon: "magnifyingglass"
+                leadingIcon: "magnifyingglass",
+                size: .toolbar
             )
             PCSelect(
                 selection: Binding(get: { vm.statusFilter }, set: { vm.setStatusFilter($0) }),
                 options: vm.statusOptions.map { PCSelectOption(value: $0, label: statusLabel($0)) },
                 placeholder: PCStrings.status,
                 leadingIcon: PCFilterIcon.selectIconName,
-                allOptionLabel: "\(PCStrings.all) \(PCStrings.status)"
+                allOptionLabel: "\(PCStrings.all) \(PCStrings.status)",
+                size: .toolbar
             )
             PCSelect(
                 selection: Binding(get: { vm.productFilter }, set: { vm.setProductFilter($0) }),
                 options: vm.productOptions.map { PCSelectOption(value: $0.uuid, label: $0.name) },
                 placeholder: PCStrings.product,
                 leadingIcon: "circle",
-                allOptionLabel: "\(PCStrings.all) \(PCStrings.product)"
+                allOptionLabel: "\(PCStrings.all) \(PCStrings.product)",
+                size: .toolbar
             )
             Text(vm.summaryText)
                 .font(theme.font(size: 11))

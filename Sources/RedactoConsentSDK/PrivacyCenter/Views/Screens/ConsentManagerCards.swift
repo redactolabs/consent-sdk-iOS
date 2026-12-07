@@ -66,7 +66,7 @@ struct ConsentProductCard: View {
                 .foregroundColor(theme.text)
                 .padding(.vertical, 6)
                 .padding(.horizontal, 8)
-                .background(theme.background)
+                .background(theme.surface)
                 .overlay(RoundedRectangle(cornerRadius: 7).stroke(theme.border, lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 7))
                 .contentShape(Rectangle())

@@ -14,6 +14,7 @@ let package = Package(
             resources: [
                 .process("PrivacyCenter/Localization/Resources"),
                 .process("Resources/redacto-logo.png"),
+                .process("Resources/powered-by-redacto.png"),
             ]
         ),
         .testTarget(name: "RedactoConsentSDKTests", dependencies: ["RedactoConsentSDK"]),

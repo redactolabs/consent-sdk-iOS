@@ -82,21 +82,21 @@ extension DSRFormScreen {
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(PCStrings.requestSubmittedSuccessfully)
-                            .font(theme.font(size: 16, weight: .semibold))
+                            .font(theme.font(size: 15, weight: .semibold))
                             .foregroundColor(theme.text)
                             .padding(.bottom, 4)
                         Text("\(PCStrings.thankYouForSubmittingYourRequest).")
-                            .font(theme.font(size: 14, weight: .medium))
+                            .font(theme.font(size: 13, weight: .medium))
                             .foregroundColor(theme.textSecondary)
                         if let submitted = vm.submittedCase {
                             VStack(alignment: .leading, spacing: 4) {
                                 if !submitted.productName.isEmpty {
                                     Text(submitted.productName)
-                                        .font(theme.font(size: 14, weight: .medium))
+                                        .font(theme.font(size: 13, weight: .medium))
                                         .foregroundColor(theme.text)
                                 }
                                 Text("\(PCStrings.caseID): \(submitted.caseId)")
-                                    .font(theme.font(size: 16, weight: .bold))
+                                    .font(theme.font(size: 15, weight: .bold))
                                     .foregroundColor(theme.primary)
                                     .textSelection(.enabled)
                                 Text("\(PCStrings.saveThisID).")

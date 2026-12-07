@@ -19,6 +19,7 @@ public struct ActivityListScreen: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
             .padding(.bottom, 12)
+            .pcPageFooter()
         }
         .background(theme.background)
         .task { await vm.loadInitial() }
@@ -51,8 +52,7 @@ public struct ActivityListScreen: View {
                             ForEach(group.rows) { row in
                                 TimelineRow(
                                     activity: row.activity,
-                                    isLast: row.id == group.rows.last?.id,
-                                    isLatest: row.id == vm.dayGroups.first?.rows.first?.id
+                                    isLast: row.id == group.rows.last?.id
                                 )
                             }
                         }
@@ -85,8 +85,6 @@ private struct TimelineRow: View {
     @Environment(\.privacyCenterTheme) private var theme
     let activity: Activity
     let isLast: Bool
-    /// The newest entry, which React's phone layout shows on a light grey row.
-    let isLatest: Bool
     @State private var isExpanded = false
 
     /// React `getActivityCategory`: colour by category, not by outcome.
@@ -145,7 +143,6 @@ private struct TimelineRow: View {
             .padding(.horizontal, 10)
             .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(isLatest ? theme.surface : Color.clear)
             .clipShape(RoundedRectangle(cornerRadius: 7))
             .padding(.bottom, 8)
         }
