@@ -33,57 +33,48 @@ struct MessagesTab: View {
     var body: some View {
         VStack(spacing: 0) {
             notice
+                .fixedSize(horizontal: false, vertical: true)
                 .background(measured($noticeHeight))
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 12) {
-                        if vm.isLoadingMessages {
-                            PCLoader()
-                        } else if vm.messagesFailed {
-                            Text(PCStrings.errorLoadingMessages)
-                                .font(theme.font(size: 13))
-                                .foregroundColor(theme.textSecondary)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 24)
-                        } else if vm.messages.isEmpty {
-                            VStack(spacing: 12) {
-                                PCIcon(.ioDocumentText, size: 40)
-                                    .foregroundColor(theme.textSecondary)
-                                    .opacity(0.3)
-                                    .accessibilityHidden(true)
-                                Text(PCStrings.noMessagesYet)
-                                    .pcText(theme, size: 13, lineHeight: 1.5)
-                                    .foregroundColor(theme.textSecondary)
-                            }
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 48)
-                        }
-                        ForEach(vm.messages) { message in
-                            MessageItemView(
-                                message: message,
-                                vm: vm,
-                                onUploadForRequest: { uploadRequestUuid = $0 },
-                                onOpenDocument: { doc in
-                                    Task { if let url = await vm.documentURL(for: doc) { openURL(url) } }
-                                }
-                            )
-                            .id(message.id)
-                        }
-                    }
-                    // React's `.pc-messages-list`: 16 px all round.
+            if vm.messages.isEmpty {
+                // No thread yet: the loader, error or empty state sits at its own
+                // height, so the card grows to fit it and keeps React's 48 px under
+                // "No messages yet" (a measured scroll height could leave it short).
+                threadPlaceholder
                     .padding(16)
-                    .background(measured($listContentHeight))
-                }
-                .onChange(of: vm.messages.count) { _ in
-                    if let last = vm.messages.last {
-                        withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                    // With no scroll view to give way, keep every part at full
+                    // height so the notice keeps wrapping instead of truncating.
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 12) {
+                            ForEach(vm.messages) { message in
+                                MessageItemView(
+                                    message: message,
+                                    vm: vm,
+                                    onUploadForRequest: { uploadRequestUuid = $0 },
+                                    onOpenDocument: { doc in
+                                        Task { if let url = await vm.documentURL(for: doc) { openURL(url) } }
+                                    }
+                                )
+                                .id(message.id)
+                            }
+                        }
+                        // React's `.pc-messages-list`: 16 px all round.
+                        .padding(16)
+                        .background(measured($listContentHeight))
+                    }
+                    .onChange(of: vm.messages.count) { _ in
+                        if let last = vm.messages.last {
+                            withAnimation { proxy.scrollTo(last.id, anchor: .bottom) }
+                        }
                     }
                 }
             }
             MessageComposer(vm: vm, onAttach: { showAttachPicker = true })
                 .background(measured($composerHeight))
         }
-        .frame(maxHeight: cardMaxHeight)
+        .frame(maxHeight: vm.messages.isEmpty ? .infinity : cardMaxHeight)
         .background(theme.background)
         .overlay(RoundedRectangle(cornerRadius: 8).stroke(theme.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 8))
@@ -122,6 +113,34 @@ struct MessagesTab: View {
                 },
                 onCancel: { uploadRequestUuid = nil }
             )
+        }
+    }
+
+    /// React's `.pc-messages-center`, `.pc-messages-center-text` and `.pc-messages-empty`.
+    @ViewBuilder
+    private var threadPlaceholder: some View {
+        if vm.isLoadingMessages {
+            PCLoader()
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 48)
+        } else if vm.messagesFailed {
+            Text(PCStrings.errorLoadingMessages)
+                .font(theme.font(size: 13))
+                .foregroundColor(theme.textSecondary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 48)
+        } else {
+            VStack(spacing: 12) {
+                PCIcon(.ioDocumentText, size: 40)
+                    .foregroundColor(theme.textSecondary)
+                    .opacity(0.3)
+                    .accessibilityHidden(true)
+                Text(PCStrings.noMessagesYet)
+                    .pcText(theme, size: 13, lineHeight: 1.5)
+                    .foregroundColor(theme.textSecondary)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 48)
         }
     }
 

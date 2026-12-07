@@ -24,14 +24,21 @@ struct PCDataTable<Row: Identifiable, Cell: View>: View {
     /// and semibold headers (Privacy Requests).
     var advanced = false
     @ViewBuilder let cell: (Row, PCDataTableColumn) -> Cell
+    /// Each column's widest cell, padding included, while the table scrolls.
+    @State private var columnWidths: [String: CGFloat] = [:]
 
     var body: some View {
         // React's empty state is a cell spanning every column, so it centres on
         // the whole table and scrolls with it.
         ViewThatFits(in: .horizontal) {
-            gridWithEmpty
+            gridWithEmpty(scrolls: false)
             ScrollView(.horizontal, showsIndicators: false) {
-                gridWithEmpty
+                // Every column pinned to its widest cell, as React's auto table
+                // sizes a wider-than-screen table. Left to the Grid, the flexible
+                // cells came out about 92 pt wider than their content in all
+                // (My Receipt's Date and Time about 100 pt, not 57 and 55).
+                gridWithEmpty(scrolls: true)
+                    .onPreferenceChange(PCColumnWidthKey.self) { columnWidths = $0 }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -40,16 +47,16 @@ struct PCDataTable<Row: Identifiable, Cell: View>: View {
         .clipShape(RoundedRectangle(cornerRadius: 7))
     }
 
-    private var gridWithEmpty: some View {
+    private func gridWithEmpty(scrolls: Bool) -> some View {
         VStack(spacing: 0) {
-            grid
+            grid(scrolls: scrolls)
             if rows.isEmpty {
                 empty
             }
         }
     }
 
-    private var grid: some View {
+    private func grid(scrolls: Bool) -> some View {
         Grid(alignment: .leading, horizontalSpacing: 0, verticalSpacing: 0) {
             GridRow {
                 ForEach(columns) { column in
@@ -60,7 +67,7 @@ struct PCDataTable<Row: Identifiable, Cell: View>: View {
                         .fixedSize()
                         .padding(.horizontal, advanced ? 12 : 14)
                         .padding(.vertical, advanced ? 10 : 14)
-                        .frame(maxWidth: .infinity, alignment: column.alignment)
+                        .modifier(PCColumnFrame(id: column.id, alignment: column.alignment, width: scrolls ? columnWidths[column.id] : nil))
                         .background(theme.surface)
                         .accessibilityAddTraits(.isHeader)
                 }
@@ -69,7 +76,7 @@ struct PCDataTable<Row: Identifiable, Cell: View>: View {
             ForEach(rows) { row in
                 GridRow {
                     ForEach(columns) { column in
-                        rowCell(row, column)
+                        rowCell(row, column, scrolls: scrolls)
                     }
                 }
                 divider
@@ -85,11 +92,11 @@ struct PCDataTable<Row: Identifiable, Cell: View>: View {
     }
 
     @ViewBuilder
-    private func rowCell(_ row: Row, _ column: PCDataTableColumn) -> some View {
+    private func rowCell(_ row: Row, _ column: PCDataTableColumn, scrolls: Bool) -> some View {
         let content = sizedCell(row, column)
             .padding(.horizontal, advanced ? 12 : 14)
             .padding(.vertical, advanced ? 18 : 14)
-            .frame(maxWidth: .infinity, alignment: column.alignment)
+            .modifier(PCColumnFrame(id: column.id, alignment: column.alignment, width: scrolls ? columnWidths[column.id] : nil))
         if let onRowTap {
             Button { onRowTap(row) } label: {
                 content.contentShape(Rectangle())
@@ -128,6 +135,35 @@ struct PCDataTable<Row: Identifiable, Cell: View>: View {
         // The cell's 40 px and PCEmpty's own 40 px.
         .padding(.vertical, 80)
         .frame(minHeight: emptyMinHeight)
+    }
+}
+
+/// Reports a cell's own width for its column, then fills the column: to the
+/// measured width while the table scrolls, otherwise as wide as the Grid gives.
+private struct PCColumnFrame: ViewModifier {
+    let id: String
+    let alignment: Alignment
+    let width: CGFloat?
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        let measured = content.background(
+            GeometryReader { proxy in
+                Color.clear.preference(key: PCColumnWidthKey.self, value: [id: proxy.size.width])
+            }
+        )
+        if let width {
+            measured.frame(width: width, alignment: alignment)
+        } else {
+            measured.frame(maxWidth: .infinity, alignment: alignment)
+        }
+    }
+}
+
+private struct PCColumnWidthKey: PreferenceKey {
+    static let defaultValue: [String: CGFloat] = [:]
+    static func reduce(value: inout [String: CGFloat], nextValue: () -> [String: CGFloat]) {
+        value.merge(nextValue()) { max($0, $1) }
     }
 }
 

@@ -6,6 +6,22 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 
 ## [Unreleased]
 
+## [2.7.3] - 2026-12-08
+
+### Added
+
+- `PCBadgeSize` (`.regular`, `.compact`) and an optional `size` on `PCBadge`. The default is `.regular`, so existing badges are unchanged.
+
+### Fixed
+
+- Case details use React's compact status badge and grievance chip.
+- "No messages yet" keeps React's 48pt under the text instead of sitting on the divider.
+- In the classic theme a focused field keeps its grey border, as React's does. The glass theme keeps the primary border.
+- The Managing tab's empty card is React's 137pt tall.
+- The activity timeline line continues past the last entry and fades out.
+- Scrolling tables size every column to its widest cell, so My Receipt shows Event, Product, Date and Time.
+- The bell badge text no longer grows with Dynamic Type, so it doesn't run into the avatar at large sizes.
+
 ## [2.7.2] - 2026-12-07
 
 ### Fixed

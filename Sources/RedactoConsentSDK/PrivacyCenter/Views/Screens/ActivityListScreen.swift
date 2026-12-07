@@ -115,6 +115,17 @@ private struct TimelineRow: View {
             ZStack(alignment: .top) {
                 if !isLast {
                     Rectangle().fill(theme.border).frame(width: 2).padding(.top, 30)
+                } else {
+                    // React's rail runs on past the last marker, to half a marker
+                    // (15 px) above the group's end, fading out over its last 12 px.
+                    VStack(spacing: 0) {
+                        Rectangle().fill(theme.border)
+                        LinearGradient(colors: [theme.border, theme.border.opacity(0)], startPoint: .top, endPoint: .bottom)
+                            .frame(height: 12)
+                    }
+                    .frame(width: 2)
+                    .padding(.top, 30)
+                    .padding(.bottom, 15)
                 }
                 Circle()
                     .fill(theme.background)

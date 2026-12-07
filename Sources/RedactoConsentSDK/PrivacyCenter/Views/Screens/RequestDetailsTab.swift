@@ -12,7 +12,7 @@ struct RequestDetailsTab: View {
                 VStack(alignment: .leading, spacing: 14) {
                     // React capitalises the type here (`pc-request-field-value--capitalize`), not on the case line.
                     field(PCStrings.requestType) { Text(vm.requestType.pcCapitalized).font(theme.font(size: 13, weight: .semibold)).foregroundColor(theme.text) }
-                    field(PCStrings.status) { PCBadge(vm.statusLabel, variant: caseStatusVariant(caseRequest.rawStatus ?? "")) }
+                    field(PCStrings.status) { PCBadge(vm.statusLabel, variant: caseStatusVariant(caseRequest.rawStatus ?? ""), size: .compact) }
                     field(PCStrings.createdAt) { dateValue(caseRequest.createdAt) }
                     if let completed = caseRequest.completedAt.pcNonEmpty {
                         field(PCStrings.completedAt) { dateValue(completed) }
@@ -126,7 +126,7 @@ struct RequestDetailsTab: View {
                 Text(PCStrings.grievanceTypes).font(theme.font(size: 14, weight: .semibold)).foregroundColor(theme.text)
                 FlowLayoutCompat(spacing: 6) {
                     ForEach(details.grievanceTypes, id: \.self) { raw in
-                        PCBadge(Self.grievanceLabel(raw), variant: .secondary)
+                        PCBadge(Self.grievanceLabel(raw), variant: .secondary, size: .compact)
                     }
                 }
             }

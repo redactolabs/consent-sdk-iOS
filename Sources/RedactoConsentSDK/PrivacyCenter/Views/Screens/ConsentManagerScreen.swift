@@ -235,9 +235,20 @@ public struct ConsentManagerScreen: View {
 
     // MARK: - Content
 
-    /// React's `.pc-consent-mobile-empty`: "No Data" alone in a bordered card.
+    /// React's `.pc-consent-mobile-empty`: "No Data" alone in a bordered card
+    /// padded 12 px, round `PCEmpty`'s 40 px, the title 15 px semibold with its
+    /// 8 px margin under it (137 px in all on a phone).
     private var emptyCard: some View {
-        PCEmpty(title: PCStrings.noData, icon: nil)
+        Text(PCStrings.noData)
+            .pcText(theme, size: 15, weight: .semibold, lineHeight: 1.5)
+            .foregroundColor(theme.textSecondary)
+            .multilineTextAlignment(.center)
+            // A one-line title still takes React's 1.5 line box (22.5 px).
+            .frame(minHeight: 22.5)
+            .frame(maxWidth: .infinity)
+            // The card pads 10 vertically; these make React's 12 + 40 above and 8 + 40 + 12 below.
+            .padding(.top, 42)
+            .padding(.bottom, 50)
             .consentMobileCard()
     }
 

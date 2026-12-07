@@ -207,7 +207,9 @@ struct PCTopBar: View {
                 .overlay(alignment: .topTrailing) {
                     if notifications.unreadCount > 0 {
                         Text(notifications.unreadCount > 9 ? "9+" : "\(notifications.unreadCount)")
-                            .font(theme.font(size: 10, weight: .bold))
+                            // React's 0.625rem badge keeps its size; scaled with Dynamic
+                            // Type it grew past the bell and into the avatar.
+                            .font(theme.fixedFont(size: 10, weight: .bold))
                             .foregroundColor(.white)
                             .padding(.horizontal, 5)
                             .frame(minWidth: 17, minHeight: 17)

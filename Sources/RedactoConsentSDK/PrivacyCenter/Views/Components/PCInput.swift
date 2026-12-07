@@ -166,7 +166,9 @@ public struct PCInput: View {
 
     private var borderColor: Color {
         if errorMessage != nil { return theme.error }
-        return isFocused ? theme.primary : theme.border
+        // React's classic theme drops the focus ring and border change
+        // (`.pc-input:focus`); only glass marks the focused field in the primary colour.
+        return isFocused && theme.isGlass ? theme.primary : theme.border
     }
 }
 
