@@ -29,7 +29,7 @@ struct BrowserWrappedText: View {
 
     /// The face `noticeFont` draws at this size and weight.
     private var font: UIFont {
-        let scaled = (size * scale * 10).rounded() / 10 * NoticeDynamicType.factor(dynamicTypeSize)
+        let scaled = noticeScaledSize(size, scale: scale, dynamicTypeSize: dynamicTypeSize)
         let uiWeight = PrivacyCenterTheme.uiFontWeight(weight)
         return family.map {
             UIFont(descriptor: UIFontDescriptor(fontAttributes: [.family: $0, .traits: [UIFontDescriptor.TraitKey.weight: uiWeight]]), size: scaled)

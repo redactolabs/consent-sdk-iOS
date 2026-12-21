@@ -183,6 +183,9 @@ struct PrivacyCenterContent: View {
                 onOpenMenu: showsNav ? { withAnimation(.easeOut(duration: 0.22)) { isMenuOpen = true } } : nil
             )
             .zIndex(1)
+            if !store.isSessionExpired, let banner = store.guardianBanner {
+                PCGuardianActingBanner(state: banner)
+            }
             GeometryReader { proxy in
                 ZStack {
                     theme.background.ignoresSafeArea()
@@ -193,6 +196,8 @@ struct PrivacyCenterContent: View {
                         PCSessionExpiredView()
                     } else {
                         switch (store.profilePhase, store.dataStatus) {
+                        case (.guardianManaged, _):
+                            PCGuardianManagedView()
                         case (.checking, _):
                             PCLoader()
                         case (.picking, _):

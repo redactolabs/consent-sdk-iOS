@@ -16,10 +16,16 @@ final class NoticeChromeOptionsTests: XCTestCase {
 
     /// Reads the switches back off a notice the real decoder parsed, so a key
     /// that never reaches `NoticeAppearance` fails here.
-    private func options(_ appearance: [String: Any]?) throws -> NoticeChromeOptions {
+    private func options(
+        _ appearance: [String: Any]?,
+        settings: ConsentSettings? = nil
+    ) throws -> NoticeChromeOptions {
         var config: [String: Any] = [:]
         if let appearance { config["appearance"] = appearance }
-        let viewModel = N.viewModel(try N.notice(products: nil, purposes: [orders], config: config))
+        let viewModel = N.viewModel(
+            try N.notice(products: nil, purposes: [orders], config: config),
+            settings: settings
+        )
         return viewModel.chromeOptions
     }
 
@@ -35,6 +41,8 @@ final class NoticeChromeOptionsTests: XCTestCase {
         XCTAssertTrue(absent.showsDataElements)
         XCTAssertTrue(absent.showsDataElementControls)
         XCTAssertEqual(absent.dataElementLayout, .comma)
+        XCTAssertEqual(absent.descriptionLineSpacing, .normal)
+        XCTAssertEqual(absent.descriptionBlankLines, .full)
         XCTAssertEqual(absent.descriptionPlacement, .always)
         XCTAssertTrue(absent.showsPurposeSectionHeading)
         XCTAssertEqual(absent.controlPosition, .right)
@@ -129,6 +137,98 @@ final class NoticeChromeOptionsTests: XCTestCase {
         let ticked = try options(["show_data_element_controls": true, "data_element_layout": "list"])
         XCTAssertTrue(ticked.showsDataElementControls)
         XCTAssertEqual(ticked.dataElementLayout, .comma)
+    }
+
+    func testTheAppsListLayoutListsTheDataElementsWhenTheConsoleSetsNone() throws {
+        let listed = try options(["show_data_element_controls": false], settings: ConsentSettings(dataElementLayout: .list))
+        XCTAssertEqual(listed.dataElementLayout, .list)
+    }
+
+    func testTheAppsCommaLayoutWinsOverTheConsolesList() throws {
+        let served: [String: Any] = ["show_data_element_controls": false, "data_element_layout": "list"]
+        XCTAssertEqual(try options(served, settings: ConsentSettings(dataElementLayout: .comma)).dataElementLayout, .comma)
+        XCTAssertEqual(try options(served, settings: ConsentSettings()).dataElementLayout, .list)
+    }
+
+    func testTheAppsListLayoutIsIgnoredWhileTheDataElementsKeepTheirTicks() throws {
+        let ticked = try options(nil, settings: ConsentSettings(dataElementLayout: .list))
+        XCTAssertTrue(ticked.showsDataElementControls)
+        XCTAssertEqual(ticked.dataElementLayout, .comma)
+    }
+
+    // MARK: - The description's spacing
+
+    func testTheServedDescriptionSpacingDecodesOnlyAsStrings() throws {
+        let decode = { (json: String) in try JSONDecoder().decode(NoticeAppearance.self, from: Data(json.utf8)) }
+        let served = try decode(#"{"description_line_spacing":"compact","description_blank_lines":"half"}"#)
+        XCTAssertEqual(served.descriptionLineSpacing, "compact")
+        XCTAssertEqual(served.descriptionBlankLines, "half")
+        XCTAssertNil(try decode("{}").descriptionLineSpacing)
+        XCTAssertNil(try decode("{}").descriptionBlankLines)
+        let malformed = try decode(#"{"description_line_spacing":1.25,"description_blank_lines":false,"show_title":false}"#)
+        XCTAssertNil(malformed.descriptionLineSpacing)
+        XCTAssertNil(malformed.descriptionBlankLines)
+        XCTAssertEqual(malformed.showTitle, false)
+    }
+
+    func testEachDescriptionLineSpacingIsRead() throws {
+        XCTAssertEqual(try options(["description_line_spacing": "compact"]).descriptionLineSpacing, .compact)
+        XCTAssertEqual(try options(["description_line_spacing": "normal"]).descriptionLineSpacing, .normal)
+        XCTAssertEqual(try options(["description_line_spacing": "relaxed"]).descriptionLineSpacing, .relaxed)
+    }
+
+    func testAnUnknownDescriptionLineSpacingIsNormal() throws {
+        let unknown: [Any] = ["tight", "Compact", "", true, 1.25]
+        for value in unknown {
+            XCTAssertEqual(try options(["description_line_spacing": value]).descriptionLineSpacing, .normal, "\(value)")
+        }
+    }
+
+    func testEachDescriptionBlankLinesValueIsRead() throws {
+        XCTAssertEqual(try options(["description_blank_lines": "full"]).descriptionBlankLines, .full)
+        XCTAssertEqual(try options(["description_blank_lines": "half"]).descriptionBlankLines, .half)
+        XCTAssertEqual(try options(["description_blank_lines": "hide"]).descriptionBlankLines, .hide)
+    }
+
+    func testAnUnknownDescriptionBlankLinesValueKeepsEachAWholeLine() throws {
+        let unknown: [Any] = ["none", "Half", "", false, 0.5]
+        for value in unknown {
+            XCTAssertEqual(try options(["description_blank_lines": value]).descriptionBlankLines, .full, "\(value)")
+        }
+    }
+
+    func testCompactNormalAndRelaxedAreTheLineHeightsAsMultiplesOfTheText() {
+        XCTAssertEqual(DescriptionLineSpacing.compact.lineHeight, 1.25)
+        XCTAssertEqual(DescriptionLineSpacing.normal.lineHeight, NoticeLineHeight.standard)
+        XCTAssertEqual(DescriptionLineSpacing.relaxed.lineHeight, 1.75)
+    }
+
+    func testTheAppsDescriptionSpacingWinsOverTheConsoles() throws {
+        let served: [String: Any] = ["description_line_spacing": "relaxed", "description_blank_lines": "half"]
+        let host = try options(served, settings: ConsentSettings(descriptionLineSpacing: .compact, descriptionBlankLines: .hide))
+        XCTAssertEqual(host.descriptionLineSpacing, .compact)
+        XCTAssertEqual(host.descriptionBlankLines, .hide)
+
+        let hostUnset = try options(served, settings: ConsentSettings())
+        XCTAssertEqual(hostUnset.descriptionLineSpacing, .relaxed)
+        XCTAssertEqual(hostUnset.descriptionBlankLines, .half)
+    }
+
+    func testTheAppsDescriptionSpacingIsReadKeyByKey() throws {
+        let served: [String: Any] = ["description_line_spacing": "relaxed", "description_blank_lines": "half"]
+        let lineSpacing = try options(served, settings: ConsentSettings(descriptionLineSpacing: .normal))
+        XCTAssertEqual(lineSpacing.descriptionLineSpacing, .normal)
+        XCTAssertEqual(lineSpacing.descriptionBlankLines, .half)
+
+        let blankLines = try options(served, settings: ConsentSettings(descriptionBlankLines: .full))
+        XCTAssertEqual(blankLines.descriptionLineSpacing, .relaxed)
+        XCTAssertEqual(blankLines.descriptionBlankLines, .full)
+    }
+
+    func testTheAppsDescriptionSpacingAppliesWhenTheConsoleSetsNone() throws {
+        let host = try options(nil, settings: ConsentSettings(descriptionLineSpacing: .relaxed, descriptionBlankLines: .half))
+        XCTAssertEqual(host.descriptionLineSpacing, .relaxed)
+        XCTAssertEqual(host.descriptionBlankLines, .half)
     }
 
     func testTheDescriptionCanGoBehindTheChevronOrAwayAltogether() throws {
@@ -407,6 +507,8 @@ final class NoticeChromeOptionsTests: XCTestCase {
             showDataElements: false,
             showDataElementControls: false,
             dataElementLayout: "list",
+            descriptionLineSpacing: "compact",
+            descriptionBlankLines: "half",
             purposeDescription: "hidden",
             showPurposeSectionHeading: false,
             controlPosition: "left",
@@ -507,6 +609,14 @@ final class NoticeChromeOptionsTests: XCTestCase {
             talkbackKeys(NoticeAppearance(showDataElementControls: false, dataElementLayout: "list")),
             talkbackKeys(NoticeAppearance(showDataElementControls: false))
         )
+    }
+
+    func testTalkbackReadsTheDescriptionWhateverItsSpacing() {
+        XCTAssertEqual(
+            talkbackKeys(NoticeAppearance(descriptionLineSpacing: "compact", descriptionBlankLines: "half")),
+            talkbackKeys(nil)
+        )
+        XCTAssertEqual(talkbackKeys(NoticeAppearance(descriptionBlankLines: "hide")), talkbackKeys(nil))
     }
 
     func testTalkbackSkipsADescriptionTheNoticeHidesButKeepsOneBehindTheChevron() {

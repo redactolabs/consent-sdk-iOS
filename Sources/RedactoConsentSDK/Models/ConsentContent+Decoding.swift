@@ -61,6 +61,7 @@ extension ConsentDetail {
         noticeType = c.optional(String.self, forKey: .noticeType)
         complianceRequirement = c.optional(String.self, forKey: .complianceRequirement)
         isMinor = c.optional(Bool.self, forKey: .isMinor)
+        childConsentEnabled = c.optional(Bool.self, forKey: .childConsentEnabled)
         purposeSelections = c.optional([String: PurposeSelection].self, forKey: .purposeSelections)
         productPurposeSelections = c.optional(
             [String: [String: PurposeSelection]].self, forKey: .productPurposeSelections

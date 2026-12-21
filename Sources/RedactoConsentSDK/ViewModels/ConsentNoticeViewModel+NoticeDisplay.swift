@@ -27,7 +27,12 @@ extension ConsentNoticeViewModel {
     /// Chrome the served appearance switches on, read off it directly: these
     /// keys are not part of the shared resolver vectors.
     var chromeOptions: NoticeChromeOptions {
-        NoticeChromeOptions(served: servedAppearance)
+        NoticeChromeOptions(
+            served: servedAppearance,
+            hostDataElementLayout: settings?.dataElementLayout,
+            hostDescriptionLineSpacing: settings?.descriptionLineSpacing,
+            hostDescriptionBlankLines: settings?.descriptionBlankLines
+        )
     }
 
     /// Host override, then the console, then checkboxes.
@@ -150,6 +155,9 @@ extension ConsentNoticeViewModel {
     }
 
     func confirmPendingAction(_ action: ConfirmAction) {
+        if action == .decline && pendingConfirmAction != .decline {
+            return
+        }
         pendingConfirmAction = nil
         perform(action)
     }

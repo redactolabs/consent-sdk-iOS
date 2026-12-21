@@ -61,12 +61,25 @@ extension ConsentNoticeViewModel {
 
         otpPanel.busy = true
         otpPanel.error = nil
+        let revisionAtVerify = ageDecisionRevision
+        let personAtVerify = declinePerson
 
         let result: OtpVerifyResult
         do {
             result = try await otpGate.onVerify(OtpCodeEntry.code(of: otpPanel.digits))
         } catch {
             result = OtpVerifyResult(ok: false)
+        }
+
+        // The host changed declaredAdult while the code was checked: the
+        // accept was asked for under the old age decision, so it is dropped
+        // and the visitor accepts again. A right code still counts.
+        if ageDecisionRevision != revisionAtVerify {
+            if result.ok {
+                otpFlow.markVerifiedWithoutAccept(token: accessToken, person: personAtVerify)
+            }
+            cancelOtpPendingAccept()
+            return
         }
 
         guard otpPanel.isOpen, otpPanel.busy else { return }
@@ -79,15 +92,17 @@ extension ConsentNoticeViewModel {
             return
         }
 
-        otpFlow.markVerified(mode: otpPanel.pendingMode ?? pendingMode, token: accessToken)
+        otpFlow.markVerified(mode: otpPanel.pendingMode ?? pendingMode, token: accessToken, revision: ageDecisionRevision, person: personAtVerify)
         otpPanel = OtpPanelState()
         preGateSelection = nil
     }
 
     func handleAccessTokenChange(_ token: String) {
         guard token != accessToken else { return }
+        let previousScope = declineScope
         accessToken = token
-        if let mode = otpFlow.takeDeferredAccept(currentToken: token) {
+        resetDeclineScope(ifChangedFrom: previousScope)
+        if let mode = otpFlow.takeDeferredAccept(currentToken: token, revision: ageDecisionRevision) {
             handleAccept(mode: mode)
         }
     }

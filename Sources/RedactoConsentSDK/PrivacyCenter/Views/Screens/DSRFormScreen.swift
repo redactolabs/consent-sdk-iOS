@@ -144,7 +144,7 @@ public struct DSRFormScreen: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background(theme.surface)
             VStack(alignment: .leading, spacing: 20) {
-                labeledField(PCStrings.contact, isRequired: true) {
+                labeledField(vm.contactLabel, isRequired: true) {
                     PCInput(text: .constant(vm.contact), placeholder: PCStrings.contactPlaceholder, isReadOnly: true)
                 }
                 labeledField(PCStrings.requestType, isRequired: true) {

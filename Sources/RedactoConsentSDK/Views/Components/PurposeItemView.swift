@@ -25,6 +25,8 @@ struct PurposeItemView: View {
     /// listed with nothing to answer, and the purpose's tick takes them all.
     var showsDataElementControls: Bool = true
     var dataElementLayout: DataElementLayout = .comma
+    var descriptionLineSpacing: DescriptionLineSpacing = .normal
+    var descriptionBlankLines: DescriptionBlankLines = .full
     var descriptionPlacement: PurposeDescriptionPlacement = .always
     var controlPosition: NoticeControlPosition = .right
 
@@ -166,13 +168,29 @@ struct PurposeItemView: View {
 
     private var descriptionText: some View {
         let highlighted = activeTTSSegmentKey == "purpose_desc_\(purpose.uuid)"
-        return Text(noticeParagraph: purposeDescriptionText)
-            .noticeFont(size: theme.size(.optionDescription), tracking: NoticeTracking.react)
+        return prose(purposeDescriptionText)
+            .noticeFont(size: theme.size(.optionDescription), lineHeight: descriptionLineSpacing.lineHeight, tracking: NoticeTracking.react)
             .foregroundColor(theme.ttsColor(theme.text, highlighted: highlighted))
             .opacity(theme.isGlass ? 0.85 : 1)
             .multilineTextAlignment(.leading)
             .ttsSegmentHighlighted(highlighted)
             .id("purpose_desc_\(purpose.uuid)")
+    }
+
+    /// The description or the additional information, its blank lines drawn
+    /// as the notice asks.
+    @ViewBuilder
+    private func prose(_ text: String) -> some View {
+        let blocks = DescriptionParagraphs.blocks(text, blankLines: descriptionBlankLines)
+        if blocks.count > 1 {
+            NoticeParagraphs(
+                paragraphs: blocks,
+                size: theme.size(.optionDescription),
+                lineHeight: descriptionLineSpacing.lineHeight
+            )
+        } else {
+            Text(noticeParagraph: blocks.first ?? "")
+        }
     }
 
     @ViewBuilder
@@ -195,8 +213,8 @@ struct PurposeItemView: View {
     private func additionalInfoText(_ text: String) -> some View {
         let key = PurposeAdditionalInfo.segmentKey(purpose.uuid)
         let highlighted = activeTTSSegmentKey == key
-        return Text(noticeParagraph: text)
-            .noticeFont(size: theme.size(.optionDescription), tracking: NoticeTracking.react)
+        return prose(text)
+            .noticeFont(size: theme.size(.optionDescription), lineHeight: descriptionLineSpacing.lineHeight, tracking: NoticeTracking.react)
             .foregroundColor(theme.ttsColor(theme.text, highlighted: highlighted))
             .opacity(theme.isGlass ? 0.85 : 1)
             .multilineTextAlignment(.leading)

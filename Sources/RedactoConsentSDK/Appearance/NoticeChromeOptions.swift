@@ -16,6 +16,9 @@ struct NoticeChromeOptions: Equatable {
     let showsDataElementControls: Bool
     /// Always `.comma` while the data elements keep their ticks.
     let dataElementLayout: DataElementLayout
+    /// Of the purpose description and additional information.
+    let descriptionLineSpacing: DescriptionLineSpacing
+    let descriptionBlankLines: DescriptionBlankLines
     let descriptionPlacement: PurposeDescriptionPlacement
     let showsPurposeSectionHeading: Bool
     let controlPosition: NoticeControlPosition
@@ -30,13 +33,28 @@ struct NoticeChromeOptions: Equatable {
     /// accessibility hint still carries it.
     let showsRequiredHint: Bool
 
-    init(served: NoticeAppearance?) {
+    /// Each `host` value is the app's own choice from `ConsentSettings`, which
+    /// wins over the served one.
+    init(
+        served: NoticeAppearance?,
+        hostDataElementLayout: DataElementLayout? = nil,
+        hostDescriptionLineSpacing: DescriptionLineSpacing? = nil,
+        hostDescriptionBlankLines: DescriptionBlankLines? = nil
+    ) {
         showsProductSection = served?.showProductSection != false
         showsDataElements = served?.showDataElements != false
         showsDataElementControls = served?.showDataElementControls != false
         dataElementLayout = showsDataElementControls
             ? .comma
-            : served?.dataElementLayout.flatMap(DataElementLayout.init(rawValue:)) ?? .comma
+            : hostDataElementLayout
+                ?? served?.dataElementLayout.flatMap(DataElementLayout.init(rawValue:))
+                ?? .comma
+        descriptionLineSpacing = hostDescriptionLineSpacing
+            ?? served?.descriptionLineSpacing.flatMap(DescriptionLineSpacing.init(rawValue:))
+            ?? .normal
+        descriptionBlankLines = hostDescriptionBlankLines
+            ?? served?.descriptionBlankLines.flatMap(DescriptionBlankLines.init(rawValue:))
+            ?? .full
         descriptionPlacement = served?.purposeDescription
             .flatMap(PurposeDescriptionPlacement.init(rawValue:)) ?? .always
         showsPurposeSectionHeading = served?.showPurposeSectionHeading != false
@@ -65,9 +83,33 @@ struct NoticeChromeOptions: Equatable {
 
 /// How data elements with no tick of their own are drawn: one comma-separated
 /// line, or one bulleted line each.
-enum DataElementLayout: String {
+public enum DataElementLayout: String {
     case comma
     case list
+}
+
+/// The line height of a purpose's description and additional information.
+public enum DescriptionLineSpacing: String {
+    case compact
+    case normal
+    case relaxed
+
+    /// As a multiple of the font size; normal is the notice's own.
+    var lineHeight: CGFloat {
+        switch self {
+        case .compact: return 1.25
+        case .normal: return NoticeLineHeight.standard
+        case .relaxed: return 1.75
+        }
+    }
+}
+
+/// What a blank line in a purpose's description or additional information
+/// draws as: a whole line, half a line for each run of them, or nothing.
+public enum DescriptionBlankLines: String {
+    case full
+    case half
+    case hide
 }
 
 extension ActiveConfig {

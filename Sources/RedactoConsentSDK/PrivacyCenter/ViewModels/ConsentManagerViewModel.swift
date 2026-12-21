@@ -382,6 +382,16 @@ public final class ConsentManagerViewModel: ObservableObject {
         store.isWithdrawReasonEnabled
     }
 
+    var regrantsDeclined: Bool {
+        store.ledgerBaseUrl != nil
+    }
+
+    /// The organisation's revoke copy from the published settings, filled for
+    /// this consent's purpose.
+    public func withdrawCopy(for consent: UserConsent) -> PrivacyCenterWithdrawCopy {
+        store.withdrawCopy(purpose: consent.purpose)
+    }
+
     static func successMessage(_ action: ConsentAction) -> String {
         switch action {
         case .revoke: return PCStrings.consentRevokedSuccess
@@ -525,10 +535,10 @@ public final class ConsentManagerViewModel: ObservableObject {
         return "\u{FEFF}" + lines.joined(separator: "\n")
     }
 
-    /// Writes `consent-records.csv` for the share sheet; nil when nothing is shown.
+    /// Writes `consent-records.csv` for the share sheet, with only the headers
+    /// when no consent matches the filters; nil when the file cannot be written.
     public func exportCSV() -> URL? {
         let rows = exportRows
-        guard !rows.isEmpty else { return nil }
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("consent-records.csv")
         do {
             try Data(Self.csv(headers: Self.exportHeaders, rows: rows).utf8).write(to: url, options: .atomic)

@@ -50,6 +50,18 @@ enum NoticeProductFixtures {
         config: [String: Any] = [:],
         detail: [String: Any] = [:]
     ) throws -> ConsentContent {
+        try JSONDecoder().decode(
+            ConsentContent.self,
+            from: noticeData(products: products, purposes: purposes, config: config, detail: detail)
+        )
+    }
+
+    static func noticeData(
+        products: [[String: Any]]?,
+        purposes: [[String: Any]],
+        config: [String: Any] = [:],
+        detail: [String: Any] = [:]
+    ) throws -> Data {
         var activeConfig: [String: Any] = [
             "uuid": "cfg-1",
             "notice_uuid": "notice-1",
@@ -95,21 +107,22 @@ enum NoticeProductFixtures {
         noticeDetail.merge(detail) { _, next in next }
 
         let body: [String: Any] = ["code": 200, "status": "success", "detail": noticeDetail]
-        let data = try JSONSerialization.data(withJSONObject: body)
-        return try JSONDecoder().decode(ConsentContent.self, from: data)
+        return try JSONSerialization.data(withJSONObject: body)
     }
 
     @MainActor
     static func viewModel(
         _ content: ConsentContent,
         defaultOpenProducts: [String]? = nil,
-        includeFullyConsentedData: Bool = false
+        includeFullyConsentedData: Bool = false,
+        settings: ConsentSettings? = nil
     ) -> ConsentNoticeViewModel {
         let viewModel = ConsentNoticeViewModel(
             noticeId: "notice-1",
             accessToken: "",
             refreshToken: "",
             baseUrl: "https://api.example.test/consent",
+            settings: settings,
             onAccept: {},
             onDecline: {},
             includeFullyConsentedData: includeFullyConsentedData,

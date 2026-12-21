@@ -17,14 +17,14 @@ In Xcode:
 1. Open **File > Add Package Dependencies...**
 2. Enter the repository URL:
    - `https://github.com/redactolabs/consent-sdk-ios.git`
-3. Select a release version (for example `2.7.3`).
+3. Select a release version (for example `2.5.0`).
 4. Add the `RedactoConsentSDK` product to your app target.
 
 Or via `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/redactolabs/consent-sdk-ios.git", from: "2.7.3")
+    .package(url: "https://github.com/redactolabs/consent-sdk-ios.git", from: "2.5.0")
 ]
 ```
 
@@ -60,6 +60,7 @@ pod install
   ```
 
   `statusCode` returns the same value for the old cases, so this check works on 1.x as well.
+
 - **`ConsentStatus`** has a new `unknown` case. An exhaustive `switch` over it needs a branch for it, or a `default`.
 - **Review mode.** With `includeFullyConsentedData`, the button shown to a fully consented user now calls `onAccept` (default label "Continue") instead of reopening the form.
 - **`baseUrl` is required.** `RedactoNoticeConsent`, `RedactoNoticeConsentInline` and `RedactoNoticeAssisted` no longer fall back to a built-in host: pass the consent API host your app uses. A blank value fails through `onError` ("baseUrl is required") without making a request. `RedactoConstants.defaultConsentAPIBaseURL` is removed.
@@ -92,11 +93,11 @@ struct ContentView: View {
 
 Pass the Redacto API host for your environment, such as `https://api.redacto.io`, as `baseUrl` on every view (`RedactoNoticeConsent`, `RedactoNoticeConsentInline`, `RedactoNoticeAssisted`, `RedactoPrivacyCenter`). The SDK reaches each service under that host:
 
-| Service | URL | Used for |
-| --- | --- | --- |
-| Consent server | `{baseUrl}/consent` | Magic-link and sandbox notice reads, the tokenless inline read, the assisted notice, OTP and audio, guardian verification, OTP refresh, and the Privacy Center's published settings, built-in sign-in codes, and DSR, case, activity and notification routes |
-| Consent ledger | `{baseUrl}/consent-ledger` | JWT notice reads (modal and inline), notice audio (sandbox included), consent writes, the prior-consent check, user consents, receipts and Privacy Center consent changes |
-| User service | `{baseUrl}/user/api/0` | Privacy Center workspace branding |
+| Service        | URL                        | Used for                                                                                                                                                                                                                                                     |
+| -------------- | -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Consent server | `{baseUrl}/consent`        | Magic-link and sandbox notice reads, the tokenless inline read, the assisted notice, OTP and audio, guardian verification, OTP refresh, and the Privacy Center's published settings, built-in sign-in codes, and DSR, case, activity and notification routes |
+| Consent ledger | `{baseUrl}/consent-ledger` | JWT notice reads (modal and inline), notice audio (sandbox included), consent writes, the prior-consent check, user consents, receipts and Privacy Center consent changes                                                                                    |
+| User service   | `{baseUrl}/user/api/0`     | Privacy Center workspace branding                                                                                                                                                                                                                            |
 
 A `baseUrl` ending in `/consent-ledger` is read as its host. There is no built-in host: a blank `baseUrl` fails through `onError` ("baseUrl is required") before any request.
 
@@ -129,8 +130,11 @@ The iOS Simulator reaches the Mac at `http://localhost:8080`. A physical device 
 
 - **Selection control.** The checkbox, radio or Yes/No dropdown chosen in the console (or `settings.selectionControl`) answers the purposes, the product headings and every data element row. With switches, a partly ticked product shows off, and the next tap asks for all of it.
 - **Ticks.** Ticking a purpose, or a product heading, grants the purpose's mandatory data elements, or every live one when it has none; optional elements stay the visitor's choice.
+- **Description spacing** (`RedactoNoticeConsent` only). `description_line_spacing` sets the line height of the purpose descriptions and additional information (`compact`, `normal` or `relaxed`: 1.25, 1.5 or 1.75 times the text), and `description_blank_lines` what a blank line in them draws as (`full`, `half` or `hide`: a whole line, half a line for each run of them, or nothing). SwiftUI's `.lineSpacing` cannot go negative, so with a tall font `compact` stops at the font's natural line height. `settings.descriptionLineSpacing` and `settings.descriptionBlankLines` win over the console's choice, key by key.
 - **Confirm before submitting.** The modal asks before Accept All, Accept Selected or Decline submits. `RedactoNoticeConsentInline` asks before its automatic submission; answering no holds that selection back until it changes.
 - **Translated chrome.** The yes/no controls, the confirm dialog, the verification panel, the privacy policy label and the confirm hints follow the notice's language: English plus the 22 languages of the 8th Schedule.
+- **Age check.** A notice that asks for the age (`is_minor`) opens on "Are you 18 or older?". Pass `declaredAdult: true` to `RedactoNoticeConsent` when your app has already asked: the age screen is skipped and the consent is recorded as a self-declared adult. It changes nothing on a notice that does not ask the age, nor on a guardian verification already under way, and a change while the notice is open does not read the notice again.
+- **Children on the ledger.** With `ledgerBaseUrl` set, a child who answers "No, I am under 18" gives their name, date of birth and a parent or guardian's name. As the workspace allows, the guardian is either emailed a link (the child types their email), or is with the child and takes over on the device: they confirm a 6-digit code sent to their own email or mobile, then open the guardian page in the browser to verify with DigiLocker and choose what to allow. When both are allowed, the child chooses. The notice checks every ten seconds, and when the app returns to the foreground, until the guardian decides; once they grant consent, Continue calls `onAccept`. An expired link can be sent again, and an on-device attempt that ran out starts again from the child's details. A notice served by the consent server (`applicationId`, the sandbox `token`, or no ledger) keeps the DigiLocker guardian form.
 
 ## Privacy Center
 
@@ -147,11 +151,12 @@ RedactoPrivacyCenter(
 )
 ```
 
-- **Published settings.** The Privacy Center fetches the settings published in the Redacto console (Rights Management › Privacy Center › Settings) for the organisation and the visitor's language, and fetches them again when the language changes. It never waits for them: with nothing published, or if the request fails, it looks and behaves as before. They cover branding (style, colours, font, name, logo, logo height, corner radius), the menu's order, labels and sections (a section switched off leaves the menu and can't be opened; notifications off removes the bell), a welcome message, the request types and grievance categories the form offers, the revoke-on-erasure choice, the default withdraw warning, enabled languages and the default one, an inactivity sign-out, the footer and the sign-in screen. Once settings are published, Urdu, Sindhi and Kashmiri read right to left.
+- **Published settings.** The Privacy Center fetches the settings published in the Redacto console (Rights Management › Privacy Center › Settings) for the organisation and the visitor's language, and fetches them again when the language changes. It never waits for them: with nothing published, or if the request fails, it looks and behaves as before. They cover branding (style, colours, font, name, logo, logo height, corner radius), the menu's order, labels and sections (a section switched off leaves the menu and can't be opened; notifications off removes the bell), a welcome message, the request types and grievance categories the form offers, the revoke-on-erasure choice, the default withdraw warning, the withdraw reason box, the revoke confirm step and its text, enabled languages and the default one, an inactivity sign-out, the footer and the sign-in screen. Once settings are published, Urdu, Sindhi and Kashmiri read right to left.
 - **`settings` overrides.** `PrivacyCenterSettings` takes `branding`, `signIn`, `portal`, `languages` and `footer` groups, each merged field by field over what was published. A nil field keeps the published value; an empty string asks for the built-in one; `.some(nil)` clears a nullable number or choice (for example `portal: .init(sessionTimeoutMinutes: .some(nil))`). `theme` still works as an alias for `branding.style`.
 - **Organisation font.** The workspace's font, or the settings' when they stop inheriting it, applies across the Privacy Center through the same catalogue the notice uses, when the family is installed on the device.
 - **No slug needed.** The branding is read for the organisation in the access token, or for `organisationUuid` in sandbox mode or without a token; with no organisation known, none is requested. `slug` is optional, deprecated and ignored: passing it logs a one-time warning and changes nothing. Remove it.
 - **Built-in sign-in.** With `builtInSignIn: true` and no access token, the Privacy Center shows its own sign-in: a mobile number or email, a one-time code (resend after 50 seconds), and then the issued tokens go through the same token store as yours (`onTokensRefreshed` hears of them). Layout, background, copy, channels, default country code, notice line and support link come from the `sign_in` settings. The organisation and workspace come from `organisationUuid` and `workspaceUuid`, which it needs without a token: without both, it says the organisation is unavailable and sends nothing. Off by default, so a host that passes its token a moment late never sees a sign-in screen.
+- **Guardians and children.** A guardian's profiles show as a tree in the profile picker, each child under the profile that is their guardian, with the date the guardian's authority ends. While a guardian acts in a child's account, a banner under the top bar names the child and offers "Switch to my account". A child whose consents a guardian manages sees who manages them and until when (`ProfileGatePhase.guardianManaged`) in place of the consents, and their own managed profile is locked in the picker. If the guardian's authority ends mid-session, the Privacy Center signs out to the session-expired screen.
 - **Lifecycle callbacks.** `onReady` (once, when the first screen is on show, with whether the visitor is signed in; a centre opened before the host has a token reports it once the token arrives), `onConsentChange` (a withdraw, regrant or renew, with the purpose, product, data elements and nominator), `onRequestSubmit` (the case id, case uuid, request type and product) and `onSignOut` (`.user`, `.timeout` or `.sessionExpired`). The latest closures passed are the ones called.
 - **Not on iOS.** Custom CSS, the `data-redacto-part` hooks, the CSS theme variables and `seo` are web-only and are not read.
 
@@ -213,14 +218,14 @@ struct PrivacyCenterDemo: View {
 
 ### Sandbox props
 
-| Prop               | Required | Description                                                                 |
-| ------------------ | -------- | --------------------------------------------------------------------------- |
-| `sandboxToken`     | Yes      | Static sandbox token; a non-empty value activates sandbox mode              |
+| Prop               | Required | Description                                                                  |
+| ------------------ | -------- | ---------------------------------------------------------------------------- |
+| `sandboxToken`     | Yes      | Static sandbox token; a non-empty value activates sandbox mode               |
 | `organisationUuid` | Yes      | Organization ID from Workspace identifiers                                   |
 | `workspaceUuid`    | Yes      | Workspace ID from Workspace identifiers                                      |
-| `ucic`             | One of   | Test user's UCIC; takes precedence over `email` and `mobile`                |
+| `ucic`             | One of   | Test user's UCIC; takes precedence over `email` and `mobile`                 |
 | `email`            | One of   | Test user's email; used when no `ucic` is set (takes precedence over mobile) |
-| `mobile`           | One of   | Test user's mobile; used when neither `ucic` nor `email` is set             |
+| `mobile`           | One of   | Test user's mobile; used when neither `ucic` nor `email` is set              |
 
 At least one of `ucic`, `email`, or `mobile` is required. Precedence is `ucic` > `email` > `mobile`.
 

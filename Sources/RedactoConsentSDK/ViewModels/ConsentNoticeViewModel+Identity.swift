@@ -45,16 +45,44 @@ extension ConsentNoticeViewModel {
     /// about something else: read it again. A new token is a new principal,
     /// so everything the previous one saw or chose is dropped first; an accept
     /// the OTP step was holding for that token still submits what was chosen.
+    ///
+    /// `declaredAdult` is the host's value as it arrives with the change: it is
+    /// applied after the read starts and before a held accept is taken, so a
+    /// withdrawal that arrives with the replacement token drops that accept,
+    /// as React's effects order it.
     @discardableResult
-    func updateIdentity(_ identity: NoticeIdentity) -> Task<Void, Never>? {
+    func updateIdentity(_ identity: NoticeIdentity, declaredAdult: Bool? = nil) -> Task<Void, Never>? {
         let tokenChanged = identity.accessToken != accessToken
+        let noticeChanged = identity.noticeId != noticeId
+        let previousScope = declineScope
+
+        // Every identity change is a new read, so the age requirement is
+        // unknown again until it lands.
+        noticeIsMinor = nil
+        if let declaredAdult {
+            updateDeclaredAdult(declaredAdult)
+        }
 
         var heldAccept: PreparedAccept?
         if tokenChanged {
             accessToken = identity.accessToken
-            if let mode = otpFlow.takeDeferredAccept(currentToken: identity.accessToken) {
+            if let mode = otpFlow.takeDeferredAccept(currentToken: identity.accessToken, revision: ageDecisionRevision) {
                 heldAccept = prepareAccept(mode: mode)
             }
+        }
+
+        // A new notice or subject starts with no guardian verification under
+        // way, nor the reference another one produced.
+        if tokenChanged || noticeChanged {
+            guardianFlowStarted = false
+            verificationReference = nil
+        }
+        let owner = ChildConsent.flowOwner(of: identity.accessToken)
+        if noticeChanged || owner != childFlowOwner {
+            childFlowOwner = owner
+            resetChildFlow()
+        } else if tokenChanged {
+            resumeChildFlow()
         }
 
         noticeId = identity.noticeId
@@ -72,6 +100,7 @@ extension ConsentNoticeViewModel {
         if tokenChanged {
             resetForNewPrincipal()
         }
+        resetDeclineScope(ifChangedFrom: previousScope)
         if let heldAccept {
             submit(heldAccept)
         }

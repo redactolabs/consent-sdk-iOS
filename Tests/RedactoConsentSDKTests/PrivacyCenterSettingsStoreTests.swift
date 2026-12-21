@@ -367,6 +367,53 @@ final class PrivacyCenterSettingsStoreTests: XCTestCase {
         XCTAssertEqual(store.placeholderContext.legal, "Acme Holdings Ltd")
     }
 
+    @MainActor
+    func testFillsThePurposeAcrossTheRevokeCopy() async {
+        publish(["portal": [
+            "withdraw_warning": "Withdrawing {purpose} ends {brand} offers.",
+            "withdraw_reason_enabled": true,
+            "withdraw_confirm_enabled": false,
+            "withdraw_confirm_title": "Revoke {purpose}?",
+            "withdraw_confirm_message": "We will stop using your data for {purpose}.",
+            "withdraw_reason_label": "Why leave {purpose}?",
+            "withdraw_reason_placeholder": "About {purpose}",
+        ]])
+        let store = makeStore(accessToken: F.jwt(["organisation_uuid": F.org, "workspace_uuid": F.ws, "email": F.contact, "organisation_name": "Acme"]))
+
+        await store.loadBranding()
+        await store.refreshSettings()
+
+        XCTAssertEqual(store.withdrawCopy(purpose: "Marketing analytics"), PrivacyCenterWithdrawCopy(
+            warning: "Withdrawing Marketing analytics ends Acme offers.",
+            isReasonEnabled: true,
+            isConfirmEnabled: false,
+            confirmTitle: "Revoke Marketing analytics?",
+            confirmMessage: "We will stop using your data for Marketing analytics.",
+            reasonLabel: "Why leave Marketing analytics?",
+            reasonPlaceholder: "About Marketing analytics"
+        ))
+    }
+
+    @MainActor
+    func testTranslatesCustomRevokeCopyThatMatchesABuiltInDefault() async {
+        publish(["portal": ["withdraw_confirm_title": "Your rights over your data, simplified"]])
+        let store = makeStore(accessToken: F.jwt(["organisation_uuid": F.org, "workspace_uuid": F.ws, "email": F.contact, "organisation_name": "Acme"]))
+        await store.loadBranding()
+        await store.refreshSettings()
+        let previous = PCStrings.currentLanguage
+        PCStrings.currentLanguage = "hi"
+        defer { PCStrings.currentLanguage = previous }
+
+        XCTAssertEqual(store.withdrawCopy(purpose: "Marketing analytics").confirmTitle, "आपके डेटा पर आपके अधिकार, सरलीकृत")
+    }
+
+    @MainActor
+    func testUsesTheBuiltInRevokeCopyWhenNothingIsPublished() {
+        let store = makeStore()
+
+        XCTAssertEqual(store.withdrawCopy(purpose: "Marketing analytics"), PrivacyCenterWithdrawCopy())
+    }
+
     // MARK: - Lifecycle callbacks
 
     @MainActor

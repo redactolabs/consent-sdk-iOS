@@ -34,10 +34,11 @@ struct PrivacyCenterPlaceholderContext: Equatable {
     var year: Int?
     var contact: String?
     var name: String?
+    var purpose: String?
 }
 
 enum PrivacyCenterCopy {
-    private static let placeholder = try! NSRegularExpression(pattern: #"\{(brand|legal|year|contact|name)\}"#)
+    private static let placeholder = try! NSRegularExpression(pattern: #"\{(brand|legal|year|contact|name|purpose)\}"#)
     private static let cleanups: [(NSRegularExpression, String)] = [
         (try! NSRegularExpression(pattern: "[ \\t]{2,}"), " "),
         (try! NSRegularExpression(pattern: #"\s+([,.!?;:])"#), "$1"),
@@ -62,9 +63,10 @@ enum PrivacyCenterCopy {
         "See every consent you have given and change any of it whenever you like.": "welcomeMessageDefault",
     ]
 
-    /// Fills `{brand}`, `{legal}`, `{year}`, `{contact}` and `{name}`. `{legal}`
-    /// falls back to the brand, and an unknown value collapses cleanly:
-    /// "Welcome back, {name}!" reads "Welcome back!".
+    /// Fills `{brand}`, `{legal}`, `{year}`, `{contact}`, `{name}` and
+    /// `{purpose}`. `{legal}` falls back to the brand, and an unknown value
+    /// collapses cleanly: "Welcome back, {name}!" reads "Welcome back!". The
+    /// spacing is tidied before the values go in, so they read as written.
     static func fillPlaceholders(_ text: String?, _ context: PrivacyCenterPlaceholderContext, now: Date = Date()) -> String {
         guard let text, !text.isEmpty else { return "" }
         let year = context.year ?? Calendar(identifier: .gregorian).component(.year, from: now)
@@ -74,16 +76,11 @@ enum PrivacyCenterCopy {
             "year": String(year),
             "contact": context.contact ?? "",
             "name": context.name ?? "",
+            "purpose": context.purpose ?? "",
         ]
-        var result = ""
-        var cursor = text.startIndex
-        for match in placeholder.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
-            guard let whole = Range(match.range, in: text), let token = Range(match.range(at: 1), in: text) else { continue }
-            result += text[cursor..<whole.lowerBound]
-            result += values[String(text[token])] ?? ""
-            cursor = whole.upperBound
+        var result = replaceTokens(in: text) { token, whole in
+            values[token].flatMap { $0.isEmpty ? nil : whole } ?? ""
         }
-        result += text[cursor...]
         for (pattern, template) in cleanups {
             result = pattern.stringByReplacingMatches(
                 in: result,
@@ -91,7 +88,22 @@ enum PrivacyCenterCopy {
                 withTemplate: template
             )
         }
-        return result.trimmingCharacters(in: .whitespacesAndNewlines)
+        return replaceTokens(in: result.trimmingCharacters(in: .whitespacesAndNewlines)) { token, _ in
+            values[token] ?? ""
+        }
+    }
+
+    private static func replaceTokens(in text: String, _ replacement: (String, String) -> String) -> String {
+        var result = ""
+        var cursor = text.startIndex
+        for match in placeholder.matches(in: text, range: NSRange(text.startIndex..., in: text)) {
+            guard let whole = Range(match.range, in: text), let token = Range(match.range(at: 1), in: text) else { continue }
+            result += text[cursor..<whole.lowerBound]
+            result += replacement(String(text[token]), String(text[whole]))
+            cursor = whole.upperBound
+        }
+        result += text[cursor...]
+        return result
     }
 
     /// A piece of settings copy as shown: an unchanged built-in default through

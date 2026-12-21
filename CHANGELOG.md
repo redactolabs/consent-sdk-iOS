@@ -4,80 +4,33 @@ All notable changes to `RedactoConsentSDK` are documented in this file.
 
 The format is based on Keep a Changelog and this project follows Semantic Versioning.
 
-## [Unreleased]
-
-## [2.7.3] - 2026-12-08
+## [2.8.0] - 2026-12-21
 
 ### Added
 
-- `PCBadgeSize` (`.regular`, `.compact`) and an optional `size` on `PCBadge`. The default is `.regular`, so existing badges are unchanged.
-
-### Fixed
-
-- Case details use React's compact status badge and grievance chip.
-- "No messages yet" keeps React's 48pt under the text instead of sitting on the divider.
-- In the classic theme a focused field keeps its grey border, as React's does. The glass theme keeps the primary border.
-- The Managing tab's empty card is React's 137pt tall.
-- The activity timeline line continues past the last entry and fades out.
-- Scrolling tables size every column to its widest cell, so My Receipt shows Event, Product, Date and Time.
-- The bell badge text no longer grows with Dynamic Type, so it doesn't run into the avatar at large sizes.
-
-## [2.7.2] - 2026-12-07
-
-### Fixed
-
-- Notification Hub rows: a title wider than its row takes the whole row, so the unread dot and status chip wrap below it, as React's title line does.
-- The Privacy Requests pager puts "Rows per page" at the start.
-- The notice title breaks greedily, as the browser does, instead of balancing its lines.
-- The drawer casts one shadow off the panel's edge instead of a shadow under every row and icon.
-
-## [2.7.1] - 2026-12-07
+- Privacy Center settings for the revoke confirm step, as on React. `withdraw_confirm_enabled: false` revokes in one tap, with no "Are you sure?" step; absent or anything but a boolean keeps the step. `withdraw_confirm_title` and `withdraw_confirm_message` replace the step's built-in title and message, and `withdraw_reason_label` and `withdraw_reason_placeholder` replace the reason box's. Each fills `{purpose}` with the purpose's name, besides `{brand}`, `{legal}`, `{year}`, `{contact}` and `{name}`, and an empty or null one keeps the built-in, translated text. A revoke made on someone's behalf keeps the built-in message that names them. `{purpose}` also works in the withdraw warning. The same fields can be set from the host through `PrivacyCenterSettings.Portal`, and `ConsentManagerViewModel.withdrawCopy(for:)` returns the copy for a consent.
+- `ConsentSettings.dataElementLayout` (`.comma` or `.list`) lets an app set the data element layout in code. It wins over the console's `data_element_layout` and, like it, applies only while the data elements have no checkbox of their own; unset keeps the console's choice, else the comma line. `DataElementLayout` is now public so an app can name it.
+- `description_line_spacing` and `description_blank_lines` on the served appearance, for the purpose descriptions and additional information in `RedactoNoticeConsent`. `description_line_spacing` sets their line height: `"compact"` 1.25, `"normal"` 1.5 or `"relaxed"` 1.75 times the text size, following the text scale and Dynamic Type. SwiftUI's `.lineSpacing` cannot go negative, so with a tall font `"compact"` stops at the font's natural line height. `description_blank_lines` decides what a blank line in them draws as: `"full"` a whole line, as before; `"half"` half a line for each run of blank lines, with the parts still one element for VoiceOver and highlighted whole while read aloud; `"hide"` nothing, the next line following on. With either, blank lines at the start or end go, and single line breaks and bullet lines stay. Absent or anything else keeps today's look, so every published notice renders as it did. `ConsentSettings.descriptionLineSpacing` and `ConsentSettings.descriptionBlankLines` let an app set them in code and win over the console's, key by key; `DescriptionLineSpacing` and `DescriptionBlankLines` are public so an app can name them.
+- `RedactoNoticeConsent(declaredAdult:)` (and `ConsentNoticeViewModel(declaredAdult:)`) for an app that has already asked the age. Pass `true` for a person who declared themselves 18 or over: on a notice that asks for the age (`is_minor`), the age screen is skipped and the consent is submitted as a self-declared adult, exactly as if they had pressed "Yes, I am 18 or older". It has no effect on a notice that does not ask the age, nor on a guardian verification already under way. A change while the notice is open applies without reading the notice again (`ConsentNoticeViewModel.updateDeclaredAdult(_:)`); if it changes while a confirmation or a code check is open, that accept is dropped and the person accepts again.
+- A child who answers "No, I am under 18" on a notice read from the ledger (`ledgerBaseUrl`) now asks a parent or guardian by email instead of opening the DigiLocker guardian form. The child enters their name, their date of birth (a date picker that stops at today, India time) and the guardian's name, then the guardian's email on a screen of its own. The notice opens the child consent request with the ledger's age gate, invites the guardian, and checks every ten seconds whether the guardian has decided; the check stops when the screen goes away. Once the guardian grants consent the child sees "Your guardian has given consent", and Continue calls `onAccept`. An expired link can be sent again, and Close calls `onDecline`. A new `accessToken` for the same person keeps the flow; another person's token starts it over from the age screen. A notice served by the consent server (`applicationId`, the sandbox `token`, or no ledger) keeps the DigiLocker form. A development ledger's guardian link is shown under the invite, when it is an `http` or `https` address, and opens like the DigiLocker link.
+- The guardian can give consent on the child's device, when the workspace allows it (the ledger's `guardian_methods`). When it allows both, the child chooses "They are here with me" or "Send them a link"; when it allows only one, that screen opens directly, so a workspace with links turned off no longer fails. On the device, the guardian types their own email or mobile (a number without a country code takes +91), confirms the 6-digit code sent to it ("Send a new code", "Use a different email or number"), then taps "Open the guardian page", which opens in the browser through the same `openURL` as DigiLocker, to verify with DigiLocker and choose what to allow. The notice waits as it does for a link, checks once more when the app returns to the foreground, and Continue calls `onAccept` once the guardian grants. A guardian who proved an email can have a link sent to it instead until they verify. An attempt that ran out (or that the ledger no longer has) offers "Start again", which goes back to the child's details as typed. A wrong, expired or rate-limited code, and an age gate that finds a request already open (409), each get their own message. The attempt is kept in memory while the notice is open. Against a ledger that names no guardian page, the screen offers the link instead, or says when the child can start again.
+- The Privacy Center lets a guardian manage their children's consents. The profile picker shows a guardian's profiles as a tree: each of the visitor's own profiles, shared-contact ones included, leads a group, with the children it is guardian of nested under it and the date the guardian's authority ends. A guardian can move between their own profiles and each child's. While acting for a child, a banner under the top bar names the child, says that changes apply to the child rather than the guardian, and gives the date the access ends; it offers "Switch to my account" (`PrivacyCenterStore.switchBackToSelf()`), and "Switch profile" when there are other profiles to move to. If the guardian's authority ends during the session (`GUARDIAN_AUTHORITY_ENDED`), the Privacy Center signs out to the session-expired screen.
+- A child whose consents a guardian manages cannot manage them in the Privacy Center until they turn 18. When every profile their contact holds is under guardianship, or when a request is refused with `CHILD_UNDER_GUARDIANSHIP`, the Privacy Center shows who manages the consents and until when (`ProfileGatePhase.guardianManaged`, `PrivacyCenterStore.guardianManagedUntil`), in place of the consents, with the host's back action (`onBack`) or "Sign in with another account". A profile of the visitor's own under guardianship appears locked in the picker. `IdentityCandidate` gains `relationship` (`ProfileRelationship.ownProfile` or `.child`), `guardianPrincipalUuid`, `adulthoodAt` and `underGuardianship`, all optional in the response. This needs the consent server and ledger release that adds `CHILD_UNDER_GUARDIANSHIP` and the new identity fields; against an older server the picker reads as before.
+- The Decline button on `RedactoNoticeConsent` records the refusal (`declined: true`, every purpose and optional data element unselected, one row per product and purpose as an accept sends) before it calls `onDecline`, so the ledger can tell a refusal from a person who never saw the notice. It records only when the notice is read from and written to the ledger (`ledgerBaseUrl`, or the API host as `baseUrl`, with an `accessToken`); a magic link (`applicationId`), the sandbox `token` and a setup without a ledger read the notice from the consent server, which cannot show that nothing is granted, so their Decline closes without recording as before. It also records only when the notice is read with `validateAgainst` `.all`; the read carries `purpose_selections` and no entry, flat or under a product, is selected or `ACTIVE`, and the notice is not a review or reconsent of granted purposes; any OTP gate has passed, its new token has arrived and it belongs to the person who entered the code; the person is not a minor, guardian-verified or not, while an adult who answered "Yes, I am 18 or older" on an age-check notice can record; no accept was sent on this notice for this person in this session, successful or not; and, on a notice with several products, the per-product state is known or no entry holds recorded state (a status other than `INACTIVE`, stored data elements, or selected). A notice read served from the SDK's cache never records; only a read that reached the ledger when the notice opened or changed does. A decline therefore never withdraws a consent the person already gave. Otherwise Decline closes and calls `onDecline` as before, so `onDecline` means the notice was declined or dismissed, not that a refusal was recorded. A failed write keeps the notice open, shows "We couldn't record that you declined. Press Decline again to close." and calls `onError`; the next Decline closes without recording. A write that settles after the notice, the person or the ledger changed leaves the new one alone, even if it changed back, and a Decline pressed while the notice is being read again for a new notice or person closes without recording. The person is the identity the notice acts for (the sandbox UCIC first, else email, else mobile), with the `applicationId` and the organisation and workspace; a refreshed token for the same person keeps the session. The notice read is no longer served from the SDK's cache when the notice opens, and the cache is dropped before an accept is sent, so a notice reopened after an accept that failed but may have landed reads the person's grants again. The close buttons (the error card, the age screen, the guardian form and the guardian waiting screens) never record and call `onDecline` as before. While an accept or a decline is being sent, the other buttons and every close are ignored, and a Decline confirmation still open when the notice is read again (a new notice, person, language or endpoint) is dropped.
+- A consent declined on a notice can be given again from the Privacy Center's Modify, as a withdrawn one is, when the Privacy Center writes to the ledger (`ledgerBaseUrl`, or the API host as `baseUrl`) and the consent names its notice (`notice_uuid`). Otherwise a declined consent keeps no action, as before.
 
 ### Changed
 
-- The Privacy Center draws in Inter, React's Privacy Center font, unless the host sets `fontFamily`. The font is bundled under the SIL OFL licence and adds about 880 KB. Text uses React's line boxes and letter spacing.
-- React's own Lucide, Ionicons, Feather and Phosphor icons replace SF Symbols. The old symbol names stay as accessibility identifiers, so UI tests that find them still work.
+- `ProfileGatePhase` has a new case, `.guardianManaged`. A `switch` over it with no `default` needs the new case.
 
 ### Fixed
 
-- Dialogs, menus, dropdowns, Consent Manager cards and toolbar, Privacy Requests, the request form, the case page, messages, notifications, activity and My Receipt follow React's sizes, padding and borders.
-- The notice has React's right inset, 24pt language chip and speaker, error banner, and footer lines that break where the browser breaks them.
-- Dates use dayjs month names and English AM/PM in every language, as React does.
-- Urdu, Sindhi and Kashmiri keep React's left-to-right order for dates, counts and product names while the layout is not mirrored.
-- Search keeps the case typed, and with large text the rows-per-page box and page label no longer truncate.
-
-## [2.7.0] - 2026-12-07
-
-### Added
-
-- `PCFieldSize` (`.regular`, `.small`, `.toolbar`) and an optional `size` on `PCInput` and `PCSelect`. The default is `.regular`, so existing fields are unchanged.
-
-### Fixed
-
-- The Privacy Center footer shows "Powered by" over the Redacto mark at the end of each page, as React does, and follows a language change (Urdu stayed English).
-- Dialog footers are white with a divider; secondary and outline buttons show their full 1pt border (Cancel looked grey).
-- The drawer's selected row is light grey and the Grievance icon is React's round speech bubble.
-- Notifications open with the "Notification Hub" heading and subtitle, and the unread dot sits at the end of the title.
-- Request submitted uses React's text sizes; search fields don't autocapitalise; the Consent Manager toolbar and My Receipt filters use React's heights and text sizes.
-- The "N Purpose" row is light grey, grievance checkboxes are compact (with a 28pt touch area), case details keep the request type in lowercase, and the latest activity is not tinted.
-- Rows per page grows with large text, the Privacy Requests pager puts "Page X of Y" on the left and the arrows on the right, and My Receipt's empty table is React's height.
-- The notice's speaker shows React's outlined pause bars while it talks.
-
-## [2.6.0] - 2026-12-07
-
-### Added
-
-- `PCInput.isClearable`, `PCInput.isReadOnly`, `PCSelect.clearable` and `PrivacyCenterSettings.Portal.withdrawReasonEnabled`.
-
-### Changed
-
-- The Privacy Center matches React 11.8.0 on the points QA's 7 Dec retest found:
-  - Request submitted, case details, messages and the notifications page follow React's layout, with "Back to manage consent" above the notification counts.
-  - The request form uses React's request type and field order, product chips, a compact grievance list, one Submit button and one upload box.
-  - The Export dialog, toasts (top right, solid green, white text), empty tables ("No Data"), pagination and the session-expired screen follow React.
-  - The default palette, error and warning colours, placeholders, badges, and 36 pt buttons and inputs with smaller corners follow React.
-  - Translations match React in every language, dates follow React's patterns and the Privacy Center supports Dynamic Type.
-- Revoking a consent asks "Are you sure?" with an optional "Reason for revoking" box, as React 11.8.0 does, and sends it as `withdrawal_reason`.
+- "No, I am under 18" starts the guardian request on the ledger only when the notice read says `child_consent_enabled: true`. Without it the notice keeps the DigiLocker guardian form, so a ledger that does not run child consent never gets a guardian request it cannot answer.
+- Export on the Consent Manager writes the file with only its column headers when no consent matches the filters, as the Kotlin SDK does. It used to write nothing, so a filter with a count of 0 gave no file.
+- An empty notification category shows only "No notifications in this category.", as the other SDKs do. The "We'll let you know when something needs your attention." line under it is gone.
+- The Activity and My Receipt pages keep React's phone spacing. Activity's first date starts 8 pt lower, with 14 pt under it and 20 pt between days; each entry's title is 13 pt, its relative time 12 pt, and its badge 18 pt high. My Receipt's filter card and table sit 14 pt apart, every text has React's line height (so each receipt row is as tall as React's), Clear filters is medium weight, and the pager sits 18 pt under the table. The pager's two rows no longer have a gap between them, in the Consent Manager too.
+- The Privacy Center request form labels the contact "User ID", "Email" or "Mobile" when `form/data` sends `contact_type`, instead of always "Contact". A server that sends no type, or a form showing the stored contact, keeps "Contact". `PrivacyFormData.contactType` and `DSRFormViewModel.contactLabel` are new.
+- A value filled into Privacy Center copy (a brand, contact or purpose name) is inserted exactly as written. The spacing clean-up used to run after the values went in, so a name such as "Offers , partners" lost its space.
 
 ## [2.5.0] - 2026-12-06
 
@@ -161,6 +114,7 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 Brings the SDK to parity with the React SDK `11.4.0`.
 
 ### Added
+
 - Nine notice chrome switches on the served appearance (React 4b72e8d, f44f962, 608ebf4, bb7f419, a919f40): `show_product_section: false` drops the product row on a one-product notice; `show_data_elements: false` drops the data elements and the chevron that opened them; `purpose_description` places the description `always` (the default), `expanded` (only once the purpose is opened) or `hidden`; `show_purpose_section_heading: false` drops the purposes heading; `control_position: "left"` moves every tick to the leading edge and the chevron to the far one; `header_align: "center"` centres the title and notice text and drops talkback and the language menu to their own row; `show_logo`, `show_title` and `show_audio_button` set to `false` drop those pieces of the header. A hidden title still names the dialog for VoiceOver. A purpose keeps its chevron only while something sits behind it, read-aloud follows the same switches, and the submitted payload is unchanged. Each one absent draws the notice as before.
 - `logo_align` in the published Privacy Center branding (React dcd46aa), and `PrivacyCenterSettings.Branding.logoAlign` to override it: `center` centres the logo over the top bar, `right` puts it at the far edge with the actions ahead of it, `left` and `auto` (the default) keep it at the leading edge as before. An unknown value reads as `auto`.
 - `privacy_policy_inline` on the served appearance: `true` runs the privacy policy line on from the notice text, one space apart, instead of starting it on its own line. Absent or anything else keeps the line where it was, so every published notice renders as it did. Talkback highlights the joined line while either segment is read. `RedactoNoticeAssisted` reads it too, as React's assisted notice does.
@@ -169,10 +123,12 @@ Brings the SDK to parity with the React SDK `11.4.0`.
 - `show_data_element_controls` on the served appearance: `false` lists each purpose's data elements on one comma-separated line with no tick of their own, and a purpose's tick (or its product's) then takes every enabled data element instead of only the mandatory ones, as does the `MANDATORY` preselection. Absent or anything else keeps a tick on every data element, so every published notice renders and records as it did. The inline and assisted notices are unchanged.
 
 ### Changed
+
 - **No loader before the decision** (React 9235732): `RedactoNoticeConsent` draws no card, spinner or glass loader pill while it reads the notice. The read answers "already consented" with a 409, so the loader flashed for one round trip at principals who were then never shown the notice. While the read is in flight the modal draws only a transparent backdrop that still blocks the host's screen; with `blockUI: false` it draws nothing. The card, its dim and its entrance arrive together with the notice (or with its error or configuration dialog), and an already-consented principal gets `onAccept` with nothing painted. A Refresh after a failed read goes back to the transparent backdrop until the new read answers.
 - **The idempotency key travels in the request body** (React 162d3a1) as `idempotency_key`, not in the `Idempotency-Key` header, because some proxies strip custom headers. The key is reused across retries exactly as before.
 
 ### Fixed
+
 - **A centred Privacy Center logo could cover the top bar's controls.** With `logo_align: center` the logo now stays centred only while it clears the language, bell, account and close controls on both sides; when they leave too little room it moves to the leading edge, in the width that is left, so a tap on a control never lands on the logo. A `right`-aligned logo now sits flush with the far edge, and a centred one on the bar's centre, rather than at the leading side of its 160-point box.
 - **The Privacy Center's workspace icon was cropped, and an icon that failed to load left nothing** (React 05b3452). The icon in the top bar is now fitted inside its circle, so even a square icon keeps its corners, on a neutral surface with a thin ring, and the initials show while it loads and if it fails. The sign-in screen shows the icon too when the workspace has no logo, as React's does, instead of going straight to the initials.
 - **Activity rows could share an identity** (React 10.1.0). A row is keyed by the `id` the server returns; a row without one, or with an id another row already has, falls back to its position, so the timeline never hands SwiftUI the same key twice and every row draws.
@@ -225,7 +181,7 @@ Brings the SDK to parity with the React SDK on staging (`10.4.0-beta.1`).
 
 ## [2.0.0] - 2026-09-29
 
-The first release published since `1.1.0`: it ships everything under `[1.2.0-beta.0]` and `[1.2.0]` below, plus the changes here. It brings every surface to parity with the React SDK, which is the reference implementation. It is a major version: `baseUrl` is now required, errors arrive as `RedactoAPIError.api`, `ConsentStatus` gains a case and the modal draws its own backdrop. See *Migrating from 1.x* in the README.
+The first release published since `1.1.0`: it ships everything under `[1.2.0-beta.0]` and `[1.2.0]` below, plus the changes here. It brings every surface to parity with the React SDK, which is the reference implementation. It is a major version: `baseUrl` is now required, errors arrive as `RedactoAPIError.api`, `ConsentStatus` gains a case and the modal draws its own backdrop. See _Migrating from 1.x_ in the README.
 
 ### Added
 

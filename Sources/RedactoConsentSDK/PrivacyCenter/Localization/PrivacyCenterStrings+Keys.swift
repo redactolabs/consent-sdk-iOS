@@ -153,6 +153,9 @@ extension PCStrings {
     public static var verify: String { t("verify") }
     public static var verifying: String { t("verifying") }
     public static var contactPlaceholder: String { t("contactPlaceholder") }
+    public static var userId: String { t("userId") }
+    public static var email: String { t("email") }
+    public static var mobile: String { t("mobile") }
     public static var myConsents: String { t("myConsents") }
     public static var managing: String { t("managing") }
     public static var consentVisibility: String { t("consentVisibility") }
@@ -281,4 +284,26 @@ extension PCStrings {
     public static var footerGrievanceOfficer: String { t("footerGrievanceOfficer") }
     public static var footerDataProtectionBoard: String { t("footerDataProtectionBoard") }
     public static var footerGrievanceForm: String { t("footerGrievanceForm") }
+
+    // MARK: - Guardians and children
+    public static var you: String { t("you") }
+    public static var yourChild: String { t("yourChild") }
+    public static var guardianPickerDescription: String { t("guardianPickerDescription") }
+    public static func managingChildAsGuardian(_ name: String) -> String { t("managingChildAsGuardian", vars: ["name": name]) }
+    public static var switchToMyAccount: String { t("switchToMyAccount") }
+    public static func guardianBannerDetail(_ name: String) -> String { t("guardianBannerDetail", vars: ["name": name]) }
+    public static func guardianBannerUntil(name: String, date: String) -> String {
+        t("guardianBannerUntil", vars: ["name": name, "date": date])
+    }
+    public static var childrenYouManage: String { t("childrenYouManage") }
+    public static func childrenManagedBy(_ name: String) -> String { t("childrenManagedBy", vars: ["name": name]) }
+    public static func youManageUntil(_ date: String) -> String { t("youManageUntil", vars: ["date": date]) }
+    public static var managedByGuardian: String { t("managedByGuardian") }
+    public static func managedByGuardianUntil(_ date: String) -> String { t("managedByGuardianUntil", vars: ["date": date]) }
+    public static var guardianManagedTitle: String { t("guardianManagedTitle") }
+    public static func guardianManagedDescription(_ date: String) -> String { t("guardianManagedDescription", vars: ["date": date]) }
+    public static var guardianManagedDescriptionNoDate: String { t("guardianManagedDescriptionNoDate") }
+    public static var guardianManagedHint: String { t("guardianManagedHint") }
+    public static var signInWithAnotherAccount: String { t("signInWithAnotherAccount") }
+    public static var profileManagedChooseAnother: String { t("profileManagedChooseAnother") }
 }

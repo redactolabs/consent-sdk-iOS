@@ -172,6 +172,9 @@ public struct PrivacyFormData: Codable, Sendable, Equatable {
     /// The request types the published Privacy Center settings allow, as
     /// lower-case keys. Absent on servers that predate the settings: all are allowed.
     public var enabledRequestTypes: [String]? = nil
+    /// What `contact` holds: `user_id`, `email` or `mobile`. Nil on servers that
+    /// predate it and when an operator raises the case.
+    public var contactType: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case uuid, name, contact, purposes
@@ -179,6 +182,7 @@ public struct PrivacyFormData: Codable, Sendable, Equatable {
         case directGroups = "direct_groups"
         case nominatedGroups = "nominated_groups"
         case enabledRequestTypes = "enabled_request_types"
+        case contactType = "contact_type"
     }
 
     public init(
@@ -189,7 +193,8 @@ public struct PrivacyFormData: Codable, Sendable, Equatable {
         purposes: [RawPurposeWrapper] = [],
         directGroups: [FormProductGroup]? = nil,
         nominatedGroups: [FormProductGroup]? = nil,
-        enabledRequestTypes: [String]? = nil
+        enabledRequestTypes: [String]? = nil,
+        contactType: String? = nil
     ) {
         self.uuid = uuid
         self.name = name
@@ -199,6 +204,7 @@ public struct PrivacyFormData: Codable, Sendable, Equatable {
         self.directGroups = directGroups
         self.nominatedGroups = nominatedGroups
         self.enabledRequestTypes = enabledRequestTypes
+        self.contactType = contactType
     }
 
     /// An option or purpose this SDK cannot read is dropped rather than failing
@@ -213,6 +219,7 @@ public struct PrivacyFormData: Codable, Sendable, Equatable {
         directGroups = c.optional([FormProductGroup].self, forKey: .directGroups)
         nominatedGroups = c.optional([FormProductGroup].self, forKey: .nominatedGroups)
         enabledRequestTypes = c.optional([String].self, forKey: .enabledRequestTypes)
+        contactType = c.optional(String.self, forKey: .contactType)
     }
 }
 

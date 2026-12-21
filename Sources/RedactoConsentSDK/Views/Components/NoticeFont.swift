@@ -22,8 +22,7 @@ private struct NoticeFontModifier: ViewModifier {
     let tracking: CGFloat
 
     func body(content: Content) -> some View {
-        // One decimal place, as the web SDK rounds its scaled px sizes.
-        let scaled = (size * scale * 10).rounded() / 10 * NoticeDynamicType.factor(dynamicTypeSize)
+        let scaled = noticeScaledSize(size, scale: scale, dynamicTypeSize: dynamicTypeSize)
         let gap = noticeLineGap(scaled, family: family, lineHeight: lineHeight)
         content
             .font(NoticeFontResolver.font(family: family, size: scaled, weight: weight))
@@ -31,6 +30,13 @@ private struct NoticeFontModifier: ViewModifier {
             .tracking(tracking)
             .padding(.vertical, lineBox ? gap / 2 : 0)
     }
+}
+
+/// `size` as `noticeFont` draws it: scaled by the notice's text scale and
+/// rounded to one decimal place, as the web SDK rounds its scaled px sizes,
+/// then grown with Dynamic Type.
+func noticeScaledSize(_ size: CGFloat, scale: CGFloat, dynamicTypeSize: DynamicTypeSize) -> CGFloat {
+    (size * scale * 10).rounded() / 10 * NoticeDynamicType.factor(dynamicTypeSize)
 }
 
 extension View {

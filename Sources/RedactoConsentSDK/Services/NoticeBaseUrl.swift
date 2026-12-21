@@ -39,6 +39,15 @@ struct NoticeEndpoints: Equatable, Sendable {
         return try consentServer()
     }
 
+    func ledgerReadAndWrite(specificUuid: String?, isSandbox: Bool) -> String? {
+        guard let ledger = NoticeBaseUrl.configured(ledgerBaseUrl),
+              (try? read(specificUuid: specificUuid, isSandbox: isSandbox)) == ledger,
+              (try? write()) == ledger else {
+            return nil
+        }
+        return ledger
+    }
+
     /// Sandbox audio stays on the consent server only in legacy mode; under the
     /// API host it comes from the ledger, as a JWT session's does.
     func audio(isSandbox: Bool) throws -> String {

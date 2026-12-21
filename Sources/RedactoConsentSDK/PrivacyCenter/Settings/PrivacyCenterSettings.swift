@@ -189,6 +189,11 @@ public struct PrivacyCenterSettings: Sendable, Equatable {
         public var revokeConsentsOnErasure: Bool??
         public var withdrawWarning: String?
         public var withdrawReasonEnabled: Bool?
+        public var withdrawConfirmEnabled: Bool?
+        public var withdrawConfirmTitle: String?
+        public var withdrawConfirmMessage: String?
+        public var withdrawReasonLabel: String?
+        public var withdrawReasonPlaceholder: String?
         /// `.some(nil)` never signs out for inactivity.
         public var sessionTimeoutMinutes: Int??
 
@@ -202,7 +207,12 @@ public struct PrivacyCenterSettings: Sendable, Equatable {
             revokeConsentsOnErasure: Bool?? = nil,
             withdrawWarning: String? = nil,
             sessionTimeoutMinutes: Int?? = nil,
-            withdrawReasonEnabled: Bool? = nil
+            withdrawReasonEnabled: Bool? = nil,
+            withdrawConfirmEnabled: Bool? = nil,
+            withdrawConfirmTitle: String? = nil,
+            withdrawConfirmMessage: String? = nil,
+            withdrawReasonLabel: String? = nil,
+            withdrawReasonPlaceholder: String? = nil
         ) {
             self.sections = sections
             self.welcomeEnabled = welcomeEnabled
@@ -213,6 +223,11 @@ public struct PrivacyCenterSettings: Sendable, Equatable {
             self.revokeConsentsOnErasure = revokeConsentsOnErasure
             self.withdrawWarning = withdrawWarning
             self.withdrawReasonEnabled = withdrawReasonEnabled
+            self.withdrawConfirmEnabled = withdrawConfirmEnabled
+            self.withdrawConfirmTitle = withdrawConfirmTitle
+            self.withdrawConfirmMessage = withdrawConfirmMessage
+            self.withdrawReasonLabel = withdrawReasonLabel
+            self.withdrawReasonPlaceholder = withdrawReasonPlaceholder
             self.sessionTimeoutMinutes = sessionTimeoutMinutes
         }
     }

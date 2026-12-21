@@ -280,7 +280,7 @@ public struct ConsentManagerScreen: View {
             } else {
                 VStack(spacing: 10) {
                     ForEach(rows) { row in
-                        ConsentPurposeCard(consent: row, onModify: { modifyTarget = $0 })
+                        ConsentPurposeCard(consent: row, onModify: { modifyTarget = $0 }, regrantsDeclined: vm.regrantsDeclined)
                     }
                 }
             }

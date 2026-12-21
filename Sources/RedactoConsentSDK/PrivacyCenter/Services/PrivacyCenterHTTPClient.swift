@@ -10,6 +10,8 @@ public actor PrivacyCenterHTTPClient {
     let ledgerBaseUrl: String?
     let tokenStore: TokenStore
     let urlSession: URLSession
+    /// Where a request refused for a guardian reason is reported.
+    nonisolated let guardianRefusals = PCGuardianRefusals()
 
     private let encoder: JSONEncoder = {
         let e = JSONEncoder()
@@ -169,6 +171,7 @@ public actor PrivacyCenterHTTPClient {
                 retryRequest.setValue("Bearer \(newToken)", forHTTPHeaderField: "Authorization")
                 return try await sendResponse(retryRequest, retried: true)
             case 403:
+                await guardianRefusals.report(status: http.statusCode, data: data, requestToken: Self.bearerToken(of: originalRequest))
                 throw PrivacyCenterAPIError.forbidden(extractMessage(from: data, status: http.statusCode))
             case 404:
                 throw PrivacyCenterAPIError.notFound(extractMessage(from: data, status: http.statusCode))
@@ -187,6 +190,17 @@ public actor PrivacyCenterHTTPClient {
             if isCancellationError(error) { throw error }
             throw PrivacyCenterAPIError.networkError(error.localizedDescription)
         }
+    }
+
+    /// The token a request carried, so a refusal can be placed; nil for a
+    /// sandbox request, which carries none.
+    static func bearerToken(of request: URLRequest) -> String? {
+        guard let header = request.value(forHTTPHeaderField: "Authorization") else {
+            return nil
+        }
+        let token = header.trimmingCharacters(in: .whitespaces)
+        let raw = token.hasPrefix("Bearer ") ? String(token.dropFirst("Bearer ".count)) : token
+        return raw.isEmpty ? nil : raw
     }
 
     static func extractMessage(from data: Data, status: Int) -> String? {

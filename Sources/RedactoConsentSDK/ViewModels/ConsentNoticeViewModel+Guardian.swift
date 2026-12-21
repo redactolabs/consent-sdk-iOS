@@ -149,7 +149,15 @@ extension ConsentNoticeViewModel {
     }
 
     func handleAgeVerificationNo() {
+        guardianFlowStarted = true
         showAgeVerification = false
+        if childInviteFlowAvailable {
+            childFlowActive = true
+            childFormErrors = ChildConsentFormErrors()
+            showChildFlow = true
+            return
+        }
+        // User is under 18, show guardian form
         showGuardianForm = true
     }
 

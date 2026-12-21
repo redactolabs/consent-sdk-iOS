@@ -68,7 +68,8 @@ struct PCPaginationBar: View {
     let onPageSize: (Int) -> Void
 
     var body: some View {
-        VStack(spacing: 8) {
+        // React sets its two rows one right under the other on a phone.
+        VStack(spacing: spreadsPageInfo ? 8 : 0) {
             HStack(spacing: 8) {
                 Text(PCStrings.rowsPerPage)
                     .font(theme.font(size: 13))
@@ -123,7 +124,8 @@ struct PCPaginationBar: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.vertical, spreadsPageInfo ? 14 : 6)
+        .padding(.top, spreadsPageInfo ? 14 : 6)
+        .padding(.bottom, spreadsPageInfo ? 14 : 2)
     }
 
     private var pageLabel: some View {

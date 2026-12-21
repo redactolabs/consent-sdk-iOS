@@ -69,6 +69,16 @@ public final class PrivacyCenterStore: ObservableObject {
     @Published public var profileBusyUuid: String?
     @Published public var profileSelectError: String?
     @Published public var currentOrgUserId: String?
+    /// The child's 18th birthday (`YYYY-MM-DD`) on the guardian-managed
+    /// screen, when it is known.
+    @Published public internal(set) var guardianManagedUntil: String?
+    /// The session's token is a guardian's in a child's account.
+    @Published var actingGuardian: ActingGuardian?
+    /// The token's own name for its principal (`org_user_id`, else
+    /// `primary_email`): the acting banner's label when the child's row is unknown.
+    @Published var tokenPrincipalLabel = ""
+    /// A switch back to the guardian's own account is looking it up.
+    @Published var isFindingSelf = false
     /// The refresh token is dead and the person has to sign in again (React
     /// `PrivacyCenterSessionExpired`). Nothing is fetched while this is set.
     @Published public internal(set) var isSessionExpired = false
@@ -98,6 +108,20 @@ public final class PrivacyCenterStore: ObservableObject {
     /// from the access token, or from `organisationUuid` and `workspaceUuid`.
     @Published public internal(set) var isResolvingOrganisation = false
     var pickedOrgUserId: String?
+    /// Only ever rises, once per ended session: a switch that answers after
+    /// it moved on is dropped.
+    var sessionEndCount = 0
+    /// Set once a request of this principal was refused as a child's own
+    /// session, so an identity lookup that lands afterwards cannot put the
+    /// consents back on screen. Cleared when a new lookup starts.
+    var childRefusal: PCChildRefusal?
+    /// Whether the identity lookup for this principal has settled.
+    var identitiesSettled = false
+    /// Read at call time: a second switch started while one is pending could
+    /// land last and replace the newer choice.
+    var switchInFlight = false
+    /// Each identity lookup's turn; an answer for an older one is dropped.
+    var profileLookupGeneration = 0
     let isSandboxSession: Bool
     let hostSettings: PrivacyCenterSettings?
     /// With no access token, show the built-in OTP sign-in.
@@ -242,6 +266,14 @@ public final class PrivacyCenterStore: ObservableObject {
         // reading the enclosing closure's captured `self` from concurrent code.
         signal.set { [weak self] in
             Task { @MainActor [weak self] in self?.markSessionExpired() }
+        }
+        noteSessionToken(sandbox == nil ? accessToken : "")
+        let refusals = api.http.guardianRefusals
+        refusals.setAuthorityEndedListener { [weak self] requestToken in
+            await self?.handleGuardianAuthorityEnded(requestToken: requestToken)
+        }
+        refusals.setChildUnderGuardianshipListener { [weak self] adulthoodAt, requestToken in
+            await self?.handleChildUnderGuardianship(adulthoodAt: adulthoodAt, requestToken: requestToken)
         }
     }
 
@@ -392,9 +424,23 @@ public final class PrivacyCenterStore: ObservableObject {
     }
 
     func markSessionExpired() {
+        endSession(.sessionExpired)
+    }
+
+    /// Every way a session ends goes through here, so the count a pending
+    /// switch compares against always rises.
+    func endSession(_ reason: PrivacyCenterSignOutReason) {
+        sessionEndCount += 1
         isSessionExpired = true
         stopInactivityTimer()
-        events.sessionEnded(.sessionExpired)
+        events.sessionEnded(reason)
+    }
+
+    /// Drops the stored session, then shows the same expired screen a dead
+    /// refresh token leads to.
+    func expireSession(_ reason: PrivacyCenterSignOutReason) {
+        signOut()
+        endSession(reason)
     }
 
     /// New tokens from the host (a re-render with rotated props). React's
@@ -409,6 +455,7 @@ public final class PrivacyCenterStore: ObservableObject {
             workspaceUuid = payload.workspaceUuid
             currentOrgUserId = PCProfileGate.orgUserId(fromToken: accessToken)
             rememberOrganisationName(fromToken: accessToken)
+            noteSessionToken(accessToken)
         }
         let gainedSession = !accessToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !hasSession
         if gainedSession {

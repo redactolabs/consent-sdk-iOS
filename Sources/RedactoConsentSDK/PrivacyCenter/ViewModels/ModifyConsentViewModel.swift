@@ -1,9 +1,40 @@
 import Foundation
 import SwiftUI
 
+/// The organisation's revoke copy from the published settings, filled for one
+/// purpose. A nil text uses the built-in one.
+public struct PrivacyCenterWithdrawCopy: Equatable, Sendable {
+    public var warning: String?
+    public var isReasonEnabled: Bool
+    public var isConfirmEnabled: Bool
+    public var confirmTitle: String?
+    public var confirmMessage: String?
+    public var reasonLabel: String?
+    public var reasonPlaceholder: String?
+
+    public init(
+        warning: String? = nil,
+        isReasonEnabled: Bool = false,
+        isConfirmEnabled: Bool = true,
+        confirmTitle: String? = nil,
+        confirmMessage: String? = nil,
+        reasonLabel: String? = nil,
+        reasonPlaceholder: String? = nil
+    ) {
+        self.warning = warning
+        self.isReasonEnabled = isReasonEnabled
+        self.isConfirmEnabled = isConfirmEnabled
+        self.confirmTitle = confirmTitle
+        self.confirmMessage = confirmMessage
+        self.reasonLabel = reasonLabel
+        self.reasonPlaceholder = reasonPlaceholder
+    }
+}
+
 /// The Modify Consent modal (React ModifyConsentModal.tsx): one action per
 /// status. Active revokes, withdrawn regrants, expired renews, and a declined
-/// consent (or one this SDK cannot name) has nothing to do.
+/// consent with a notice regrants on the ledger; otherwise a declined consent
+/// (or one this SDK cannot name) has nothing to do.
 @MainActor
 public final class ModifyConsentViewModel: ObservableObject {
     public enum Step {
@@ -21,21 +52,35 @@ public final class ModifyConsentViewModel: ObservableObject {
 
     public let consent: UserConsent
     public let nominatorContact: String?
+    public let withdrawCopy: PrivacyCenterWithdrawCopy
+    let regrantsDeclined: Bool
     /// The organisation's withdraw warning from the published settings.
-    public let organisationWarning: String?
-    public let isWithdrawReasonEnabled: Bool
+    public var organisationWarning: String? { withdrawCopy.warning }
+    public var isWithdrawReasonEnabled: Bool { withdrawCopy.isReasonEnabled }
 
-    public init(
+    public convenience init(
         consent: UserConsent,
         nominatorContact: String? = nil,
         organisationWarning: String? = nil,
         isWithdrawReasonEnabled: Bool = false
     ) {
+        self.init(
+            consent: consent,
+            nominatorContact: nominatorContact,
+            withdrawCopy: PrivacyCenterWithdrawCopy(warning: organisationWarning, isReasonEnabled: isWithdrawReasonEnabled)
+        )
+    }
+
+    public convenience init(consent: UserConsent, nominatorContact: String? = nil, withdrawCopy: PrivacyCenterWithdrawCopy) {
+        self.init(consent: consent, nominatorContact: nominatorContact, withdrawCopy: withdrawCopy, regrantsDeclined: false)
+    }
+
+    init(consent: UserConsent, nominatorContact: String?, withdrawCopy: PrivacyCenterWithdrawCopy, regrantsDeclined: Bool) {
         self.consent = consent
         self.nominatorContact = nominatorContact
-        self.organisationWarning = organisationWarning
-        self.isWithdrawReasonEnabled = isWithdrawReasonEnabled
-        let action = Self.action(for: consent.status)
+        self.withdrawCopy = withdrawCopy
+        self.regrantsDeclined = Self.regrantsDeclined(consent, onLedger: regrantsDeclined)
+        let action = Self.action(for: consent.status, regrantsDeclined: self.regrantsDeclined)
         self.isAccordionOpen = action == .regrant
         if action == .regrant {
             self.selectedDataElementUuids = Set(Self.regrantEligible(consent).map(\.uuid))
@@ -43,15 +88,24 @@ public final class ModifyConsentViewModel: ObservableObject {
     }
 
     public static func action(for status: ConsentStatus) -> ConsentAction? {
+        action(for: status, regrantsDeclined: false)
+    }
+
+    nonisolated static func regrantsDeclined(_ consent: UserConsent, onLedger: Bool) -> Bool {
+        onLedger && !(consent.noticeUuid ?? "").isEmpty
+    }
+
+    static func action(for status: ConsentStatus, regrantsDeclined: Bool) -> ConsentAction? {
         switch status {
         case .active: return .revoke
         case .withdrawn: return .regrant
         case .expired: return .renew
-        case .declined, .unknown: return nil
+        case .declined: return regrantsDeclined ? .regrant : nil
+        case .unknown: return nil
         }
     }
 
-    public var action: ConsentAction? { Self.action(for: consent.status) }
+    public var action: ConsentAction? { Self.action(for: consent.status, regrantsDeclined: regrantsDeclined) }
 
     public var canRevoke: Bool { action == .revoke }
     public var canRegrant: Bool { action == .regrant }
@@ -156,11 +210,29 @@ public final class ModifyConsentViewModel: ObservableObject {
         return reason.isEmpty ? nil : reason
     }
 
+    public var reasonLabel: String {
+        withdrawCopy.reasonLabel ?? PCStrings.t("revokeReasonLabel")
+    }
+
+    public var reasonPlaceholder: String {
+        withdrawCopy.reasonPlaceholder ?? PCStrings.t("revokeReasonPlaceholder")
+    }
+
+    /// A revoke stops on "Are you sure?" unless the settings turn it off.
+    public var asksToConfirmRevoke: Bool {
+        canRevoke && withdrawCopy.isConfirmEnabled
+    }
+
+    public var confirmRevokeTitle: String {
+        withdrawCopy.confirmTitle ?? PCStrings.t("confirmRevokeTitle")
+    }
+
+    /// An on-behalf revoke always names the nominator, over a custom message.
     public var confirmRevokeDetail: String {
         if let nominator = nominatorLabel {
             return PCStrings.t("confirmRevokeDetailOnBehalf", vars: ["purpose": consent.purpose, "nominator": nominator])
         }
-        return PCStrings.t("confirmRevokeDetail", vars: ["purpose": consent.purpose])
+        return withdrawCopy.confirmMessage ?? PCStrings.t("confirmRevokeDetail", vars: ["purpose": consent.purpose])
     }
 
     public func startRevoke() {

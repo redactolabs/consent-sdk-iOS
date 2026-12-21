@@ -21,6 +21,7 @@ public struct ConsentDetail: Codable {
     public let noticeType: String?
     public let complianceRequirement: String?
     public let isMinor: Bool?
+    public var childConsentEnabled: Bool?
     public let purposeSelections: [String: PurposeSelection]?
     public var productPurposeSelections: [String: [String: PurposeSelection]]?
     public let reconsentRequired: Bool?
@@ -37,6 +38,7 @@ public struct ConsentDetail: Codable {
         case noticeType = "notice_type"
         case complianceRequirement = "compliance_requirement"
         case isMinor = "is_minor"
+        case childConsentEnabled = "child_consent_enabled"
         case purposeSelections = "purpose_selections"
         case productPurposeSelections = "product_purpose_selections"
         case reconsentRequired = "reconsent_required"

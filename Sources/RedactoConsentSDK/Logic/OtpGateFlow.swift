@@ -4,6 +4,10 @@ struct OtpGateFlow {
     private(set) var verified = false
     private(set) var deferredMode: AcceptMode?
     private var tokenAtVerify: String?
+    private var personAtVerify: String?
+    /// The age decision the deferred accept was verified under: a change to
+    /// the host's `declaredAdult` since then drops it.
+    private var deferredRevision = 0
 
     static func shouldHold(required: Bool?, verified: Bool) -> Bool {
         (required ?? false) && !verified
@@ -13,14 +17,35 @@ struct OtpGateFlow {
         Self.shouldHold(required: required, verified: verified)
     }
 
+    func isPassed(required: Bool?, currentToken: String, currentPerson: String) -> Bool {
+        guard required ?? false else { return true }
+        return verified && currentToken != tokenAtVerify && personAtVerify == currentPerson
+    }
+
     mutating func passGate() {
         deferredMode = nil
     }
 
-    mutating func markVerified(mode: AcceptMode, token: String) {
+    mutating func markVerified(mode: AcceptMode, token: String, revision: Int = 0, person: String? = nil) {
         verified = true
         tokenAtVerify = token
+        personAtVerify = person
         deferredMode = mode
+        deferredRevision = revision
+    }
+
+    /// The code was right but the accept it held is no longer wanted: the
+    /// verification stands, and nothing is queued behind it.
+    mutating func markVerifiedWithoutAccept(token: String, person: String? = nil) {
+        verified = true
+        tokenAtVerify = token
+        personAtVerify = person
+        deferredMode = nil
+    }
+
+    /// Drops an accept queued for the replacement token.
+    mutating func dropDeferredAccept() {
+        deferredMode = nil
     }
 
     /// What the rows show while an accept waits on the gate, and the
@@ -40,11 +65,16 @@ struct OtpGateFlow {
         return (shown, held ?? current)
     }
 
-    mutating func takeDeferredAccept(currentToken: String) -> AcceptMode? {
+    /// The accept queued for the replacement token, once it has arrived. One
+    /// verified under an older age decision is dropped instead.
+    mutating func takeDeferredAccept(currentToken: String, revision: Int = 0) -> AcceptMode? {
         guard let mode = deferredMode, currentToken != tokenAtVerify else {
             return nil
         }
         deferredMode = nil
+        if deferredRevision != revision {
+            return nil
+        }
         return mode
     }
 }

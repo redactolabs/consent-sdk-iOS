@@ -23,6 +23,6 @@ The public repository root must contain:
 3. Run the GitHub Actions workflow `Release iOS SDK`.
    - Provide `version` (for example `0.0.4`)
    - Provide `public_repo` in `owner/name` format
-   - Set `publish_cocoapods` to `true` to publish the pod
+   - Leave `publish_cocoapods` off: CocoaPods trunk is read-only since 2 December 2026 and refuses new versions
 
-The workflow syncs `packages/consent-sdk-ios` into the public repository root, tags `v<version>`, and publishes the podspec.
+The workflow syncs `packages/consent-sdk-ios` into the public repository root and tags `v<version>`, which is what Swift Package Manager installs.

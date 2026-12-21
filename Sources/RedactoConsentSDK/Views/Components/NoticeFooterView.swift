@@ -133,7 +133,7 @@ struct NoticeFooterView: View {
             paint: theme.decline,
             theme: theme,
             fullWidth: fullWidth,
-            opacity: isSubmittingAccept ? 0.5 : 1,
+            opacity: isSubmitting ? 0.5 : 1,
             disabled: isSubmitting,
             action: onDecline
         )

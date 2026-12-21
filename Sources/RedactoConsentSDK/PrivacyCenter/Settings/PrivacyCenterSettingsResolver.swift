@@ -129,7 +129,12 @@ enum PrivacyCenterSettingsResolver {
             revokeConsentsOnErasure: revoke?.boolValue ?? (revoke?.isNull == true ? nil : base.revokeConsentsOnErasure),
             withdrawWarning: nullableText(raw["withdraw_warning"], fallback: base.withdrawWarning),
             sessionTimeoutMinutes: sessionTimeout(raw["session_timeout_minutes"], fallback: base.sessionTimeoutMinutes),
-            withdrawReasonEnabled: bool(raw["withdraw_reason_enabled"], fallback: base.withdrawReasonEnabled)
+            withdrawReasonEnabled: bool(raw["withdraw_reason_enabled"], fallback: base.withdrawReasonEnabled),
+            withdrawConfirmEnabled: bool(raw["withdraw_confirm_enabled"], fallback: base.withdrawConfirmEnabled),
+            withdrawConfirmTitle: nullableText(raw["withdraw_confirm_title"], fallback: base.withdrawConfirmTitle),
+            withdrawConfirmMessage: nullableText(raw["withdraw_confirm_message"], fallback: base.withdrawConfirmMessage),
+            withdrawReasonLabel: nullableText(raw["withdraw_reason_label"], fallback: base.withdrawReasonLabel),
+            withdrawReasonPlaceholder: nullableText(raw["withdraw_reason_placeholder"], fallback: base.withdrawReasonPlaceholder)
         )
     }
 
@@ -391,6 +396,11 @@ enum PrivacyCenterSettingsOverrides {
         }
         put(&record, "withdraw_warning", portal.withdrawWarning)
         put(&record, "withdraw_reason_enabled", portal.withdrawReasonEnabled)
+        put(&record, "withdraw_confirm_enabled", portal.withdrawConfirmEnabled)
+        put(&record, "withdraw_confirm_title", portal.withdrawConfirmTitle)
+        put(&record, "withdraw_confirm_message", portal.withdrawConfirmMessage)
+        put(&record, "withdraw_reason_label", portal.withdrawReasonLabel)
+        put(&record, "withdraw_reason_placeholder", portal.withdrawReasonPlaceholder)
         put(&record, "session_timeout_minutes", nullable: portal.sessionTimeoutMinutes)
         return record
     }

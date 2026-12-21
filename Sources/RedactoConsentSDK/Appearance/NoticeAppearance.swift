@@ -142,6 +142,12 @@ public struct NoticeAppearance: Codable, Equatable {
     /// Read only with `showDataElementControls` `false`: `"list"` puts each data
     /// element on its own line. Absent or anything else keeps the comma line.
     public var dataElementLayout: String?
+    /// `"compact"`, `"normal"` or `"relaxed"`: the line height of the purpose
+    /// description and additional information. Absent or anything else is normal.
+    public var descriptionLineSpacing: String?
+    /// `"full"`, `"half"` or `"hide"`: what a blank line in them draws as.
+    /// Absent or anything else keeps each a whole line.
+    public var descriptionBlankLines: String?
     /// Absent draws the description on the row.
     public var purposeDescription: String?
     public var showPurposeSectionHeading: Bool?
@@ -185,6 +191,8 @@ public struct NoticeAppearance: Codable, Equatable {
         case showDataElements = "show_data_elements"
         case showDataElementControls = "show_data_element_controls"
         case dataElementLayout = "data_element_layout"
+        case descriptionLineSpacing = "description_line_spacing"
+        case descriptionBlankLines = "description_blank_lines"
         case purposeDescription = "purpose_description"
         case showPurposeSectionHeading = "show_purpose_section_heading"
         case controlPosition = "control_position"
@@ -223,6 +231,8 @@ public struct NoticeAppearance: Codable, Equatable {
         showDataElements: Bool? = nil,
         showDataElementControls: Bool? = nil,
         dataElementLayout: String? = nil,
+        descriptionLineSpacing: String? = nil,
+        descriptionBlankLines: String? = nil,
         purposeDescription: String? = nil,
         showPurposeSectionHeading: Bool? = nil,
         controlPosition: String? = nil,
@@ -260,6 +270,8 @@ public struct NoticeAppearance: Codable, Equatable {
         self.showDataElements = showDataElements
         self.showDataElementControls = showDataElementControls
         self.dataElementLayout = dataElementLayout
+        self.descriptionLineSpacing = descriptionLineSpacing
+        self.descriptionBlankLines = descriptionBlankLines
         self.purposeDescription = purposeDescription
         self.showPurposeSectionHeading = showPurposeSectionHeading
         self.controlPosition = controlPosition
@@ -300,6 +312,8 @@ public struct NoticeAppearance: Codable, Equatable {
         showDataElements = c.optional(Bool.self, forKey: .showDataElements)
         showDataElementControls = c.optional(Bool.self, forKey: .showDataElementControls)
         dataElementLayout = c.optional(String.self, forKey: .dataElementLayout)
+        descriptionLineSpacing = c.optional(String.self, forKey: .descriptionLineSpacing)
+        descriptionBlankLines = c.optional(String.self, forKey: .descriptionBlankLines)
         purposeDescription = c.optional(String.self, forKey: .purposeDescription)
         showPurposeSectionHeading = c.optional(Bool.self, forKey: .showPurposeSectionHeading)
         controlPosition = c.optional(String.self, forKey: .controlPosition)

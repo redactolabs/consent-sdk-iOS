@@ -14,8 +14,8 @@ public struct ModifyConsentModal: View {
         self._vm = StateObject(wrappedValue: ModifyConsentViewModel(
             consent: consent,
             nominatorContact: nominatorContact,
-            organisationWarning: consentManagerVm.organisationWithdrawWarning,
-            isWithdrawReasonEnabled: consentManagerVm.isWithdrawReasonEnabled
+            withdrawCopy: consentManagerVm.withdrawCopy(for: consent),
+            regrantsDeclined: consentManagerVm.regrantsDeclined
         ))
         self.consentManagerVm = consentManagerVm
         self.onClose = onClose
@@ -49,8 +49,8 @@ public struct ModifyConsentModal: View {
                                     get: { vm.withdrawalReason },
                                     set: { vm.withdrawalReason = String($0.prefix(Self.reasonMaxLength)) }
                                 ),
-                                placeholder: PCStrings.t("revokeReasonPlaceholder"),
-                                label: PCStrings.t("revokeReasonLabel")
+                                placeholder: vm.reasonPlaceholder,
+                                label: vm.reasonLabel
                             )
                             .padding(.top, 20)
                         }
@@ -70,7 +70,7 @@ public struct ModifyConsentModal: View {
 
     private var confirmRevoke: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(PCStrings.t("confirmRevokeTitle"))
+            Text(vm.confirmRevokeTitle)
                 .pcText(theme, size: 15, weight: .semibold, lineHeight: 1.5)
                 .foregroundColor(theme.text)
                 .accessibilityAddTraits(.isHeader)
@@ -247,7 +247,7 @@ public struct ModifyConsentModal: View {
             isLoading: vm.isProcessing,
             isDisabled: vm.isConfirmDisabled
         ) {
-            if vm.canRevoke {
+            if vm.asksToConfirmRevoke {
                 vm.isConfirmingRevoke = true
             } else {
                 submit()

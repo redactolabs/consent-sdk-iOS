@@ -9,6 +9,8 @@ public struct ReceiptListScreen: View {
     @State private var showShareSheet = false
 
     private static let emptyTableMinHeight: CGFloat = 320
+    /// React's gap between the header, the filter card and the table.
+    private static let sectionSpacing: CGFloat = 14
 
     public init(store: PrivacyCenterStore) {
         _vm = StateObject(wrappedValue: ReceiptListViewModel(store: store))
@@ -16,9 +18,10 @@ public struct ReceiptListScreen: View {
 
     public var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: Self.sectionSpacing) {
                 header
-                filterBar
+                // React's My Receipt page starts 4 px under the header's margin.
+                filterBar.padding(.top, 4)
                 content
             }
             .padding(.horizontal, 12)
@@ -41,7 +44,7 @@ public struct ReceiptListScreen: View {
     // MARK: - Header
     @ViewBuilder
     private var header: some View {
-        PCPageHeader(title: PCStrings.myReceipt, description: PCStrings.myReceiptSubtitle)
+        PCPageHeader(title: PCStrings.myReceipt, description: PCStrings.myReceiptSubtitle, stackSpacing: Self.sectionSpacing)
     }
 
     // MARK: - Filter bar
@@ -71,20 +74,22 @@ public struct ReceiptListScreen: View {
     private var filterBar: some View {
         VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 8) {
-                VStack(alignment: .leading, spacing: 3) {
+                // The hint's own 3 px margin, under a heading whose inline box
+                // leaves 3 px more below it.
+                VStack(alignment: .leading, spacing: 6) {
                     HStack(spacing: 6) {
                         PCIcon(.filter, size: 13, strokeWidth: 1.9)
                         Text(PCStrings.filterReceipts)
-                            .font(theme.font(size: 13, weight: .semibold))
+                            .pcText(theme, size: 13, weight: .semibold, lineHeight: 1.5)
                     }
                     .foregroundColor(theme.text)
                     Text(PCStrings.receiptFiltersHint)
-                        .font(theme.font(size: 12))
+                        .pcText(theme, size: 12, lineHeight: 1.5)
                         .foregroundColor(theme.textSecondary)
                 }
                 Button(action: { vm.clearFilters() }) {
                     Text(PCStrings.clearFilters)
-                        .font(theme.font(size: 13, weight: .semibold))
+                        .font(theme.font(size: 13, weight: .medium))
                         .foregroundColor(theme.primary)
                         .frame(maxWidth: .infinity, minHeight: 32)
                         .contentShape(Rectangle())
@@ -120,7 +125,7 @@ public struct ReceiptListScreen: View {
             }
             VStack(alignment: .leading, spacing: 8) {
                 Text(PCStrings.totalRecords(vm.pagination.totalCount))
-                    .font(theme.font(size: 12))
+                    .pcText(theme, size: 12, lineHeight: 1.5)
                     .foregroundColor(theme.textSecondary)
                 let chips = vm.activeFilterLabels
                 if !chips.isEmpty {
@@ -139,13 +144,15 @@ public struct ReceiptListScreen: View {
                     .accessibilityLabel(PCStrings.filtersApplied)
                 }
             }
-            .padding(.top, 10)
+            // React's 10 px under the 1 px divider.
+            .padding(.top, 11)
             .frame(maxWidth: .infinity, alignment: .leading)
             .overlay(Rectangle().fill(theme.border).frame(height: 1), alignment: .top)
         }
-        .padding(12)
+        // React's 12 px inside the 1 px border.
+        .padding(13)
         .background(theme.background)
-        .overlay(RoundedRectangle(cornerRadius: 10).stroke(theme.border, lineWidth: 1))
+        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(theme.border, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 10))
     }
 
@@ -201,7 +208,8 @@ public struct ReceiptListScreen: View {
         } else if let errorMessage = vm.errorMessage {
             PCEmpty(title: errorMessage, icon: "exclamationmark.triangle")
         } else {
-            VStack(spacing: 8) {
+            // React's 14 px gap and the pager's own 4 px margin.
+            VStack(spacing: 18) {
                 PCDataTable(columns: columns, rows: vm.receipts, emptyMinHeight: Self.emptyTableMinHeight, advanced: true) { receipt, column in
                     receiptCell(receipt, column)
                 }
@@ -255,17 +263,17 @@ public struct ReceiptListScreen: View {
                     .clipShape(RoundedRectangle(cornerRadius: 8))
                     .accessibilityHidden(true)
                 Text(PCBidi.paragraph(productName(receipt)))
-                    .font(theme.font(size: 13, weight: .medium))
+                    .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                     .foregroundColor(theme.text)
                     .fixedSize(horizontal: false, vertical: true)
             }
         case "date":
             Text(PCBidi.paragraph(dateText(receipt)))
-                .font(theme.font(size: 13, weight: .medium))
+                .pcText(theme, size: 13, weight: .medium, lineHeight: 1.5)
                 .foregroundColor(theme.text)
         case "time":
             Text(PCBidi.paragraph(timeText(receipt)))
-                .font(theme.font(size: 13))
+                .pcText(theme, size: 13, lineHeight: 1.5)
                 .foregroundColor(theme.textSecondary)
         default:
             downloadButton(receipt)
@@ -279,7 +287,7 @@ public struct ReceiptListScreen: View {
         return HStack(spacing: 7) {
             Circle().fill(Color(hex: style.dot)).frame(width: 7, height: 7)
             Text(eventLabel(receipt))
-                .font(theme.font(size: 12, weight: .semibold))
+                .pcText(theme, size: 12, weight: .semibold, lineHeight: 1)
                 .lineLimit(1)
                 .fixedSize()
         }

@@ -98,6 +98,15 @@ public final class DSRFormViewModel: ObservableObject {
 
     public var contact: String { formData?.contact.nonEmpty ?? store.contact ?? "" }
 
+    public var contactLabel: String {
+        switch formData?.contactType {
+        case "user_id": return PCStrings.userId
+        case "email": return PCStrings.email
+        case "mobile": return PCStrings.mobile
+        default: return PCStrings.contact
+        }
+    }
+
     /// The grievance categories the server offers, narrowed to those the
     /// published settings allow.
     public var grievanceOptions: [GrievanceOption] {
@@ -237,14 +246,17 @@ public final class DSRFormViewModel: ObservableObject {
     }
 
     private func apply(_ data: PrivacyFormData, fallbackContact: String) {
+        let serverContact = data.contact.nonEmpty
         formData = PrivacyFormData(
             uuid: data.uuid,
             name: data.name,
-            contact: data.contact.nonEmpty ?? fallbackContact,
+            contact: serverContact ?? fallbackContact,
             grievanceOptions: data.grievanceOptions,
             purposes: data.purposes,
             directGroups: data.directGroups,
-            nominatedGroups: data.nominatedGroups
+            nominatedGroups: data.nominatedGroups,
+            // The type describes the server's contact, not the fallback.
+            contactType: serverContact == nil ? nil : data.contactType
         )
     }
 

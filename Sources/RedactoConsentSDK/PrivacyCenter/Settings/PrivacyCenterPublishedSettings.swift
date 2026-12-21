@@ -171,6 +171,16 @@ public struct PrivacyCenterPortalSettings: Equatable, Sendable {
     /// Nil never signs out for inactivity.
     public var sessionTimeoutMinutes: Int?
     public var withdrawReasonEnabled: Bool = false
+    /// False revokes in one tap, with no "Are you sure?" step.
+    public var withdrawConfirmEnabled: Bool = true
+    /// Nil uses the built-in title.
+    public var withdrawConfirmTitle: String?
+    /// Nil uses the built-in message; an on-behalf revoke always does.
+    public var withdrawConfirmMessage: String?
+    /// Nil uses the built-in label.
+    public var withdrawReasonLabel: String?
+    /// Nil uses the built-in placeholder.
+    public var withdrawReasonPlaceholder: String?
 }
 
 public struct PrivacyCenterLanguageSettings: Equatable, Sendable {

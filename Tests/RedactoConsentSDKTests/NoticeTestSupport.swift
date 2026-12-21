@@ -179,6 +179,7 @@ final class SubmitRecorder: URLProtocol {
     private static let lock = NSLock()
     private static var captured: [CapturedSubmit] = []
     private static var served: Data?
+    private static var noticeReads = 0
 
     static func serveNotice(_ data: Data) {
         lock.lock()
@@ -192,10 +193,18 @@ final class SubmitRecorder: URLProtocol {
         return captured
     }
 
+    /// How many times the notice itself was read (not its audio).
+    static var reads: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return noticeReads
+    }
+
     static func start() {
         lock.lock()
         captured = []
         served = nil
+        noticeReads = 0
         lock.unlock()
         URLProtocol.registerClass(SubmitRecorder.self)
     }
@@ -225,6 +234,9 @@ final class SubmitRecorder: URLProtocol {
         }
         Self.lock.lock()
         let notice = request.url?.path.contains("/notices/") == true ? Self.served : nil
+        if let path = request.url?.path, path.contains("/notices/"), !path.contains("/audio/"), !path.hasSuffix("/check-consent") {
+            Self.noticeReads += 1
+        }
         Self.lock.unlock()
         let response = HTTPURLResponse(
             url: request.url ?? URL(string: NoticeFixtures.baseUrl)!,

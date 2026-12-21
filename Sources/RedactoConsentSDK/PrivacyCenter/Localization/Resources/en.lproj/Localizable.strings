@@ -10,6 +10,9 @@
 "exerciseYourRights" = "Exercise your rights";
 "fullName" = "Full Name";
 "contact" = "Contact";
+"userId" = "User ID";
+"email" = "Email";
+"mobile" = "Mobile";
 "requestType" = "Request Type";
 "requestDetails" = "Request Details";
 "supportingDocumentation" = "Supporting Documentation";
@@ -357,6 +360,24 @@
 "signingInEllipsis" = "Signing in…";
 "couldNotSwitchProfile" = "Could not switch to that profile. Please try again.";
 "userIdLabel" = "User ID: {{id}}";
+"you" = "You";
+"yourChild" = "Your child";
+"guardianPickerDescription" = "Choose your own account, or a child whose consents you manage as their guardian.";
+"managingChildAsGuardian" = "You are managing {{name}}'s consents as their guardian.";
+"switchToMyAccount" = "Switch to my account";
+"guardianBannerDetail" = "Changes you make here apply to {{name}}, not to your own account.";
+"guardianBannerUntil" = "Your access ends on {{date}}, when {{name}} turns 18.";
+"childrenYouManage" = "Children you manage";
+"childrenManagedBy" = "Children managed by {{name}}";
+"youManageUntil" = "You manage their consents until {{date}}";
+"managedByGuardian" = "Managed by your parent or guardian";
+"managedByGuardianUntil" = "Managed by your parent or guardian until {{date}}";
+"guardianManagedTitle" = "Your parent or guardian manages your consents";
+"guardianManagedDescription" = "Until you turn 18 on {{date}}, only your parent or guardian can view and change your consents.";
+"guardianManagedDescriptionNoDate" = "Until you turn 18, only your parent or guardian can view and change your consents.";
+"guardianManagedHint" = "They can sign in here with their own email or phone number. Your account will appear under theirs.";
+"signInWithAnotherAccount" = "Sign in with another account";
+"profileManagedChooseAnother" = "A parent or guardian manages that profile's consents. Choose another profile.";
 "accountMenu" = "Account menu";
 
 // iOS-only

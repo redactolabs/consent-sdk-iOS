@@ -27,6 +27,7 @@ public struct RedactoNoticeConsent: View {
     private let settings: ConsentSettings?
     private let blockUI: Bool
     private let identity: NoticeIdentity
+    private let declaredAdult: Bool
 
     @State private var bodyHeight: CGFloat = 0
     @Environment(\.layoutDirection) private var layoutDirection
@@ -40,6 +41,14 @@ public struct RedactoNoticeConsent: View {
     ///   - ledgerBaseUrl: deprecated. Read only when `baseUrl` is the consent
     ///     server URL (`…/consent`) or omitted, as in earlier releases. Ignored
     ///     when `baseUrl` is the API host.
+    ///   - declaredAdult: the host has already asked the age question and
+    ///     recorded that the person declared themselves 18 or over. On a notice
+    ///     that asks for the age, the SDK then skips its own age screen and
+    ///     submits the consent as a self-declared adult (`selfDeclaredAdult`),
+    ///     exactly as if the person had pressed "Yes" there. It has no effect
+    ///     on any other notice, nor on a guardian verification already under
+    ///     way. Changing it on a mounted notice updates only the age decision:
+    ///     the notice is not read again, and the person's choices stay.
     public init(
         noticeId: String,
         accessToken: String = "",
@@ -67,10 +76,12 @@ public struct RedactoNoticeConsent: View {
         organisationUuid: String? = nil,
         workspaceUuid: String? = nil,
         defaultOpenProducts: [String]? = nil,
-        otpGate: OtpGate? = nil
+        otpGate: OtpGate? = nil,
+        declaredAdult: Bool = false
     ) {
         self.accessToken = accessToken
         self.otpGate = otpGate
+        self.declaredAdult = declaredAdult
         self.settings = settings
         self.blockUI = blockUI
         let sandboxInputs = NoticeSandboxInputs(
@@ -115,7 +126,8 @@ public struct RedactoNoticeConsent: View {
             includeFullyConsentedData: includeFullyConsentedData,
             reviewModeButtonText: reviewModeButtonText,
             defaultOpenProducts: defaultOpenProducts,
-            otpGate: otpGate
+            otpGate: otpGate,
+            declaredAdult: declaredAdult
         ))
     }
 
@@ -172,7 +184,7 @@ public struct RedactoNoticeConsent: View {
         .onAppear {
             if !hasStarted {
                 hasStarted = true
-                viewModel.fetchContent()
+                viewModel.startLoading()
             }
         }
         .onChange(of: viewModel.selectedLanguage) { _ in
@@ -183,7 +195,10 @@ public struct RedactoNoticeConsent: View {
         }
         .onChange(of: identity) { identity in
             viewModel.otpGate = otpGate
-            viewModel.updateIdentity(identity)
+            viewModel.updateIdentity(identity, declaredAdult: declaredAdult)
+        }
+        .onChange(of: declaredAdult) { declaredAdult in
+            viewModel.updateDeclaredAdult(declaredAdult)
         }
         .environment(\.noticeFontFamily, viewModel.noticeFontFamily)
         .environment(\.noticeTheme, theme)
@@ -284,18 +299,21 @@ public struct RedactoNoticeConsent: View {
                 message: fetchError,
                 isPhone: isPhone,
                 onRetry: { viewModel.fetchContent() },
-                onClose: viewModel.handleDecline
+                onClose: viewModel.dismissNotice
             )
         } else if viewModel.showAgeVerification {
             AgeVerificationView(
                 onYes: viewModel.handleAgeVerificationYes,
                 onNo: viewModel.handleAgeVerificationNo,
-                onClose: viewModel.handleDecline,
+                onClose: viewModel.dismissNotice,
                 settings: viewModel.settings,
                 primaryColor: viewModel.activeConfig?.primaryColor,
                 logoUrl: viewModel.logoUrl
             )
             .padding(gutter)
+        } else if viewModel.showChildFlow {
+            ChildConsentFlowView(viewModel: viewModel)
+                .padding(gutter)
         } else if viewModel.showGuardianForm {
             GuardianFormView(viewModel: viewModel)
                 .padding(gutter)

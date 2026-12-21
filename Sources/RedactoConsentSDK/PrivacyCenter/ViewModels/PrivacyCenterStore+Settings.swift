@@ -82,10 +82,11 @@ extension PrivacyCenterStore {
 
     /// A piece of settings copy as shown: an unchanged default in the
     /// visitor's language, then its placeholders filled.
-    func copy(_ value: String?, contact: String? = nil, name: String? = nil) -> String {
+    func copy(_ value: String?, contact: String? = nil, name: String? = nil, purpose: String? = nil) -> String {
         var context = placeholderContext
         context.contact = contact
         context.name = name
+        context.purpose = purpose
         return PrivacyCenterCopy.render(value, context)
     }
 
@@ -96,6 +97,20 @@ extension PrivacyCenterStore {
 
     var isWithdrawReasonEnabled: Bool {
         settings.portal.withdrawReasonEnabled
+    }
+
+    /// The organisation's revoke copy with `{purpose}` filled for one purpose.
+    func withdrawCopy(purpose: String) -> PrivacyCenterWithdrawCopy {
+        let portal = settings.portal
+        return PrivacyCenterWithdrawCopy(
+            warning: copy(portal.withdrawWarning, purpose: purpose).pcNonEmptyValue,
+            isReasonEnabled: portal.withdrawReasonEnabled,
+            isConfirmEnabled: portal.withdrawConfirmEnabled,
+            confirmTitle: copy(portal.withdrawConfirmTitle, purpose: purpose).pcNonEmptyValue,
+            confirmMessage: copy(portal.withdrawConfirmMessage, purpose: purpose).pcNonEmptyValue,
+            reasonLabel: copy(portal.withdrawReasonLabel, purpose: purpose).pcNonEmptyValue,
+            reasonPlaceholder: copy(portal.withdrawReasonPlaceholder, purpose: purpose).pcNonEmptyValue
+        )
     }
 
     // MARK: - Fetching
@@ -188,7 +203,9 @@ extension PrivacyCenterStore {
         }
         self.contact = await tokenStore.currentEmail() ?? contact
         currentOrgUserId = PCProfileGate.orgUserId(fromToken: tokens.accessToken)
+        noteSessionToken(tokens.accessToken)
         pickedOrgUserId = nil
+        guardianManagedUntil = nil
         isSessionExpired = false
         events.sessionStarted()
         dataStatus = .checking
@@ -200,6 +217,8 @@ extension PrivacyCenterStore {
     /// Back to a signed-out state, so the built-in sign-in shows again.
     public func restartSignIn() {
         signOut()
+        noteSessionToken("")
+        guardianManagedUntil = nil
         hasSession = false
         isSessionExpired = false
         events.sessionStarted()
@@ -280,9 +299,7 @@ extension PrivacyCenterStore {
     /// Drops the session and shows the same expired screen a dead refresh
     /// token leads to.
     func expireForInactivity() {
-        signOut()
-        isSessionExpired = true
-        events.sessionEnded(.timeout)
+        expireSession(.timeout)
     }
 }
 

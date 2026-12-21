@@ -164,6 +164,8 @@ struct NoticePurposeListView: View {
             showsDataElements: options.showsDataElements,
             showsDataElementControls: options.showsDataElementControls,
             dataElementLayout: options.dataElementLayout,
+            descriptionLineSpacing: options.descriptionLineSpacing,
+            descriptionBlankLines: options.descriptionBlankLines,
             descriptionPlacement: options.descriptionPlacement,
             controlPosition: options.controlPosition
         )

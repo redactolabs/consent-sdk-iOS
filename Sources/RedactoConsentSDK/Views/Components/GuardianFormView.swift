@@ -179,7 +179,7 @@ struct GuardianFormView: View {
             action: { viewModel.handleGuardianFormNext() }
         )
         .accessibilityLabel(viewModel.isSubmittingGuardian ? "Verifying guardian identity" : "Proceed to guardian verification")
-        let cancel = NoticeActionButton(title: GuardianCopy.cancel, paint: theme.decline, theme: theme, action: viewModel.handleDecline)
+        let cancel = NoticeActionButton(title: GuardianCopy.cancel, paint: theme.decline, theme: theme, action: viewModel.dismissNotice)
         Group {
             if theme.isPhone {
                 VStack(spacing: 12) { verify; cancel }

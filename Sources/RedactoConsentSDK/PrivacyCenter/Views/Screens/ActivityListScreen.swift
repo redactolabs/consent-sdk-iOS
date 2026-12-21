@@ -14,7 +14,8 @@ public struct ActivityListScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
                 PCPageHeader(title: PCStrings.activities, description: PCStrings.activitiesSubtitle)
-                content
+                // React's Activity page starts 8 px under the header's margin.
+                content.padding(.top, 8)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 12)
@@ -36,18 +37,21 @@ public struct ActivityListScreen: View {
         } else if vm.activities.isEmpty {
             PCEmpty(title: PCStrings.noActivitiesYet, subtitle: PCStrings.noActivitiesDescription, icon: "clock.arrow.circlepath")
         } else {
-            VStack(alignment: .leading, spacing: 18) {
-                ForEach(vm.dayGroups) { group in
-                    VStack(alignment: .leading, spacing: 10) {
+            let groups = vm.dayGroups
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(groups) { group in
+                    VStack(alignment: .leading, spacing: 14) {
                         HStack(alignment: .firstTextBaseline, spacing: 8) {
                             Text(group.label)
-                                .font(theme.font(size: 12, weight: .bold))
+                                .kerning(0.48 * theme.textScale)
+                                .pcText(theme, size: 12, weight: .bold, lineHeight: 1.5)
                                 .foregroundColor(theme.text)
                                 .textCase(.uppercase)
                             Text(PrivacyCenterDateFormatters.timeAgo(group.newest))
-                                .font(theme.font(size: 12))
+                                .pcText(theme, size: 12, lineHeight: 1.5)
                                 .foregroundColor(theme.textTertiary)
                         }
+                        .padding(.leading, 2)
                         VStack(alignment: .leading, spacing: 0) {
                             ForEach(group.rows) { row in
                                 TimelineRow(
@@ -57,6 +61,7 @@ public struct ActivityListScreen: View {
                             }
                         }
                     }
+                    .padding(.top, group.id == groups.first?.id ? 0 : 20)
                 }
                 footer
             }
@@ -100,13 +105,13 @@ private struct TimelineRow: View {
     var body: some View {
         let cat = category
         HStack(alignment: .top, spacing: 12) {
-            VStack(alignment: .trailing, spacing: 2) {
+            VStack(alignment: .trailing, spacing: 0) {
                 Text(PrivacyCenterDateFormatters.formatTime(activity.timestamp))
-                    .font(theme.font(size: 13, weight: .medium))
+                    .pcText(theme, size: 13, weight: .medium, lineHeight: 1.3)
                     .foregroundColor(theme.textSecondary)
                     .lineLimit(1)
                 Text(PrivacyCenterDateFormatters.timeAgo(activity.timestamp))
-                    .font(theme.font(size: 11))
+                    .pcText(theme, size: 12, lineHeight: 1.3)
                     .foregroundColor(theme.textTertiary)
                     .lineLimit(1)
             }
@@ -135,17 +140,19 @@ private struct TimelineRow: View {
                     .padding(.top, 8)
             }
             .frame(width: 34)
-            VStack(alignment: .leading, spacing: 4) {
+            // The rail fills the row but never sets its height: the marker and its 8 px do.
+            .frame(minHeight: 38, idealHeight: 38, maxHeight: .infinity, alignment: .top)
+            VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 8) {
                     Text(activity.displayTitle)
-                        .font(theme.font(size: 14, weight: .semibold))
+                        .pcText(theme, size: 13, weight: .semibold, lineHeight: 1.5)
                         .foregroundColor(theme.text)
                         .lineLimit(1)
-                    PCBadge(activity.displayType, variant: cat.variant)
+                    typeBadge(cat)
                 }
                 if !activity.displayDescription.isEmpty {
                     Text(activity.displayDescription)
-                        .font(theme.font(size: 13))
+                        .pcText(theme, size: 13, lineHeight: 1.5)
                         .foregroundColor(theme.textSecondary)
                         .lineLimit(isExpanded ? nil : 2)
                         .onTapGesture { isExpanded.toggle() }
@@ -161,5 +168,20 @@ private struct TimelineRow: View {
         .fixedSize(horizontal: false, vertical: true)
         .accessibilityElement(children: .combine)
         .accessibilityHint(PrivacyCenterDateFormatters.formatDateTime(activity.timestamp))
+    }
+
+    /// React's small badge, 18 px high: 3 by 8 px around a line no taller than
+    /// its 12 px text. `PCBadge` is the larger one the other screens show.
+    private func typeBadge(_ cat: (variant: PCBadgeVariant, icon: String, color: Color)) -> some View {
+        let plain = cat.variant == .secondary
+        return Text(activity.displayType)
+            .pcText(theme, size: 12, weight: .semibold, lineHeight: 1)
+            .lineLimit(1)
+            .fixedSize()
+            .foregroundColor(plain ? theme.text : cat.color)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3)
+            .background(plain ? theme.badgeSecondaryBg : cat.color.opacity(0.1))
+            .clipShape(Capsule())
     }
 }

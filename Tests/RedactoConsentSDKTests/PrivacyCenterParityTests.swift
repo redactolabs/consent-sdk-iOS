@@ -168,11 +168,11 @@ final class PrivacyCenterParityTests: XCTestCase {
 
     // MARK: - Modify consent
 
-    private func consent(_ status: ConsentStatus, elements: [ConsentDataElement] = []) -> UserConsent {
+    private func consent(_ status: ConsentStatus, elements: [ConsentDataElement] = [], noticeUuid: String? = nil) -> UserConsent {
         UserConsent(
             purposeUuid: "p", purpose: "Marketing", purposeDescription: "", status: status, givenDate: "",
             validTill: nil, method: "WEB", dataElements: elements, productUuid: F.productA, productName: "Savings",
-            productDescription: nil, nominatorInfo: nil, revokeWarningMessage: nil, noticeUuid: nil
+            productDescription: nil, nominatorInfo: nil, revokeWarningMessage: nil, noticeUuid: noticeUuid
         )
     }
 
@@ -184,6 +184,96 @@ final class PrivacyCenterParityTests: XCTestCase {
         XCTAssertNil(ModifyConsentViewModel(consent: consent(.declined)).action)
         XCTAssertNil(ModifyConsentViewModel(consent: consent(.unknown)).action)
         XCTAssertFalse(ModifyConsentViewModel(consent: consent(.active)).canRenew)
+    }
+
+    @MainActor
+    func testADeclinedConsentRegrantsOnlyOnTheLedgerAndUnderItsNotice() {
+        let onLedger = ModifyConsentViewModel(
+            consent: consent(
+                .declined,
+                elements: [ConsentDataElement(uuid: "e1", name: "Email", enabled: true, required: false, selected: false)],
+                noticeUuid: "notice-1"
+            ),
+            nominatorContact: nil,
+            withdrawCopy: PrivacyCenterWithdrawCopy(),
+            regrantsDeclined: true
+        )
+        XCTAssertEqual(onLedger.action, .regrant)
+        XCTAssertEqual(onLedger.selectedDataElementUuids, ["e1"])
+        XCTAssertNil(ModifyConsentViewModel(
+            consent: consent(.declined, noticeUuid: "notice-1"),
+            nominatorContact: nil,
+            withdrawCopy: PrivacyCenterWithdrawCopy(),
+            regrantsDeclined: false
+        ).action)
+        XCTAssertNil(ModifyConsentViewModel(
+            consent: consent(.declined),
+            nominatorContact: nil,
+            withdrawCopy: PrivacyCenterWithdrawCopy(),
+            regrantsDeclined: true
+        ).action)
+        XCTAssertNil(ModifyConsentViewModel(
+            consent: consent(.declined, noticeUuid: ""),
+            nominatorContact: nil,
+            withdrawCopy: PrivacyCenterWithdrawCopy(),
+            regrantsDeclined: true
+        ).action)
+        XCTAssertTrue(ModifyConsentViewModel.regrantsDeclined(consent(.declined, noticeUuid: "notice-1"), onLedger: true))
+        XCTAssertFalse(ModifyConsentViewModel.regrantsDeclined(consent(.declined), onLedger: true))
+        XCTAssertNil(ModifyConsentViewModel.action(for: .declined))
+        XCTAssertTrue(ConsentManagerViewModel(store: makeStore()).regrantsDeclined)
+        XCTAssertFalse(ConsentManagerViewModel(store: makeStore(ledger: nil)).regrantsDeclined)
+    }
+
+    @MainActor
+    func testARevokeAsksToConfirmUnlessTheSettingsTurnItOff() {
+        XCTAssertTrue(ModifyConsentViewModel(consent: consent(.active)).asksToConfirmRevoke)
+        let off = PrivacyCenterWithdrawCopy(isConfirmEnabled: false)
+        XCTAssertFalse(ModifyConsentViewModel(consent: consent(.active), withdrawCopy: off).asksToConfirmRevoke)
+        XCTAssertFalse(ModifyConsentViewModel(consent: consent(.withdrawn)).asksToConfirmRevoke)
+    }
+
+    @MainActor
+    func testTheConfirmStepUsesTheOrganisationsCopy() {
+        let vm = ModifyConsentViewModel(consent: consent(.active), withdrawCopy: PrivacyCenterWithdrawCopy(
+            confirmTitle: "Leaving so soon?",
+            confirmMessage: "We will stop using your data for Marketing.",
+            reasonLabel: "Tell us why",
+            reasonPlaceholder: "Anything helps"
+        ))
+        XCTAssertEqual(vm.confirmRevokeTitle, "Leaving so soon?")
+        XCTAssertEqual(vm.confirmRevokeDetail, "We will stop using your data for Marketing.")
+        XCTAssertEqual(vm.reasonLabel, "Tell us why")
+        XCTAssertEqual(vm.reasonPlaceholder, "Anything helps")
+    }
+
+    @MainActor
+    func testTheConfirmStepFallsBackToTheBuiltInCopy() {
+        let vm = ModifyConsentViewModel(consent: consent(.active))
+        XCTAssertEqual(vm.confirmRevokeTitle, PCStrings.t("confirmRevokeTitle"))
+        XCTAssertEqual(vm.confirmRevokeDetail, PCStrings.t("confirmRevokeDetail", vars: ["purpose": "Marketing"]))
+        XCTAssertEqual(vm.reasonLabel, PCStrings.t("revokeReasonLabel"))
+        XCTAssertEqual(vm.reasonPlaceholder, PCStrings.t("revokeReasonPlaceholder"))
+    }
+
+    @MainActor
+    func testAnOnBehalfRevokeKeepsTheBuiltInMessageThatNamesTheNominator() {
+        let base = consent(.active)
+        let onBehalf = UserConsent(
+            purposeUuid: base.purposeUuid, purpose: base.purpose, purposeDescription: "", status: .active, givenDate: "",
+            validTill: nil, method: "WEB", dataElements: [], productUuid: F.productA, productName: "Savings",
+            productDescription: nil, nominatorInfo: NominatorInfo(orgUserId: "", name: "Alice", uuid: "n1", email: nil),
+            revokeWarningMessage: nil, noticeUuid: nil
+        )
+        let vm = ModifyConsentViewModel(consent: onBehalf, withdrawCopy: PrivacyCenterWithdrawCopy(
+            confirmTitle: "Revoke Marketing?",
+            confirmMessage: "We will stop using Marketing."
+        ))
+        XCTAssertEqual(vm.confirmRevokeTitle, "Revoke Marketing?")
+        XCTAssertEqual(
+            vm.confirmRevokeDetail,
+            PCStrings.t("confirmRevokeDetailOnBehalf", vars: ["purpose": "Marketing", "nominator": "Alice"])
+        )
     }
 
     @MainActor
@@ -240,6 +330,30 @@ final class PrivacyCenterParityTests: XCTestCase {
         let vm = DSRFormViewModel(store: store)
         await vm.loadFormData()
         return (vm, store)
+    }
+
+    @MainActor
+    func testTheContactLabelNamesWhatTheServersContactHolds() async {
+        var form = Self.formJSON
+        form["contact_type"] = "user_id"
+        let noGroups: [[String: Any]] = []
+        PCMockURLProtocol.route(pathSuffix: "/form/data", .json(200, form))
+        PCMockURLProtocol.route(pathSuffix: "/user-consents", .json(200, ["direct": noGroups, "nominated": noGroups]))
+        let vm = DSRFormViewModel(store: makeStore())
+        XCTAssertEqual(vm.contactLabel, PCStrings.contact)
+
+        await vm.loadFormData()
+
+        XCTAssertEqual(vm.formData?.contactType, "user_id")
+        XCTAssertEqual(vm.contactLabel, PCStrings.userId)
+    }
+
+    @MainActor
+    func testTheContactLabelStaysGenericWithoutAType() async {
+        let (vm, _) = await loadedForm()
+
+        XCTAssertNil(vm.formData?.contactType)
+        XCTAssertEqual(vm.contactLabel, PCStrings.contact)
     }
 
     @MainActor

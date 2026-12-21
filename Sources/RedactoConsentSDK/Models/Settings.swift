@@ -48,6 +48,19 @@ public struct ConsentSettings {
     public var textScale: NoticeTextScale?
     /// `false` turns entrances and transitions off.
     public var motion: Bool?
+    /// With no checkbox on each data element, `.comma` keeps them on one line
+    /// and `.list` gives each a bulleted line. Wins over the console's choice;
+    /// unset keeps it, else the comma line. Ignored while each data element has
+    /// its own checkbox.
+    public var dataElementLayout: DataElementLayout?
+    /// The line height of the purpose descriptions and additional information:
+    /// `.compact`, `.normal` or `.relaxed`. Wins over the console's choice;
+    /// unset keeps it, else normal.
+    public var descriptionLineSpacing: DescriptionLineSpacing?
+    /// What a blank line in them draws as: `.full` a whole line, `.half` half a
+    /// line for each run of them, `.hide` nothing. Wins over the console's
+    /// choice; unset keeps it, else full.
+    public var descriptionBlankLines: DescriptionBlankLines?
 
     // Optional underneath so "unset" is distinguishable from the default: an
     // unset value lets the console's choice through.
@@ -95,7 +108,10 @@ public struct ConsentSettings {
         maxWidth: String? = nil,
         logoSize: String? = nil,
         textScale: NoticeTextScale? = nil,
-        motion: Bool? = nil
+        motion: Bool? = nil,
+        dataElementLayout: DataElementLayout? = nil,
+        descriptionLineSpacing: DescriptionLineSpacing? = nil,
+        descriptionBlankLines: DescriptionBlankLines? = nil
     ) {
         self.button = button
         self.link = link
@@ -125,6 +141,9 @@ public struct ConsentSettings {
         self.logoSize = logoSize
         self.textScale = textScale
         self.motion = motion
+        self.dataElementLayout = dataElementLayout
+        self.descriptionLineSpacing = descriptionLineSpacing
+        self.descriptionBlankLines = descriptionBlankLines
     }
 
     /// The colour keys, in the shape `darkPalette` takes.

@@ -102,7 +102,7 @@ struct NotificationsScreen: View {
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 24)
                 } else if vm.notifications.isEmpty {
-                    PCEmpty(title: PCStrings.noNotificationsInCategory, subtitle: PCStrings.noNotificationsHint, icon: "bell")
+                    PCEmpty(title: PCStrings.noNotificationsInCategory, icon: "bell")
                 } else {
                     notificationList
                         .padding(.horizontal, -14)

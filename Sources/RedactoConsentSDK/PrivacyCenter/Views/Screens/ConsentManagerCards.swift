@@ -150,7 +150,7 @@ struct ConsentProductCard: View {
     private func purposeItem(_ consent: UserConsent) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             ConsentPurposeHead(consent: consent)
-            ConsentPurposeDetails(consent: consent, onModify: onModify)
+            ConsentPurposeDetails(consent: consent, onModify: onModify, regrantsDeclined: vm.regrantsDeclined)
         }
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -167,6 +167,7 @@ struct ConsentPurposeCard: View {
     @Environment(\.privacyCenterTheme) private var theme
     let consent: UserConsent
     let onModify: (UserConsent) -> Void
+    var regrantsDeclined = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -175,7 +176,7 @@ struct ConsentPurposeCard: View {
             if let nominator = consent.nominatorInfo {
                 labelled(PCStrings.nominatedBy, nominator.displayLabel)
             }
-            ConsentPurposeDetails(consent: consent, onModify: onModify)
+            ConsentPurposeDetails(consent: consent, onModify: onModify, regrantsDeclined: regrantsDeclined)
         }
         .consentMobileCard()
     }
@@ -219,6 +220,7 @@ private struct ConsentPurposeDetails: View {
     @Environment(\.privacyCenterTheme) private var theme
     let consent: UserConsent
     let onModify: (UserConsent) -> Void
+    let regrantsDeclined: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -259,9 +261,11 @@ private struct ConsentPurposeDetails: View {
         }
     }
 
-    /// React's text-style "Modify"; a declined consent has no action.
+    /// React's text-style "Modify"; a declined consent has no action unless
+    /// the ledger regrants it under its notice.
     private var modifyLink: some View {
         let isDisabled = consent.status == .declined
+            && !ModifyConsentViewModel.regrantsDeclined(consent, onLedger: regrantsDeclined)
         return Button(action: { onModify(consent) }) {
             Text(PCStrings.modifyButton)
                 .pcText(theme, size: 13, weight: .semibold, lineHeight: 1.5)

@@ -464,7 +464,9 @@ final class NoticeReactParityTests: XCTestCase {
         ])
     }
 
-    func testAnsweringUnderEighteenAlwaysOpensTheGuardianForm() {
+    // makeNotice reads from the consent server, which has no guardian-invite
+    // routes: DigiLocker stays (NoticeChildConsentTests covers the ledger).
+    func testAnsweringUnderEighteenOpensTheGuardianFormWhenTheNoticeIsNotReadFromTheLedger() {
         let notice = makeNotice()
         notice.vm.showAgeVerification = true
         notice.vm.handleAgeVerificationNo()

@@ -44,6 +44,35 @@ final class PrivacyCenterSettingsTests: XCTestCase {
         XCTAssertEqual(settings.footer.copyright, "© {year} {legal}")
     }
 
+    func testAsksToConfirmARevokeWithTheBuiltInCopyByDefault() {
+        XCTAssertTrue(defaults.portal.withdrawConfirmEnabled)
+        XCTAssertNil(defaults.portal.withdrawConfirmTitle)
+        XCTAssertNil(defaults.portal.withdrawConfirmMessage)
+        XCTAssertNil(defaults.portal.withdrawReasonLabel)
+        XCTAssertNil(defaults.portal.withdrawReasonPlaceholder)
+    }
+
+    func testReadsTheWithdrawConfirmAndReasonCopy() {
+        let settings = resolve(["portal": [
+            "withdraw_confirm_enabled": false,
+            "withdraw_confirm_title": "  Leaving so soon?  ",
+            "withdraw_confirm_message": "We will stop using {purpose}.",
+            "withdraw_reason_label": "Tell us why",
+            "withdraw_reason_placeholder": "   ",
+        ]])
+        XCTAssertFalse(settings.portal.withdrawConfirmEnabled)
+        XCTAssertEqual(settings.portal.withdrawConfirmTitle, "Leaving so soon?")
+        XCTAssertEqual(settings.portal.withdrawConfirmMessage, "We will stop using {purpose}.")
+        XCTAssertEqual(settings.portal.withdrawReasonLabel, "Tell us why")
+        XCTAssertNil(settings.portal.withdrawReasonPlaceholder)
+    }
+
+    func testKeepsTheConfirmStepForAMalformedToggle() {
+        let settings = resolve(["portal": ["withdraw_confirm_enabled": "no", "withdraw_confirm_title": NSNull()]])
+        XCTAssertTrue(settings.portal.withdrawConfirmEnabled)
+        XCTAssertNil(settings.portal.withdrawConfirmTitle)
+    }
+
     func testDropsMalformedValuesForTheDefaults() {
         let settings = resolve([
             "branding": [
@@ -184,6 +213,22 @@ final class PrivacyCenterSettingsTests: XCTestCase {
         XCTAssertEqual(settings.branding.primaryColor, "#445566")
         XCTAssertTrue(settings.portal.welcomeEnabled)
         XCTAssertEqual(settings.portal.welcomeTitle, "Hi there")
+    }
+
+    func testHostOverridesReachTheWithdrawCopy() {
+        let settings = resolve(["portal": ["withdraw_confirm_title": "Published"]], PrivacyCenterSettings(
+            portal: .init(
+                withdrawConfirmEnabled: false,
+                withdrawConfirmMessage: "Host message",
+                withdrawReasonLabel: "Why?",
+                withdrawReasonPlaceholder: "Optional"
+            )
+        ))
+        XCTAssertFalse(settings.portal.withdrawConfirmEnabled)
+        XCTAssertEqual(settings.portal.withdrawConfirmTitle, "Published")
+        XCTAssertEqual(settings.portal.withdrawConfirmMessage, "Host message")
+        XCTAssertEqual(settings.portal.withdrawReasonLabel, "Why?")
+        XCTAssertEqual(settings.portal.withdrawReasonPlaceholder, "Optional")
     }
 
     func testTheLegacyThemeIsTheStyle() {
@@ -336,6 +381,18 @@ final class PrivacyCenterSettingsTests: XCTestCase {
 
     func testLeavesUnknownTokensAndPlainBracesAlone() {
         XCTAssertEqual(PrivacyCenterCopy.fillPlaceholders("{phone} and {{brand}}", context), "{phone} and {Acme}")
+    }
+
+    func testFillsThePurpose() {
+        var withPurpose = context
+        withPurpose.purpose = "Marketing analytics"
+        XCTAssertEqual(PrivacyCenterCopy.fillPlaceholders("Stop {purpose} at {brand}?", withPurpose), "Stop Marketing analytics at Acme?")
+        XCTAssertEqual(PrivacyCenterCopy.fillPlaceholders("Stop {purpose}?", context), "Stop?")
+    }
+
+    func testInsertsValuesExactlyAsWritten() {
+        let context = PrivacyCenterPlaceholderContext(brand: "Acme", purpose: "Offers , partners")
+        XCTAssertEqual(PrivacyCenterCopy.fillPlaceholders("Stop {purpose}?", context), "Stop Offers , partners?")
     }
 
     func testReturnsAnEmptyStringForNothing() {

@@ -411,7 +411,7 @@ final class OtpGateNoticeTests: XCTestCase {
 
     @MainActor
     func testDecliningWhileThePanelIsOpenSubmitsNothing() async {
-        let notice = makeNotice(otpGate: VerifierSpy().gate())
+        let notice = makeNotice(otpGate: VerifierSpy().gate(), content: NoticeFixtures.content(purposeSelections: [:]))
 
         notice.vm.handleAccept(mode: .all)
         notice.vm.handleDecline()
@@ -426,7 +426,7 @@ final class OtpGateNoticeTests: XCTestCase {
     @MainActor
     private func startPendingVerify(_ pending: PendingVerifier) async -> (NoticeUnderTest, Task<Void, Never>) {
         let gate = OtpGate(required: true, onVerify: { code in try await pending.verify(code) })
-        let notice = makeNotice(otpGate: gate)
+        let notice = makeNotice(otpGate: gate, content: NoticeFixtures.content(purposeSelections: [:]))
         notice.vm.handleAccept(mode: .all)
         notice.vm.updateOtpDigits(digitsOf(code))
         let confirming = Task { await notice.vm.confirmOtp() }

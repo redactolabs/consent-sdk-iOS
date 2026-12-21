@@ -76,6 +76,10 @@ public enum ConsentAPI {
     }
 
     public static func fetchConsentContent(_ params: FetchConsentContentParams) async throws -> ConsentContent {
+        try await readConsentContent(params).content
+    }
+
+    static func readConsentContent(_ params: FetchConsentContentParams) async throws -> (content: ConsentContent, fromNetwork: Bool) {
         // Sandbox mode is keyed off a non-empty token; the accessToken is optional then.
         guard !params.noticeId.isEmpty else {
             throw RedactoAPIError.invalidRequest("noticeId is required")
@@ -117,7 +121,7 @@ public enum ConsentAPI {
         if params.validateAgainst == "all" && params.specificUuid == nil {
             if let cachedData = await APICache.shared.get(cacheKey) {
                 if let content = try? JSONDecoder().decode(ConsentContent.self, from: cachedData) {
-                    return content
+                    return (content, false)
                 }
             }
         }
@@ -165,7 +169,8 @@ public enum ConsentAPI {
         }
 
         do {
-            return try JSONDecoder().decode(ConsentContent.self, from: data)
+            let content = try JSONDecoder().decode(ConsentContent.self, from: data)
+            return (content, true)
         } catch {
             throw RedactoAPIError.decodingError(error)
         }

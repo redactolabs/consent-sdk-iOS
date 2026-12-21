@@ -128,6 +128,11 @@ public class ConsentNoticeViewModel: ObservableObject {
     /// The visitor's own ticks, held while a shortcut is pending behind the
     /// verification step, so Accept Selected can put them back.
     var preGateSelection: SelectionState?
+    var writeInFlight = false
+    var acceptAttempted = false
+    var declineFailed = false
+    var declineSession = 0
+    var recordableRead: (scope: String, ledger: String)?
 
     // MARK: - Published State
     @Published var content: ConsentContent?
@@ -204,6 +209,64 @@ public class ConsentNoticeViewModel: ObservableObject {
     var openURL: (URL) async -> Bool = { url in await UIApplication.shared.open(url) }
     var pollIntervalNanos: UInt64 = 3_000_000_000
 
+    // Host-recorded adult declaration. Read by the notice load after its
+    // await, so a change that lands mid-request is the one it applies.
+    var declaredAdult: Bool
+    /// nil while the notice loads: its age requirement is not known yet.
+    var noticeIsMinor: Bool?
+    /// The visitor chose the guardian route ("No, I am under 18").
+    var guardianFlowStarted = false
+    /// Counts declaredAdult changes that can move the age decision, so an
+    /// accept held under an older one is dropped.
+    var ageDecisionRevision = 0
+
+    // Under-18 path on the ledger: the child names a guardian, who is either
+    // emailed a link or, when the workspace allows it, takes over on this
+    // device; either way they verify themselves and give consent for the child.
+    /// The child flow is on screen; `childFlowStep` says which part.
+    @Published var showChildFlow = false
+    @Published var childFlowStep: ChildFlowStep = .details
+    @Published var childFormData = ChildConsentFormData()
+    @Published var childFormErrors = ChildConsentFormErrors()
+    /// A call of the child flow is under way.
+    @Published var isSubmittingChild = false
+    /// The open request: the age gate's, then the invite's or the confirmed code's.
+    @Published var childRequest: ChildConsentRequest? {
+        didSet {
+            childRequestLatest = childRequest
+            guardianInviteView = childRequest.map { ChildConsent.inviteView(for: $0) } ?? .waiting
+        }
+    }
+    /// The request as the waiting screens last read it.
+    @Published var childRequestLatest: ChildConsentRequest?
+    /// What the waiting screens show: the request as sent, then what the polls learn.
+    @Published var guardianInviteView: GuardianInviteView = .waiting
+    /// The failure of the step on screen after the details.
+    @Published var childFlowError: String?
+    @Published var guardianEmail = ""
+    @Published var guardianEmailError: String?
+    @Published var guardianContactInput = ""
+    /// Where the guardian's code went; nil while they type their contact.
+    @Published var guardianCodeSentTo: GuardianContact?
+    @Published var guardianCode = ""
+    /// The confirmed code's guardian page, kept for the life of this notice.
+    @Published var guardianHandover: ChildFlowHandover?
+    /// Survives a refetch (a token refresh re-reads the notice): the child is
+    /// mid-flow, so the age screen must not return.
+    var childFlowActive = false
+    /// The name and date of birth the open request was declared with; changing
+    /// either opens a new one through the age gate.
+    var childDeclarationKey: String?
+    /// Bumped when the notice or the person changes, or the child starts
+    /// again; a call that started under an older value finishes without
+    /// touching the flow.
+    var childFlowRevision = 0
+    /// Whose flow it is (`ChildConsent.flowOwner`).
+    var childFlowOwner: String
+    var childSubmitTask: Task<Void, Never>?
+    /// Seam for tests: how often the waiting screens ask whether the guardian answered.
+    var childRequestPollNanos: UInt64 = ChildConsentConstants.requestPollNanos
+
     // Language dropdown
     @Published var isLanguageDropdownOpen = false
 
@@ -223,6 +286,13 @@ public class ConsentNoticeViewModel: ObservableObject {
     ///   - ledgerBaseUrl: deprecated. Read only when `baseUrl` is the consent
     ///     server URL (`…/consent`) or omitted, as in earlier releases. Ignored
     ///     when `baseUrl` is the API host.
+    ///   - declaredAdult: the host has already asked the age question and
+    ///     recorded that the person declared themselves 18 or over. On a notice
+    ///     that asks for the age (`is_minor`), the SDK then skips its own age
+    ///     screen and submits the consent as a self-declared adult
+    ///     (`selfDeclaredAdult`), exactly as if the person had pressed "Yes"
+    ///     there. It has no effect on any other notice, nor on a guardian
+    ///     verification already under way.
     public init(
         noticeId: String,
         accessToken: String,
@@ -242,10 +312,13 @@ public class ConsentNoticeViewModel: ObservableObject {
         includeFullyConsentedData: Bool = false,
         reviewModeButtonText: String? = nil,
         defaultOpenProducts: [String]? = nil,
-        otpGate: OtpGate? = nil
+        otpGate: OtpGate? = nil,
+        declaredAdult: Bool = false
     ) {
         self.noticeId = noticeId
         self.accessToken = accessToken
+        self.declaredAdult = declaredAdult
+        self.childFlowOwner = ChildConsent.flowOwner(of: accessToken)
         self.refreshToken = refreshToken
         self.baseUrl = baseUrl
         self.ledgerBaseUrl = ledgerBaseUrl
@@ -273,6 +346,7 @@ public class ConsentNoticeViewModel: ObservableObject {
         pollingTask?.cancel()
         guardianTask?.cancel()
         autoTransitionTask?.cancel()
+        childSubmitTask?.cancel()
         audioPlayer?.pause()
         audioPlayer = nil
         if let observer = playerObserver {
@@ -287,13 +361,22 @@ public class ConsentNoticeViewModel: ObservableObject {
     // MARK: - Fetch Content
 
     @discardableResult
+    func startLoading() -> Task<Void, Never> {
+        fetchContent(clearingCache: true)
+    }
+
+    @discardableResult
     func fetchContent(clearingCache: Bool = false) -> Task<Void, Never> {
         fetchTask?.cancel()
+        recordableRead = nil
+        if pendingConfirmAction == .decline {
+            pendingConfirmAction = nil
+        }
         let task = Task { [weak self] in
             if clearingCache {
                 await ConsentAPI.clearCache()
             }
-            guard let self else { return }
+            guard let self, !Task.isCancelled else { return }
             await self.performFetch()
         }
         fetchTask = task
@@ -319,6 +402,7 @@ public class ConsentNoticeViewModel: ObservableObject {
         fetchErrorMessage = nil
         showAgeVerification = false
         showGuardianForm = false
+        noticeIsMinor = nil
 
         if let invalid = propValidationError {
             configurationErrorMessage = invalid
@@ -331,9 +415,11 @@ public class ConsentNoticeViewModel: ObservableObject {
             return
         }
         configurationErrorMessage = nil
+        let readScope = declineScope
+        let readLedger = ledgerReadAndWrite
 
         do {
-            let data = try await ConsentAPI.fetchConsentContent(.init(
+            let read = try await ConsentAPI.readConsentContent(.init(
                 noticeId: noticeId,
                 accessToken: accessToken,
                 baseUrl: baseUrl,
@@ -347,6 +433,7 @@ public class ConsentNoticeViewModel: ObservableObject {
 
             if Task.isCancelled { return }
 
+            let data = read.content
             let activeConfig = data.detail.activeConfig
             if let opening = NoticeTranslation.openingLanguage(defaultLanguage: activeConfig.defaultLanguage) {
                 selectedLanguage = opening
@@ -354,13 +441,13 @@ public class ConsentNoticeViewModel: ObservableObject {
 
             seedSelectionState(from: data)
             content = data
+            if read.fromNetwork, declineScope == readScope, let readLedger {
+                recordableRead = (scope: readScope, ledger: readLedger)
+            }
             NoticeAppearanceCache.write(noticeId: activeConfig.noticeUuid, appearance: activeConfig.appearance)
 
             isMinor = data.detail.isMinor ?? false
-            if isMinor {
-                isMinorFlow = true
-                showAgeVerification = true
-            }
+            applyAgeDecisionOnLoad()
 
             isVisible = true
             isLoading = false
@@ -681,6 +768,7 @@ public class ConsentNoticeViewModel: ObservableObject {
     /// purposes/data elements are submitted — everything downstream, including
     /// the host's `onAccept` callback, is identical.
     func handleAccept(mode: AcceptMode = .selected) {
+        guard !writeInFlight else { return }
         guard let prepared = prepareAccept(mode: mode) else { return }
         submit(prepared)
     }
@@ -736,12 +824,16 @@ public class ConsentNoticeViewModel: ObservableObject {
     }
 
     func submit(_ prepared: PreparedAccept) {
+        guard !writeInFlight else { return }
+        writeInFlight = true
+        acceptAttempted = true
         isSubmitting = true
         isSubmittingAccept = true
         errorMessage = nil
 
         Task { [weak self] in
             do {
+                await ConsentAPI.clearCache()
                 try await ConsentAPI.submitConsentEvent(prepared.params)
                 guard let self else { return }
                 self.stopAudio()
@@ -754,12 +846,145 @@ public class ConsentNoticeViewModel: ObservableObject {
                 self.errorMessage = message.isEmpty ? NoticeCopy.submitFailed : message
                 self.onError?(error)
             }
+            self?.writeInFlight = false
             self?.isSubmitting = false
             self?.isSubmittingAccept = false
         }
     }
 
     func handleDecline() {
+        guard !writeInFlight else { return }
+        guard let params = prepareDecline() else {
+            leaveNotice()
+            return
+        }
+        writeInFlight = true
+        isSubmitting = true
+        errorMessage = nil
+        let scope = declineScope
+        let session = declineSession
+
+        Task { [weak self] in
+            var failure: Error?
+            do {
+                try await ConsentAPI.submitConsentEvent(params)
+            } catch {
+                failure = error
+            }
+            if failure == nil {
+                await ConsentAPI.clearCache()
+            }
+            guard let self else { return }
+            self.writeInFlight = false
+            self.isSubmitting = false
+            guard self.declineSession == session, self.declineScope == scope else { return }
+            if let failure {
+                self.declineFailed = true
+                self.errorMessage = NoticeCopy.declineFailed
+                self.onError?(failure)
+            } else {
+                self.leaveNotice()
+            }
+        }
+    }
+
+    var principalKey: String {
+        if let sandbox {
+            for (type, value) in [("org_user_id", sandbox.ucic), ("primary_email", sandbox.email), ("primary_mobile", sandbox.mobile)] {
+                if let value, !value.isEmpty {
+                    return "sandbox:\(type):\(value)"
+                }
+            }
+            return "sandbox:"
+        }
+        if let principal = ChildConsent.typedPrincipal(of: accessToken) {
+            return "\(principal.type):\(principal.value)"
+        }
+        return "token:\(accessToken)"
+    }
+
+    var principalWorkspace: String {
+        if let sandbox {
+            return "\(sandbox.organisationUuid)|\(sandbox.workspaceUuid)"
+        }
+        guard let token = JWTDecoder.decode(accessToken) else { return "|" }
+        return "\(token.organisationUuid)|\(token.workspaceUuid)"
+    }
+
+    var declinePerson: String {
+        [principalKey, principalWorkspace].joined(separator: "|")
+    }
+
+    var declineScope: String {
+        [noticeId, declinePerson, applicationId ?? "", ledgerBaseUrl ?? ""].joined(separator: "|")
+    }
+
+    var ledgerReadAndWrite: String? {
+        NoticeBaseUrl.resolve(baseUrl: baseUrl, ledgerBaseUrl: ledgerBaseUrl)
+            .ledgerReadAndWrite(specificUuid: applicationId, isSandbox: sandbox != nil)
+    }
+
+    var readIsRecordable: Bool {
+        guard let recordableRead, let ledger = ledgerReadAndWrite else { return false }
+        return recordableRead.scope == declineScope && recordableRead.ledger == ledger
+    }
+
+    func resetDeclineScope(ifChangedFrom previousScope: String) {
+        guard declineScope != previousScope else { return }
+        declineSession += 1
+        acceptAttempted = false
+        declineFailed = false
+        pendingConfirmAction = nil
+    }
+
+    func dismissNotice() {
+        guard !writeInFlight else { return }
+        leaveNotice()
+    }
+
+    var isGuardianFlowActive: Bool {
+        showAgeVerification
+            || showGuardianForm
+            || showVerificationScreen
+            || showChildFlow
+            || childFlowActive
+            || isMinorFlow
+    }
+
+    var hasGrantOnNotice: Bool {
+        guard let content else { return true }
+        if hasAlreadyConsented || isReviewMode || !(categorizedPurposes?.alreadyConsented.isEmpty ?? true) {
+            return true
+        }
+        return !DeclineConsent.canRecord(
+            purposeSelections: content.detail.purposeSelections,
+            productPurposeSelections: content.detail.productPurposeSelections,
+            validateAgainst: validateAgainst,
+            isMultiProduct: isMultiProduct
+        )
+    }
+
+    func prepareDecline() -> ConsentAPI.SubmitConsentEventParams? {
+        guard let content, fetchErrorMessage == nil, configurationErrorMessage == nil, readIsRecordable else { return nil }
+        guard otpFlow.isPassed(required: otpGate?.required, currentToken: accessToken, currentPerson: declinePerson) else { return nil }
+        guard !isGuardianFlowActive, !hasGrantOnNotice, !acceptAttempted, !declineFailed else { return nil }
+        let specificUuid = applicationId.flatMap { $0.isEmpty ? nil : $0 }
+        return ConsentAPI.SubmitConsentEventParams(
+            accessToken: accessToken,
+            baseUrl: baseUrl,
+            ledgerBaseUrl: ledgerBaseUrl,
+            noticeUuid: content.detail.activeConfig.noticeUuid,
+            purposes: DeclineConsent.purposes(rows: purposeRows),
+            declined: true,
+            language: NoticeLanguageCodes.toBcp47Code(selectedLanguage),
+            metaData: specificUuid.map { MetaData(specificUuid: $0) },
+            guardianVerificationReference: verificationReference,
+            selfDeclaredAdult: selfDeclaredAdult ? true : nil,
+            sandbox: sandbox
+        )
+    }
+
+    private func leaveNotice() {
         stopPolling()
         autoTransitionTask?.cancel()
         autoTransitionTask = nil
