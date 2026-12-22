@@ -85,6 +85,10 @@ public final class PrivacyCenterStore: ObservableObject {
     /// Workspace branding: logo, brand name, colours, platform footer.
     @Published public private(set) var branding: OrgBrandingDetail?
     private var brandingOrganisation: String?
+    /// The organisation whose branding request has answered, with the branding
+    /// or with an error. Until it matches `organisationUuid` the logo is not
+    /// known yet (see `isBrandMarkPending`).
+    @Published private(set) var brandingSettledOrganisation: String?
     /// The notification hub page (React `notifications` page), shown over the
     /// current tab.
     @Published public var isNotificationsOpen = false
@@ -318,6 +322,18 @@ public final class PrivacyCenterStore: ObservableObject {
         settings.branding.inheritIdentity ? branding?.iconUrl.pcNonEmpty : nil
     }
 
+    /// True while the workspace logo and icon are not known yet: the header
+    /// keeps their place empty instead of drawing "?" or the person's initial,
+    /// which then flicked to the logo. Settings that do not
+    /// inherit the workspace identity bring their own logo, so nothing waits.
+    /// With no organisation it waits only while the host's token is still on
+    /// the way: a session without one has no branding to fetch.
+    var isBrandMarkPending: Bool {
+        guard settings.branding.inheritIdentity, branding == nil else { return false }
+        guard let organisation = organisationUuid.pcTrimmedNonEmpty else { return !hasSession }
+        return brandingSettledOrganisation != organisation
+    }
+
     private var cachedOrgName: String?
 
     public func navigate(to page: InternalPage) {
@@ -513,9 +529,14 @@ public final class PrivacyCenterStore: ObservableObject {
             let fetched = try await PrivacyCenterBrandingAPI.fetch(organisationUuid: organisation, userServerBaseUrl: userServerBaseUrl, urlSession: urlSession)
             guard organisationUuid.pcTrimmedNonEmpty == organisation else { return }
             branding = fetched
+            brandingSettledOrganisation = organisation
             applyTheme()
         } catch {
-            // Branding is cosmetic: React logs and renders with the defaults.
+            // Branding is cosmetic: React logs and renders with the defaults,
+            // so the header stops waiting and draws the initials.
+            if organisationUuid.pcTrimmedNonEmpty == organisation {
+                brandingSettledOrganisation = organisation
+            }
         }
     }
 

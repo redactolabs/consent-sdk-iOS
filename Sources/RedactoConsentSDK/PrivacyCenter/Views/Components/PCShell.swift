@@ -300,6 +300,10 @@ enum PCBrandMark: Equatable {
     }
 }
 
+/// React's image `PCAvatar`: the picture fitted 3px inside a ringed disc and
+/// cut to the circle, so a square logo reads as round (as on Android). While
+/// it loads only the empty ring shows, never initials: those come in only if
+/// the image fails, as React's `onError` does.
 struct PCLogoAvatar: View {
     @Environment(\.privacyCenterTheme) private var theme
     let url: URL
@@ -308,23 +312,39 @@ struct PCLogoAvatar: View {
 
     var body: some View {
         PCRemoteImage(url: url) { image in
-            ZStack {
-                Circle().fill(theme.background)
-                Circle().stroke(theme.border, lineWidth: 1)
-                image
-                    .resizable()
-                    .scaledToFit()
-                    .frame(width: Self.imageSide(for: size), height: Self.imageSide(for: size))
-            }
-            .frame(width: size, height: size)
+            image
+                .resizable()
+                .scaledToFit()
+                .frame(width: Self.imageSide(for: size), height: Self.imageSide(for: size))
+                .frame(width: size, height: size)
+                .background(Circle().fill(theme.background))
+                .clipShape(Circle())
+                .overlay(Circle().stroke(theme.border, lineWidth: 1))
         } placeholder: {
-            PCInitialsAvatar(text: PCInitialsAvatar.initials(name), seed: name, size: size)
+            PCAvatarRing(size: size)
+        } failure: {
+            AnyView(PCInitialsAvatar(text: PCInitialsAvatar.initials(name), seed: name, size: size))
         }
         .frame(width: size, height: size)
     }
 
+    /// React's `avatarImage` padding: 3px on each side.
     static func imageSide(for size: CGFloat) -> CGFloat {
-        max(0, size / CGFloat(2).squareRoot() - 2)
+        max(0, size - 6)
+    }
+}
+
+/// The empty ringed disc an avatar sits in, held while its picture or the
+/// workspace branding is on the way.
+struct PCAvatarRing: View {
+    @Environment(\.privacyCenterTheme) private var theme
+    var size: CGFloat = 32
+
+    var body: some View {
+        Circle()
+            .fill(theme.background)
+            .overlay(Circle().stroke(theme.border, lineWidth: 1))
+            .frame(width: size, height: size)
     }
 }
 

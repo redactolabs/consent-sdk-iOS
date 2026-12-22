@@ -21,6 +21,14 @@ final class PrivacyCenterHeaderAndChipTests: XCTestCase {
         XCTAssertNil(PCAvatar.displayContact(orgUserId, orgUserId: orgUserId))
     }
 
+    func testTheMenuShowsTheContactEvenWhenItIsTheOrgUserId() {
+        // React's UserMenu: the contact (here the org_user_id fallback), then "User ID: …".
+        XCTAssertEqual(PCAvatar.menuContact(orgUserId), orgUserId)
+        XCTAssertEqual(PCAvatar.menuContact(" user@example.test "), "user@example.test")
+        XCTAssertNil(PCAvatar.menuContact("  "))
+        XCTAssertNil(PCAvatar.menuContact(nil))
+    }
+
     func testAPaddedCopyOfTheOrgUserIdIsStillNotUsed() {
         XCTAssertEqual(PCAvatar.accountInitial(contact: " \(orgUserId) ", orgUserId: orgUserId, brand: "Acme Corp"), "AC")
     }

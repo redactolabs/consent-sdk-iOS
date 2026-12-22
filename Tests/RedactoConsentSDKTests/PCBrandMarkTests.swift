@@ -17,11 +17,10 @@ final class PCBrandMarkTests: XCTestCase {
         XCTAssertEqual(PCBrandMark.resolve(logoUrl: nil, iconUrl: nil), .initials)
     }
 
-    func testTheFittedImageStaysInsideTheCircle() {
-        for size in [CGFloat(32), 48, 72] {
-            let side = PCLogoAvatar.imageSide(for: size)
-            XCTAssertGreaterThan(side, 0)
-            XCTAssertLessThanOrEqual((side * side * 2).squareRoot(), size)
-        }
+    /// React's image avatar: fitted 3px inside the ring, then cut to the circle.
+    func testTheImageSitsThreePointsInsideTheRing() {
+        XCTAssertEqual(PCLogoAvatar.imageSide(for: 32), 26)
+        XCTAssertEqual(PCLogoAvatar.imageSide(for: 48), 42)
+        XCTAssertEqual(PCLogoAvatar.imageSide(for: 4), 0)
     }
 }

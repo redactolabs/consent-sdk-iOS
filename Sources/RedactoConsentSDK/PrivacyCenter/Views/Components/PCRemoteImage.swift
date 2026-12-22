@@ -24,12 +24,18 @@ struct PCRemoteImage<Content: View, Placeholder: View>: View {
     let url: URL
     @ViewBuilder let content: (Image) -> Content
     @ViewBuilder let placeholder: () -> Placeholder
+    /// Drawn once the image cannot be loaded, as React's avatar swaps to its
+    /// initials on `onError`. Without one the placeholder stays.
+    var failure: (() -> AnyView)? = nil
 
     @State private var loaded: (url: URL, image: UIImage)?
+    @State private var failedURL: URL?
 
     var body: some View {
         if let image = currentImage {
             content(Image(uiImage: image))
+        } else if failedURL == url, let failure {
+            failure()
         } else {
             placeholder()
                 .task(id: url) { await load() }
@@ -50,7 +56,13 @@ struct PCRemoteImage<Content: View, Placeholder: View>: View {
             return
         }
         guard let data = try? await URLSession.shared.data(from: target).0,
-              let image = UIImage(data: data) else { return }
+              let image = UIImage(data: data) else {
+            // A cancelled load (the view left, or the URL changed) is not a failure.
+            if !Task.isCancelled {
+                await MainActor.run { failedURL = target }
+            }
+            return
+        }
         PCImageCache.shared.store(image, for: target)
         await MainActor.run { loaded = (target, image) }
     }

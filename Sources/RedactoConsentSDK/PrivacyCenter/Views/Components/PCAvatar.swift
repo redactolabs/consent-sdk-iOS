@@ -52,7 +52,15 @@ public struct PCAvatar: View {
         return brandInitials(brand)
     }
 
-    /// The contact React shows as the person's identity. An `org_user_id`
+    /// The contact line of the account menu, as React's UserMenu shows it: the
+    /// signed-in contact, which falls back to the `org_user_id` when the token
+    /// carries no email or mobile. Shown even when it is that ID, so an
+    /// ID-only person sees it above "User ID: …" too, as on React and Android.
+    static func menuContact(_ contact: String?) -> String? {
+        (contact?.trimmingCharacters(in: .whitespacesAndNewlines)).pcNonEmpty
+    }
+
+    /// The contact the account letter is taken from. An `org_user_id`
     /// that is only an opaque id (a UUID) is left out, so it never reads as
     /// "0"; one that is an email or a mobile number is the person's contact.
     static func displayContact(_ contact: String?, orgUserId: String?) -> String? {

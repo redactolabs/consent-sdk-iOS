@@ -95,7 +95,16 @@ struct PCNavDrawer: View {
 
     @ViewBuilder
     private var brandMark: some View {
-        let name = store.displayOrgName
+        if store.isBrandMarkPending {
+            // As the top bar: held empty until the branding answers, so "?" never shows first.
+            Color.clear.frame(width: 36, height: 36)
+        } else {
+            resolvedBrandMark(name: store.displayOrgName)
+        }
+    }
+
+    @ViewBuilder
+    private func resolvedBrandMark(name: String) -> some View {
         switch PCBrandMark.resolve(logoUrl: store.logoUrl, iconUrl: store.iconUrl) {
         case .logo(let logo):
             PCRemoteImage(url: logo) { image in

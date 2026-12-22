@@ -180,6 +180,16 @@ struct PCTopBar: View {
     @ViewBuilder
     private var brandMark: some View {
         let name = store.displayOrgName
+        if store.isBrandMarkPending {
+            // Held empty until the branding answers, so "?" never shows first.
+            Color.clear.frame(width: logoHeight, height: logoHeight)
+        } else {
+            resolvedBrandMark(name: name)
+        }
+    }
+
+    @ViewBuilder
+    private func resolvedBrandMark(name: String) -> some View {
         switch PCBrandMark.resolve(logoUrl: store.logoUrl, iconUrl: store.iconUrl) {
         case .logo(let logo):
             PCRemoteImage(url: logo) { image in
@@ -231,7 +241,7 @@ struct PCTopBar: View {
 
     /// The signed-in contact, as React's menu shows it in bold.
     private var userContact: String? {
-        PCAvatar.displayContact(store.contact, orgUserId: store.currentOrgUserId)
+        PCAvatar.menuContact(store.contact)
     }
 
     private var accountInitials: String {
@@ -247,7 +257,11 @@ struct PCTopBar: View {
     private var userMenu: some View {
         Button(action: handleOpenAccount) {
             Group {
-                if let icon = store.iconUrl.flatMap(URL.init(string:)) {
+                if store.isBrandMarkPending {
+                    // The workspace icon may be what goes here: an empty ring
+                    // until the branding answers, not the person's initial.
+                    PCAvatarRing(size: Self.controlHeight)
+                } else if let icon = store.iconUrl.flatMap(URL.init(string:)) {
                     PCLogoAvatar(url: icon, name: accountInitials, size: Self.controlHeight)
                 } else {
                     PCAvatar(initial: accountInitials, size: Self.controlHeight, style: .solid)

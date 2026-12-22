@@ -41,6 +41,9 @@ extension PrivacyCenterStore {
             await awaitSettings()
             return
         }
+        // The logo is fetched alongside the profiles and the data check, not
+        // after them: waiting left the header on "?" for the whole check.
+        let branding = Task { [weak self] in await self?.loadBranding() }
         await resolveProfiles()
         // With no token yet the host is still fetching one: the centre reports
         // ready once `syncHostTokens` hands it over.
@@ -55,7 +58,7 @@ extension PrivacyCenterStore {
         if profilePhase == .resolved {
             await checkDataAvailability()
         }
-        await loadBranding()
+        await branding.value
         await awaitSettings()
     }
 

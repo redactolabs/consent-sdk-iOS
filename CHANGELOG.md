@@ -4,6 +4,14 @@ All notable changes to `RedactoConsentSDK` are documented in this file.
 
 The format is based on Keep a Changelog and this project follows Semantic Versioning.
 
+## [2.8.1] - 2026-12-22
+
+### Fixed
+
+- The Privacy Center header no longer shows "?" or a letter before the logo. The branding is now fetched alongside the profile and data checks instead of after them, and until it answers the top bar's logo and the side menu's header stay empty and the account button shows an empty ring. A branding request that fails still falls back to the initials, and settings with their own logo never wait.
+- The account button's workspace icon is round, as in React and on Android: the icon is fitted 3pt inside the ring and cut to the circle. It was a smaller square inside the ring. While the icon loads only the ring shows; the initials come in only if it fails to load.
+- The account menu shows the signed-in contact even when it is the `org_user_id`, as React and Android do: a person whose token carries no email or mobile sees their ID above "User ID: …" as well. It was left out.
+
 ## [2.8.0] - 2026-12-21
 
 ### Added
@@ -31,6 +39,79 @@ The format is based on Keep a Changelog and this project follows Semantic Versio
 - The Activity and My Receipt pages keep React's phone spacing. Activity's first date starts 8 pt lower, with 14 pt under it and 20 pt between days; each entry's title is 13 pt, its relative time 12 pt, and its badge 18 pt high. My Receipt's filter card and table sit 14 pt apart, every text has React's line height (so each receipt row is as tall as React's), Clear filters is medium weight, and the pager sits 18 pt under the table. The pager's two rows no longer have a gap between them, in the Consent Manager too.
 - The Privacy Center request form labels the contact "User ID", "Email" or "Mobile" when `form/data` sends `contact_type`, instead of always "Contact". A server that sends no type, or a form showing the stored contact, keeps "Contact". `PrivacyFormData.contactType` and `DSRFormViewModel.contactLabel` are new.
 - A value filled into Privacy Center copy (a brand, contact or purpose name) is inserted exactly as written. The spacing clean-up used to run after the values went in, so a name such as "Offers , partners" lost its space.
+
+## [2.7.3] - 2026-12-08
+
+### Added
+
+- `PCBadgeSize` (`.regular`, `.compact`) and an optional `size` on `PCBadge`. The default is `.regular`, so existing badges are unchanged.
+
+### Fixed
+
+- Case details use React's compact status badge and grievance chip.
+- "No messages yet" keeps React's 48pt under the text instead of sitting on the divider.
+- In the classic theme a focused field keeps its grey border, as React's does. The glass theme keeps the primary border.
+- The Managing tab's empty card is React's 137pt tall.
+- The activity timeline line continues past the last entry and fades out.
+- Scrolling tables size every column to its widest cell, so My Receipt shows Event, Product, Date and Time.
+- The bell badge text no longer grows with Dynamic Type, so it doesn't run into the avatar at large sizes.
+
+## [2.7.2] - 2026-12-07
+
+### Fixed
+
+- Notification Hub rows: a title wider than its row takes the whole row, so the unread dot and status chip wrap below it, as React's title line does.
+- The Privacy Requests pager puts "Rows per page" at the start.
+- The notice title breaks greedily, as the browser does, instead of balancing its lines.
+- The drawer casts one shadow off the panel's edge instead of a shadow under every row and icon.
+
+## [2.7.1] - 2026-12-07
+
+### Changed
+
+- The Privacy Center draws in Inter, React's Privacy Center font, unless the host sets `fontFamily`. The font is bundled under the SIL OFL licence and adds about 880 KB. Text uses React's line boxes and letter spacing.
+- React's own Lucide, Ionicons, Feather and Phosphor icons replace SF Symbols. The old symbol names stay as accessibility identifiers, so UI tests that find them still work.
+
+### Fixed
+
+- Dialogs, menus, dropdowns, Consent Manager cards and toolbar, Privacy Requests, the request form, the case page, messages, notifications, activity and My Receipt follow React's sizes, padding and borders.
+- The notice has React's right inset, 24pt language chip and speaker, error banner, and footer lines that break where the browser breaks them.
+- Dates use dayjs month names and English AM/PM in every language, as React does.
+- Urdu, Sindhi and Kashmiri keep React's left-to-right order for dates, counts and product names while the layout is not mirrored.
+- Search keeps the case typed, and with large text the rows-per-page box and page label no longer truncate.
+
+## [2.7.0] - 2026-12-07
+
+### Added
+
+- `PCFieldSize` (`.regular`, `.small`, `.toolbar`) and an optional `size` on `PCInput` and `PCSelect`. The default is `.regular`, so existing fields are unchanged.
+
+### Fixed
+
+- The Privacy Center footer shows "Powered by" over the Redacto mark at the end of each page, as React does, and follows a language change (Urdu stayed English).
+- Dialog footers are white with a divider; secondary and outline buttons show their full 1pt border (Cancel looked grey).
+- The drawer's selected row is light grey and the Grievance icon is React's round speech bubble.
+- Notifications open with the "Notification Hub" heading and subtitle, and the unread dot sits at the end of the title.
+- Request submitted uses React's text sizes; search fields don't autocapitalise; the Consent Manager toolbar and My Receipt filters use React's heights and text sizes.
+- The "N Purpose" row is light grey, grievance checkboxes are compact (with a 28pt touch area), case details keep the request type in lowercase, and the latest activity is not tinted.
+- Rows per page grows with large text, the Privacy Requests pager puts "Page X of Y" on the left and the arrows on the right, and My Receipt's empty table is React's height.
+- The notice's speaker shows React's outlined pause bars while it talks.
+
+## [2.6.0] - 2026-12-07
+
+### Added
+
+- `PCInput.isClearable`, `PCInput.isReadOnly`, `PCSelect.clearable` and `PrivacyCenterSettings.Portal.withdrawReasonEnabled`.
+
+### Changed
+
+- The Privacy Center matches React 11.8.0 on the points QA's 7 Dec retest found:
+  - Request submitted, case details, messages and the notifications page follow React's layout, with "Back to manage consent" above the notification counts.
+  - The request form uses React's request type and field order, product chips, a compact grievance list, one Submit button and one upload box.
+  - The Export dialog, toasts (top right, solid green, white text), empty tables ("No Data"), pagination and the session-expired screen follow React.
+  - The default palette, error and warning colours, placeholders, badges, and 36 pt buttons and inputs with smaller corners follow React.
+  - Translations match React in every language, dates follow React's patterns and the Privacy Center supports Dynamic Type.
+- Revoking a consent asks "Are you sure?" with an optional "Reason for revoking" box, as React 11.8.0 does, and sends it as `withdrawal_reason`.
 
 ## [2.5.0] - 2026-12-06
 

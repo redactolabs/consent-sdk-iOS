@@ -115,7 +115,8 @@ final class ProfilePickerGateTests: XCTestCase {
 
     @MainActor
     func testStartShowsThePickerAndReadsNoConsentsOnTheUnscopedToken() async {
-        PCMockURLProtocol.enqueue(.json(200, Self.identitiesBody))
+        // By path, not queued: the branding read now runs alongside the profiles.
+        PCMockURLProtocol.route(pathSuffix: "/identities", .json(200, Self.identitiesBody))
         let store = makeStore(accessToken: Self.token(orgUserId: "shared@example.test"))
 
         await store.start()
