@@ -44,8 +44,10 @@ public struct PCAvatar: View {
 
     /// The account avatar's letter, as React's UserMenu draws it: the first
     /// letter of the signed-in contact's handle, else the brand's initials.
-    static func accountInitial(contact: String?, orgUserId: String?, brand: String) -> String {
-        if let contact = displayContact(contact, orgUserId: orgUserId) {
+    /// An ID-only login's contact is its `org_user_id`, and React takes the
+    /// letter from that too, so a UUID ID shows its first character.
+    static func accountInitial(contact: String?, brand: String) -> String {
+        if let contact = menuContact(contact) {
             let initials = initials(fromContact: contact)
             if let first = initials.first, initials != "?" { return String(first) }
         }
@@ -58,17 +60,6 @@ public struct PCAvatar: View {
     /// ID-only person sees it above "User ID: …" too, as on React and Android.
     static func menuContact(_ contact: String?) -> String? {
         (contact?.trimmingCharacters(in: .whitespacesAndNewlines)).pcNonEmpty
-    }
-
-    /// The contact the account letter is taken from. An `org_user_id`
-    /// that is only an opaque id (a UUID) is left out, so it never reads as
-    /// "0"; one that is an email or a mobile number is the person's contact.
-    static func displayContact(_ contact: String?, orgUserId: String?) -> String? {
-        guard let contact = (contact?.trimmingCharacters(in: .whitespacesAndNewlines)).pcNonEmpty else { return nil }
-        let trimmedOrgUserId = orgUserId?.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard contact == trimmedOrgUserId else { return contact }
-        let isPhone = contact.allSatisfy { $0.isNumber || $0 == "+" || $0 == " " || $0 == "-" }
-        return contact.contains("@") || isPhone ? contact : nil
     }
 
     /// React PCAvatar `getInitials`: the first letter of each of the first

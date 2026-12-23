@@ -5,20 +5,22 @@ final class PrivacyCenterHeaderAndChipTests: XCTestCase {
     private let orgUserId = "04a1c2d3-0000-4000-8000-000000000001"
 
     func testTheAccountLetterComesFromTheContactHandle() {
-        XCTAssertEqual(PCAvatar.accountInitial(contact: "e2e-user@example.test", orgUserId: orgUserId, brand: "Acme"), "E")
-        XCTAssertEqual(PCAvatar.accountInitial(contact: "yoga@example.test", orgUserId: orgUserId, brand: "Acme"), "Y")
-        XCTAssertEqual(PCAvatar.accountInitial(contact: "+919876543210", orgUserId: orgUserId, brand: "Acme"), "9")
+        XCTAssertEqual(PCAvatar.accountInitial(contact: "e2e-user@example.test", brand: "Acme"), "E")
+        XCTAssertEqual(PCAvatar.accountInitial(contact: "yoga@example.test", brand: "Acme"), "Y")
+        XCTAssertEqual(PCAvatar.accountInitial(contact: "+919876543210", brand: "Acme"), "9")
     }
 
-    func testAContactThatIsOnlyTheOrgUserIdFallsBackToTheBrand() {
-        XCTAssertEqual(PCAvatar.accountInitial(contact: orgUserId, orgUserId: orgUserId, brand: "Acme"), "A")
+    func testAnIdOnlyLoginTakesTheLetterFromItsId() {
+        // React's UserMenu: an ID-only login's contact is its org_user_id, and
+        // the letter is that ID's first character, not the brand's.
+        XCTAssertEqual(PCAvatar.accountInitial(contact: orgUserId, brand: "Acme"), "0")
+        XCTAssertEqual(PCAvatar.accountInitial(contact: "ACC-12345", brand: "Acme"), "A")
+        XCTAssertEqual(PCAvatar.accountInitial(contact: "member_7781", brand: "Acme"), "M")
+        XCTAssertEqual(PCAvatar.accountInitial(contact: "cust42", brand: "Acme"), "C")
     }
 
     func testAnOrgUserIdThatIsAnEmailIsThePersonsContact() {
-        let email = "e2e-user@example.test"
-        XCTAssertEqual(PCAvatar.accountInitial(contact: email, orgUserId: email, brand: "Acme"), "E")
-        XCTAssertEqual(PCAvatar.displayContact(email, orgUserId: email), email)
-        XCTAssertNil(PCAvatar.displayContact(orgUserId, orgUserId: orgUserId))
+        XCTAssertEqual(PCAvatar.accountInitial(contact: "e2e-user@example.test", brand: "Acme"), "E")
     }
 
     func testTheMenuShowsTheContactEvenWhenItIsTheOrgUserId() {
@@ -29,12 +31,17 @@ final class PrivacyCenterHeaderAndChipTests: XCTestCase {
         XCTAssertNil(PCAvatar.menuContact(nil))
     }
 
-    func testAPaddedCopyOfTheOrgUserIdIsStillNotUsed() {
-        XCTAssertEqual(PCAvatar.accountInitial(contact: " \(orgUserId) ", orgUserId: orgUserId, brand: "Acme Corp"), "AC")
+    func testAPaddedContactIsTrimmedBeforeTakingTheLetter() {
+        XCTAssertEqual(PCAvatar.accountInitial(contact: " acc-12345 ", brand: "Acme Corp"), "A")
+    }
+
+    func testWithNoContactTheAccountLetterIsTheBrandsInitials() {
+        XCTAssertEqual(PCAvatar.accountInitial(contact: nil, brand: "Acme Corp"), "AC")
+        XCTAssertEqual(PCAvatar.accountInitial(contact: "   ", brand: "Acme Corp"), "AC")
     }
 
     func testWithNothingKnownTheAccountLetterIsAQuestionMark() {
-        XCTAssertEqual(PCAvatar.accountInitial(contact: nil, orgUserId: nil, brand: ""), "?")
+        XCTAssertEqual(PCAvatar.accountInitial(contact: nil, brand: ""), "?")
     }
 
     func testCaseListChipsFollowReactsCaseStatusVariant() {

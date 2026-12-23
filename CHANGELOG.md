@@ -4,6 +4,12 @@ All notable changes to `RedactoConsentSDK` are documented in this file.
 
 The format is based on Keep a Changelog and this project follows Semantic Versioning.
 
+## [2.8.2] - 2026-12-23
+
+### Fixed
+
+- The account letter of a person who signs in with only an ID (no email or mobile) is the first character of that ID, as React draws it, in the account button and next to the ID in the account menu. It was the brand's initials. A workspace icon still replaces the letter on the button.
+
 ## [2.8.1] - 2026-12-22
 
 ### Fixed

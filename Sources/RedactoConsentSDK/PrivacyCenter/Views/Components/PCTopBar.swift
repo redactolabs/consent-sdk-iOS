@@ -247,7 +247,6 @@ struct PCTopBar: View {
     private var accountInitials: String {
         PCAvatar.accountInitial(
             contact: store.contact,
-            orgUserId: store.currentOrgUserId,
             brand: store.displayOrgName
         )
     }

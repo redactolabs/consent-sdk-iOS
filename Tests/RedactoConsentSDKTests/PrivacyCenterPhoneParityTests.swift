@@ -93,7 +93,7 @@ final class PrivacyCenterPhoneParityTests: XCTestCase {
 
     func testTheAvatarShowsTheBrandsTwoInitialsAndThePersonsFirstLetter() {
         XCTAssertEqual(PCAvatar.brandInitials("Redacto India"), "RI")
-        XCTAssertEqual(PCAvatar.accountInitial(contact: "ios.qa@example.com", orgUserId: nil, brand: "Redacto India"), "I")
-        XCTAssertEqual(PCAvatar.accountInitial(contact: nil, orgUserId: nil, brand: "Redacto India"), "RI")
+        XCTAssertEqual(PCAvatar.accountInitial(contact: "ios.qa@example.com", brand: "Redacto India"), "I")
+        XCTAssertEqual(PCAvatar.accountInitial(contact: nil, brand: "Redacto India"), "RI")
     }
 }
